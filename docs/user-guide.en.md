@@ -497,13 +497,13 @@ Slow buttons (background scripts, shortcuts, AI and File buttons that duplicate)
 
 - **Click**: puts that screenshot on the clipboard ("Screenshot copied" appears at the bottom of the screen). It stays in the tray. It pastes the same way as in [Recent Screenshots](#recent-screenshots)
 - **Drag**: picks it up as a file. Drop it on the attachment area of a chat, email or web page, or in a Finder folder
-- **✕**: removes that one from the tray. **Clear All** empties the tray and hides it. Neither deletes the file
+- **✕**: appears at the top left of the screenshot under the pointer when the tray is spread out. It removes that one from the tray. **Clear All** empties the tray and hides it. Neither deletes the file
 - **Control-click**: Copy, Show in Finder, Remove from Tray or Move to Trash
-- **Collapse**: the ⌄ at the right of the header shrinks the tray to its header (⌃ opens it again). A new screenshot opens it
+- **Pile and spread**: most of the time the tray is a pile the size of one screenshot: the newest on top, with older ones peeking out behind it. With two or more, the count appears at the top right. Move the pointer over it to spread them out upward, each floating on its own, newest at the bottom, with when it was taken below each one and **Clear All** at the top. The one under the pointer grows a little and gets a colored edge. Move the pointer away and they pile up again. They stay spread out while you drag. While VoiceOver is on, the tray stays spread out
 - The tray holds up to 5. Older ones leave the tray (the files stay). On a small screen it shows as many as fit
 - Screenshots that were already in the save location before you turned it on aren't added. Files you delete or move out of the save location leave the tray too
 - The tray doesn't change the front app, and it stays above every Space and full-screen app. It empties when you quit Nonet or turn the setting off
-- While **Show Floating Thumbnail** (under Options in ⇧⌘5) is on, macOS saves the file only after its thumbnail goes away, so the tray gets it a few seconds later. Turn it off to have shots placed right away
+- While the tray is on, Nonet turns off **Show Floating Thumbnail** (under Options in ⇧⌘5). While that thumbnail is showing, macOS doesn't save the file, so the tray would get it a few seconds late, and the same shot would show twice. Turning the tray off or quitting Nonet puts the setting back as it was (if you turned it back on yourself in ⇧⌘5 in the meantime, it's left on)
 - Screenshots taken to the clipboard (such as ⌃⇧⌘4) aren't added, because they make no file
 - **Permission**: the first time you turn it on, macOS asks for permission to read the screenshot save location (usually the Desktop). Nonet reads only the list of files and the screenshots it shows. If you don't allow it, the tray says "Nonet isn't allowed to read the screenshot folder" with **Open System Settings** and **Turn Off** (once you turn Nonet on in **System Settings › Privacy & Security › Files and Folders**, the notice goes away shortly)
 

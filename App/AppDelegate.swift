@@ -182,6 +182,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         // 設定画面の打ちかけ（少し止まってから確定する欄）と記録中のキーを先に確定させ、stop() で一緒に書く
         settingsWindow?.commitPendingEdits()
         controller?.stop()
+        // 右下のトレイのために切った macOS のサムネイルを戻す
+        hud?.restoreSystemScreenshotThumbnail()
     }
 
     /// 購入のメールの nonet://register?key=… と、.nonetlicense のファイル。設定のライセンスのタブで、登録してよいか尋ねる。

@@ -113,9 +113,9 @@ struct SettingsGeneralView: View {
                     Text("スクリーンショットと画面の収録を撮るたびに、画面の右下のトレイに積みます。✕ か「すべて消す」で外すまで出したままです。クリックでコピー、ドラッグで添付できます。初めてオンにすると、macOS がスクリーンショットの保存先（ふつうはデスクトップ）を読む許可を求めます", bundle: .module)
                 }
                 if model.settings.screenshotShelf {
-                    // macOS のサムネイルを出していると、サムネイルが消えるまでファイルが保存されず、トレイに置くのが数秒遅れる
+                    // macOS のサムネイルはトレイを使っている間は切る（ScreenshotThumbnailSetting）。そのことと、元に戻ることを知らせる
                     SettingsNote(
-                        text: String(localized: "すぐにトレイに置くには、⇧⌘5 の「オプション」で「フローティングサムネールを表示」をオフにします（オンのままだと、macOS のサムネイルが消えてから置かれます）", bundle: .module),
+                        text: String(localized: "トレイを使っている間は、macOS のフローティングサムネール（⇧⌘5 の「オプション」）を出しません。撮ったものはすぐにトレイに置かれます。オフにするか Nonet を終了すると、元の設定に戻ります", bundle: .module),
                         symbol: "info.circle"
                     )
                 }
