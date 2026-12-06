@@ -9,51 +9,66 @@ import NonetCore
 import Observation
 import SwiftUI
 
-/// トレイの寸法と置き場所。NSScreen に触れない純粋な計算
+/// トレイの寸法と置き場所。NSScreen に触れない純粋な計算。
+/// ふだんは1枚分の「束」（新しい1枚の後ろに古いものが少しのぞく）。ポインタを乗せると、上へ広げて全部並べる
 enum HUDScreenshotShelfLayout {
     static let thumbnailSize = CGSize(width: 184, height: 115)
     static let spacing: CGFloat = 8
     static let padding: CGFloat = 10
-    /// 見出しの行（枚数・たたむ・すべて消す）
-    static let headerHeight: CGFloat = 24
+    /// 影を描くための、パネルの外側の透明な余白
+    static let outer: CGFloat = 12
+    /// 広げたときの見出しの行（枚数・すべて消す）
+    static let headerHeight: CGFloat = 22
+    /// 束で、後ろの1枚が上にのぞく高さ
+    static let peek: CGFloat = 7
+    /// 束で後ろにのぞかせる枚数
+    static let peekingCount = 2
     /// 読めないときの知らせの高さ
     static let messageHeight: CGFloat = 112
-    /// 画面の使える範囲の右下の角からの間（macOS のサムネイルと同じくらい）
+    /// 画面の使える範囲の右下の角から、見える面までの間（macOS のサムネイルと同じくらい）
     static let margin: CGFloat = 16
     /// 積む数の上限（古いものからトレイを外れる。ファイルはそのまま）
     static let maxItems = 5
     /// サムネイルの長い辺の画素数（Retina で 184pt を描ける大きさ）
     static let thumbnailPixels = 420
 
-    /// 画面の高さに収まる枚数（小さな画面では、上限より少なく見せる）
+    /// 広げたときに、画面の高さに収まる枚数（小さな画面では、上限より少なく見せる）
     static func visibleCount(_ count: Int, screenHeight: CGFloat) -> Int {
         let room = screenHeight - margin * 2 - padding * 2 - headerHeight
         let fits = Int(((room + spacing) / (thumbnailSize.height + spacing)).rounded(.down))
         return min(count, maxItems, max(fits, 1))
     }
 
-    /// visible 枚を並べる（collapsed なら見出しだけ、message なら知らせ）ときの大きさ
-    static func panelSize(visible: Int, collapsed: Bool, message: Bool) -> CGSize {
-        let width = padding * 2 + thumbnailSize.width
-        var height = padding * 2 + headerHeight
-        if !collapsed {
-            if message {
-                height += spacing + messageHeight
-            } else if visible > 0 {
-                height += CGFloat(visible) * (thumbnailSize.height + spacing)
-            }
-        }
-        return CGSize(width: width, height: height)
+    /// 束の大きさ（後ろにのぞく枚数の分だけ高い）
+    static func pileSize(count: Int) -> CGSize {
+        let peeking = CGFloat(min(max(count - 1, 0), peekingCount))
+        return CGSize(
+            width: outer * 2 + padding * 2 + thumbnailSize.width,
+            height: outer * 2 + padding * 2 + thumbnailSize.height + peek * peeking
+        )
     }
 
-    /// 使える範囲（メニューバーと Dock を除く）の右下の角に置く。大きさが変わっても下の端は動かさず、上へ伸び縮みする
+    /// 広げて visible 枚を並べる（message なら知らせ）ときの大きさ
+    static func listSize(visible: Int, message: Bool) -> CGSize {
+        var height = outer * 2 + padding * 2 + headerHeight
+        if message {
+            height += spacing + messageHeight
+        } else {
+            height += CGFloat(visible) * (thumbnailSize.height + spacing)
+        }
+        return CGSize(width: outer * 2 + padding * 2 + thumbnailSize.width, height: height)
+    }
+
+    /// 使える範囲（メニューバーと Dock を除く）の右下の角に置く。大きさが変わっても下の端は動かさず、上へ伸び縮みする。
+    /// 透明な余白（outer）の分だけ角に寄せ、見える面と角の間を margin にする
     static func frame(size: CGSize, in screen: HUDScreenGeometry) -> CGRect {
         let visible = screen.visibleFrame
+        let inset = margin - outer
         let rect = CGRect(
-            x: visible.maxX - margin - size.width,
-            y: visible.minY + margin,
+            x: visible.maxX - inset - size.width,
+            y: visible.minY + inset,
             width: size.width,
-            height: min(size.height, visible.height - margin * 2)
+            height: min(size.height, visible.height - inset * 2)
         )
         return rect.integral
     }
@@ -65,21 +80,27 @@ final class HUDScreenshotShelfStore {
     /// 新しい順
     var items: [ScreenshotItem] = []
     var thumbnails: [URL: NSImage] = [:]
-    /// 見出しだけにたたんでいる
-    var isCollapsed = false
+    /// ポインタを乗せて広げている（乗せていないときは束）
+    var isExpanded = false
+    /// いつも広げておく（VoiceOver を使っているとき。束の後ろのものにも届くように）
+    var staysExpanded = false
     /// 並べる枚数（画面の高さに収まる数）
     var visibleCount = HUDScreenshotShelfLayout.maxItems
     /// 保存先を読めない（notPermitted・missingFolder）。読めているときは nil
     var problem: ScreenshotListing?
     /// 表示の基準の時刻（「3分前」）
     var now = Date()
+
+    /// 並べて見せる（広げている・いつも広げる・知らせがある）
+    var showsList: Bool { isExpanded || staysExpanded || problem != nil }
 }
 
-/// 前面のアプリを替えず、キーにもならないパネル。すべての操作スペースとフルスクリーンのアプリの上に出したままにする
+/// 前面のアプリを替えず、キーにもならないパネル。すべての操作スペースとフルスクリーンのアプリの上に出したままにする。
+/// 影は中身（束のカード・広げたときの面）が描く
 final class HUDScreenshotShelfPanel: NSPanel {
     init() {
         super.init(
-            contentRect: NSRect(x: 0, y: 0, width: 204, height: 160),
+            contentRect: NSRect(x: 0, y: 0, width: 228, height: 160),
             styleMask: [.borderless, .nonactivatingPanel],
             backing: .buffered,
             defer: true
@@ -91,7 +112,7 @@ final class HUDScreenshotShelfPanel: NSPanel {
         isReleasedWhenClosed = false
         backgroundColor = .clear
         isOpaque = false
-        hasShadow = true
+        hasShadow = false
         animationBehavior = .utilityWindow
         title = String(localized: "スクリーンショットのトレイ", bundle: .module)
     }
@@ -100,9 +121,31 @@ final class HUDScreenshotShelfPanel: NSPanel {
     override var canBecomeMain: Bool { false }
 }
 
-/// Nonet が前面でなくても、1回目のクリックでボタンを押せる・ドラッグを始められるホスティングビュー
-final class HUDFirstMouseHostingView<Content: View>: NSHostingView<Content> {
+/// Nonet が前面でなくても、1回目のクリックでボタンを押せる・ドラッグを始められるホスティングビュー。
+/// ポインタが入った・出たを知らせる（前面でないアプリのパネルでも届くように、自分で見張る）
+final class HUDShelfHostingView<Content: View>: NSHostingView<Content> {
+    var onPointerInside: ((Bool) -> Void)?
+    private var pointerArea: NSTrackingArea?
+
     override func acceptsFirstMouse(for event: NSEvent?) -> Bool { true }
+
+    override func updateTrackingAreas() {
+        super.updateTrackingAreas()
+        if let pointerArea { removeTrackingArea(pointerArea) }
+        let area = NSTrackingArea(rect: .zero, options: [.mouseEnteredAndExited, .activeAlways, .inVisibleRect], owner: self, userInfo: nil)
+        addTrackingArea(area)
+        pointerArea = area
+    }
+
+    override func mouseEntered(with event: NSEvent) {
+        super.mouseEntered(with: event)
+        if event.trackingArea === pointerArea { onPointerInside?(true) }
+    }
+
+    override func mouseExited(with event: NSEvent) {
+        super.mouseExited(with: event)
+        if event.trackingArea === pointerArea { onPointerInside?(false) }
+    }
 }
 
 /// フォルダの中身が変わったら知らせる（kqueue。ファイルの中身は読まない）。続けて変わったら、落ち着いてから1回だけ知らせる
@@ -184,8 +227,14 @@ final class HUDScreenshotShelfController {
     private var screenObserver: NSObjectProtocol?
     /// 出している画面（出している間は動かさない）
     private var screen: HUDScreenGeometry?
+    /// ポインタが入った・出たあと、少し待ってから広げる・束に戻す
+    private var hoverTimer: Timer?
+    /// 束に戻す動きを見せ終えてから、パネルを小さくする
+    private var shrinkWork: DispatchWorkItem?
 
     static let refreshInterval: TimeInterval = 15
+    /// 束に戻す動きの長さ（見せ終えてからパネルを小さくする）
+    static let collapseAnimation: TimeInterval = 0.22
     /// 一度に読む保存先の一覧の数（新しい順）
     nonisolated static let scanLimit = 30
 
@@ -217,6 +266,14 @@ final class HUDScreenshotShelfController {
     }
     /// サムネイルを読む（テストでは読まない）
     var loadsThumbnails = true
+    /// ポインタが入ってから広げるまで（通りすがりに広げない）。0 ならすぐ
+    var expandDelay: TimeInterval = 0.12
+    /// ポインタが出てから束に戻すまで。0 ならすぐ
+    var collapseDelay: TimeInterval = 0.45
+    /// ボタンを押している（ドラッグしている間は束に戻さない）
+    var isMouseDown: () -> Bool = { NSEvent.pressedMouseButtons != 0 }
+    /// VoiceOver を使っている（いつも広げておく）
+    var isVoiceOverOn: () -> Bool = { NSWorkspace.shared.isVoiceOverEnabled }
     /// コピーした（トーストで知らせる）
     var onCopied: ((ScreenshotItem) -> Void)?
     var onTrashFailed: ((ScreenshotItem) -> Void)?
@@ -225,7 +282,8 @@ final class HUDScreenshotShelfController {
 
     var items: [ScreenshotItem] { store.items }
     var isVisible: Bool { panel?.isVisible == true }
-    var isCollapsed: Bool { store.isCollapsed }
+    /// 広げている（束でない）
+    var isExpanded: Bool { store.showsList }
     var problem: ScreenshotListing? { store.problem }
     /// 出している枠（テスト用）
     var panelFrame: CGRect? { panel?.frame }
@@ -247,7 +305,6 @@ final class HUDScreenshotShelfController {
             }
             clearAll()
             store.problem = nil
-            store.isCollapsed = false
             layOut()
         }
     }
@@ -349,8 +406,6 @@ final class HUDScreenshotShelfController {
                 forget(dropped.url)
             }
             store.items = Array(store.items.prefix(Layout.maxItems))
-            // 撮ったものが見えるように、たたんでいたら開く
-            store.isCollapsed = false
             store.now = now()
             loadThumbnails(for: arrived)
             HUDAccessibility.announce(Self.announcement(arrived: arrived.count))
@@ -405,10 +460,64 @@ final class HUDScreenshotShelfController {
         remove(item)
     }
 
-    /// 見出しだけにたたむ・開く
-    func toggleCollapsed() {
-        store.isCollapsed.toggle()
-        layOut()
+    // MARK: - 束と、広げたところ
+
+    /// ポインタが入った（少し待って広げる）・出た（少し待って束に戻す）
+    func pointerInside(_ inside: Bool) {
+        hoverTimer?.invalidate()
+        hoverTimer = nil
+        let delay = inside ? expandDelay : collapseDelay
+        guard delay > 0 else {
+            hoverSettled(inside)
+            return
+        }
+        let timer = Timer(timeInterval: delay, repeats: false) { [weak self] _ in
+            MainActor.assumeIsolated { self?.hoverSettled(inside) }
+        }
+        // 右クリックのメニューを開いている間（.eventTracking）は束に戻さない
+        RunLoop.main.add(timer, forMode: .default)
+        hoverTimer = timer
+    }
+
+    private func hoverSettled(_ inside: Bool) {
+        hoverTimer = nil
+        // ドラッグしている間に戻すと、引き出したカードが消える。離してから確かめ直す
+        if !inside, isMouseDown() {
+            pointerInside(false)
+            return
+        }
+        setExpanded(inside)
+    }
+
+    /// 広げる（先にパネルを大きくしてから並べる）・束に戻す（重ねる動きを見せてからパネルを小さくする）
+    func setExpanded(_ expanded: Bool) {
+        shrinkWork?.cancel()
+        shrinkWork = nil
+        guard expanded != store.isExpanded else {
+            layOut()
+            return
+        }
+        guard !store.items.isEmpty || !expanded else { return }
+        if expanded {
+            store.isExpanded = true
+            layOut()
+            return
+        }
+        withAnimation(.snappy(duration: Self.collapseAnimation)) {
+            store.isExpanded = false
+        }
+        guard collapseDelay > 0 else {
+            layOut()
+            return
+        }
+        let work = DispatchWorkItem { [weak self] in
+            MainActor.assumeIsolated {
+                self?.shrinkWork = nil
+                self?.layOut()
+            }
+        }
+        shrinkWork = work
+        DispatchQueue.main.asyncAfter(deadline: .now() + Self.collapseAnimation, execute: work)
     }
 
     private func forget(_ url: URL) {
@@ -424,6 +533,11 @@ final class HUDScreenshotShelfController {
         guard isEnabled, !store.items.isEmpty || hasMessage else {
             panel?.orderOut(nil)
             screen = nil
+            hoverTimer?.invalidate()
+            hoverTimer = nil
+            shrinkWork?.cancel()
+            shrinkWork = nil
+            store.isExpanded = false
             return
         }
         let panel = self.panel ?? makePanel()
@@ -433,8 +547,11 @@ final class HUDScreenshotShelfController {
         }
         guard let screen else { return }
         store.visibleCount = Layout.visibleCount(store.items.count, screenHeight: screen.visibleFrame.height)
+        store.staysExpanded = isVoiceOverOn()
         // 知らせがあれば、知らせを先に出す（積んだものは、読めるようになったらまた見せる）
-        let size = Layout.panelSize(visible: hasMessage ? 0 : store.visibleCount, collapsed: store.isCollapsed, message: hasMessage)
+        let size = store.showsList
+            ? Layout.listSize(visible: hasMessage ? 0 : store.visibleCount, message: hasMessage)
+            : Layout.pileSize(count: store.items.count)
         panel.setFrame(Layout.frame(size: size, in: screen), display: true)
         if !panel.isVisible {
             panel.orderFrontRegardless()
@@ -450,12 +567,12 @@ final class HUDScreenshotShelfController {
             onReveal: { [weak self] in self?.reveal($0) },
             onTrash: { [weak self] item in Task { await self?.trash(item) } },
             onClearAll: { [weak self] in self?.clearAll() },
-            onToggleCollapsed: { [weak self] in self?.toggleCollapsed() },
             onOpenPrivacySettings: { [weak self] in self?.openURL(HUDScreenshotTrayView.privacySettingsURL) },
             onTurnOff: { [weak self] in self?.onTurnOff?() }
         )
-        let hosting = HUDFirstMouseHostingView(rootView: view)
+        let hosting = HUDShelfHostingView(rootView: view)
         hosting.sizingOptions = []
+        hosting.onPointerInside = { [weak self] inside in self?.pointerInside(inside) }
         panel.contentView = hosting
         self.panel = panel
         return panel
@@ -531,157 +648,219 @@ struct HUDScreenshotShelfView: View {
     let onReveal: (ScreenshotItem) -> Void
     let onTrash: (ScreenshotItem) -> Void
     let onClearAll: () -> Void
-    let onToggleCollapsed: () -> Void
     let onOpenPrivacySettings: () -> Void
     let onTurnOff: () -> Void
 
+    @Namespace private var cards
+
     typealias Layout = HUDScreenshotShelfLayout
     static let cornerRadius: CGFloat = 16
+    static let cardRadius: CGFloat = 10
 
     var body: some View {
+        Group {
+            if store.showsList {
+                list
+            } else {
+                pile
+            }
+        }
+        .padding(Layout.outer)
+        // パネルは下の端を動かさずに上へ伸び縮みするので、下に寄せる
+        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottom)
+        .animation(.snappy(duration: 0.22), value: store.showsList)
+        .animation(.snappy(duration: 0.22), value: store.items)
+    }
+
+    // MARK: 束
+
+    /// 新しい1枚の後ろに、古いものを少しずつずらして重ねる。2枚以上なら枚数を右上に出す
+    private var pile: some View {
+        let shown = Array(store.items.prefix(Layout.peekingCount + 1).enumerated())
+        let peeking = CGFloat(max(shown.count - 1, 0))
+        return ZStack(alignment: .bottom) {
+            ForEach(shown.reversed(), id: \.element.id) { depth, item in
+                Group {
+                    if depth == 0 {
+                        card(item, closable: false)
+                    } else {
+                        thumbnail(item)
+                            .accessibilityHidden(true)
+                    }
+                }
+                .matchedGeometryEffect(id: item.id, in: cards)
+                .scaleEffect(1 - 0.05 * CGFloat(depth), anchor: .top)
+                .offset(y: -Layout.peek * CGFloat(depth))
+                .shadow(color: .black.opacity(depth == 0 ? 0.32 : 0.18), radius: depth == 0 ? 6 : 3, y: depth == 0 ? 3 : 1)
+            }
+        }
+        .overlay(alignment: .topTrailing) {
+            if store.items.count > 1 {
+                Text(verbatim: "\(store.items.count)")
+                    .font(.system(size: 11, weight: .bold))
+                    .monospacedDigit()
+                    .foregroundStyle(.white)
+                    .frame(minWidth: 20, minHeight: 20)
+                    .padding(.horizontal, store.items.count > 9 ? 4 : 0)
+                    .background(Color.accentColor, in: Capsule())
+                    .overlay(Capsule().strokeBorder(.white.opacity(0.9), lineWidth: 1.5))
+                    .offset(x: 7, y: -7)
+                    .accessibilityHidden(true)
+            }
+        }
+        .padding(.top, Layout.peek * peeking)
+        .padding(Layout.padding)
+    }
+
+    // MARK: 広げたところ
+
+    /// 見出しの下に、古いものを上・新しいものを下（束の1枚目と同じ場所）に並べる
+    private var list: some View {
         VStack(spacing: Layout.spacing) {
             header
-            if !store.isCollapsed {
-                if let problem = store.problem {
-                    message(for: problem)
-                } else {
-                    ForEach(store.items.prefix(store.visibleCount)) { item in
-                        card(item)
-                    }
+            if let problem = store.problem {
+                message(for: problem)
+            } else {
+                ForEach(store.items.prefix(store.visibleCount).reversed()) { item in
+                    card(item, closable: true)
+                        .matchedGeometryEffect(id: item.id, in: cards)
                 }
             }
         }
         .padding(Layout.padding)
-        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
         .background(
             HUDShelfMaterial()
                 .clipShape(RoundedRectangle(cornerRadius: Self.cornerRadius, style: .continuous))
         )
-        .overlay(RoundedRectangle(cornerRadius: Self.cornerRadius, style: .continuous).strokeBorder(Color.primary.opacity(0.1), lineWidth: 1))
+        .overlay(RoundedRectangle(cornerRadius: Self.cornerRadius, style: .continuous).strokeBorder(Color.primary.opacity(0.12), lineWidth: 0.5))
+        .shadow(color: .black.opacity(0.28), radius: 7, y: 3)
     }
 
     private var header: some View {
         HStack(spacing: 6) {
-            Image(systemName: "photo.on.rectangle")
-                .font(.system(size: 12, weight: .medium))
-                .foregroundStyle(.secondary)
-                .accessibilityHidden(true)
             if store.problem == nil {
                 Text("スクショ \(store.items.count)", bundle: .module)
-                    .font(.system(size: 12, weight: .semibold))
                     .monospacedDigit()
             } else {
                 Text("スクショのトレイ", bundle: .module)
-                    .font(.system(size: 12, weight: .semibold))
             }
             Spacer(minLength: 4)
             if store.problem == nil {
                 Button(action: onClearAll) {
                     Text("すべて消す", bundle: .module)
                 }
-                .buttonStyle(.link)
-                .font(.system(size: 11))
+                .buttonStyle(.plain)
                 .help(Text("トレイを空にします（ファイルは消しません）", bundle: .module))
             }
-            Button(action: onToggleCollapsed) {
-                Image(systemName: store.isCollapsed ? "chevron.up" : "chevron.down")
-                    .font(.system(size: 11, weight: .semibold))
-                    .frame(width: 18, height: 18)
-                    .contentShape(Rectangle())
-            }
-            .buttonStyle(.plain)
-            .foregroundStyle(.secondary)
-            .help(store.isCollapsed ? Text("開く", bundle: .module) : Text("たたむ", bundle: .module))
-            .accessibilityLabel(store.isCollapsed ? Text("開く", bundle: .module) : Text("たたむ", bundle: .module))
         }
+        .font(.system(size: 11, weight: .medium))
+        .foregroundStyle(.secondary)
+        .padding(.horizontal, 4)
         .frame(height: Layout.headerHeight)
     }
 
-    private func card(_ item: ScreenshotItem) -> some View {
-        ZStack(alignment: .topTrailing) {
-            Button {
-                onCopy(item)
-            } label: {
-                ZStack(alignment: .bottomLeading) {
-                    RoundedRectangle(cornerRadius: 9, style: .continuous)
-                        .fill(Color.primary.opacity(0.07))
-                    if let image = store.thumbnails[item.url] {
-                        Image(nsImage: image)
-                            .resizable()
-                            .aspectRatio(contentMode: .fit)
-                            .clipShape(RoundedRectangle(cornerRadius: 6, style: .continuous))
-                            .padding(3)
-                            .frame(maxWidth: .infinity, maxHeight: .infinity)
-                    } else {
-                        ProgressView()
-                            .controlSize(.small)
-                            .frame(maxWidth: .infinity, maxHeight: .infinity)
-                    }
-                    if item.isVideo {
-                        Image(systemName: "play.circle.fill")
-                            .font(.system(size: 22))
-                            .symbolRenderingMode(.palette)
-                            .foregroundStyle(.white, .black.opacity(0.55))
-                            .frame(maxWidth: .infinity, maxHeight: .infinity)
-                            .accessibilityHidden(true)
-                    }
+    // MARK: カード
+
+    /// 1枚。クリックでコピー、ドラッグで添付、右クリックでほかの操作。closable なら右上に ✕
+    private func card(_ item: ScreenshotItem, closable: Bool) -> some View {
+        Button {
+            onCopy(item)
+        } label: {
+            thumbnail(item)
+                .overlay(alignment: .bottomLeading) {
                     Text(HUDScreenshotTrayView.label(of: item, now: store.now))
                         .font(.system(size: 10, weight: .medium))
                         .foregroundStyle(.white)
                         .padding(.horizontal, 6)
                         .padding(.vertical, 2)
-                        .background(.black.opacity(0.55), in: Capsule())
+                        .background(.black.opacity(0.5), in: Capsule())
                         .padding(6)
                 }
-                .frame(width: Layout.thumbnailSize.width, height: Layout.thumbnailSize.height)
-                .contentShape(Rectangle())
+                .contentShape(RoundedRectangle(cornerRadius: Self.cardRadius, style: .continuous))
+        }
+        .buttonStyle(.plain)
+        .onDrag {
+            NSItemProvider(contentsOf: item.url) ?? NSItemProvider()
+        }
+        .contextMenu {
+            Button {
+                onCopy(item)
+            } label: {
+                Text("コピー", bundle: .module)
             }
-            .buttonStyle(.plain)
-            .onDrag {
-                NSItemProvider(contentsOf: item.url) ?? NSItemProvider()
+            Button {
+                onReveal(item)
+            } label: {
+                Text("Finder で表示", bundle: .module)
             }
-            .contextMenu {
-                Button {
-                    onCopy(item)
-                } label: {
-                    Text("コピー", bundle: .module)
-                }
-                Button {
-                    onReveal(item)
-                } label: {
-                    Text("Finder で表示", bundle: .module)
-                }
-                Button {
-                    onRemove(item)
-                } label: {
-                    Text("トレイから外す", bundle: .module)
-                }
-                Divider()
-                Button(role: .destructive) {
-                    onTrash(item)
-                } label: {
-                    Text("ゴミ箱に入れる", bundle: .module)
-                }
-            }
-            .help(item.url.lastPathComponent)
-            .accessibilityLabel(Text(HUDScreenshotTrayView.label(of: item, now: store.now)))
-            .accessibilityHint(Text("クリックでコピー、ドラッグで添付", bundle: .module))
-            .accessibilityAction(named: Text("トレイから外す", bundle: .module)) { onRemove(item) }
-
             Button {
                 onRemove(item)
             } label: {
-                Image(systemName: "xmark.circle.fill")
-                    .font(.system(size: 16))
-                    .symbolRenderingMode(.palette)
-                    .foregroundStyle(.white, .black.opacity(0.6))
-                    .contentShape(Circle())
+                Text("トレイから外す", bundle: .module)
             }
-            .buttonStyle(.plain)
-            .padding(5)
-            .help(Text("トレイから外す（ファイルは消しません）", bundle: .module))
-            .accessibilityHidden(true)
+            Divider()
+            Button(role: .destructive) {
+                onTrash(item)
+            } label: {
+                Text("ゴミ箱に入れる", bundle: .module)
+            }
         }
+        .help(item.url.lastPathComponent)
+        .accessibilityLabel(Text(HUDScreenshotTrayView.label(of: item, now: store.now)))
+        .accessibilityHint(Text("クリックでコピー、ドラッグで添付", bundle: .module))
+        .accessibilityAction(named: Text("トレイから外す", bundle: .module)) { onRemove(item) }
+        .overlay(alignment: .topTrailing) {
+            if closable {
+                Button {
+                    onRemove(item)
+                } label: {
+                    Image(systemName: "xmark.circle.fill")
+                        .font(.system(size: 16))
+                        .symbolRenderingMode(.palette)
+                        .foregroundStyle(.white, .black.opacity(0.55))
+                        .contentShape(Circle())
+                }
+                .buttonStyle(.plain)
+                .padding(5)
+                .help(Text("トレイから外す（ファイルは消しません）", bundle: .module))
+                .accessibilityHidden(true)
+            }
+        }
+    }
+
+    /// 画像を枠いっぱいに見せる。縦横の比が違う画像は、余りを同じ画像をぼかしたもので埋める（空いた帯を作らない）
+    private func thumbnail(_ item: ScreenshotItem) -> some View {
+        Color.black.opacity(0.35)
+            .frame(width: Layout.thumbnailSize.width, height: Layout.thumbnailSize.height)
+            .overlay {
+                if let image = store.thumbnails[item.url] {
+                    Image(nsImage: image)
+                        .resizable()
+                        .scaledToFill()
+                        .frame(width: Layout.thumbnailSize.width, height: Layout.thumbnailSize.height)
+                        .blur(radius: 12, opaque: true)
+                        .opacity(0.55)
+                        .clipped()
+                    Image(nsImage: image)
+                        .resizable()
+                        .scaledToFit()
+                        .frame(width: Layout.thumbnailSize.width, height: Layout.thumbnailSize.height)
+                } else {
+                    ProgressView()
+                        .controlSize(.small)
+                }
+            }
+            .overlay {
+                if item.isVideo {
+                    Image(systemName: "play.circle.fill")
+                        .font(.system(size: 22))
+                        .symbolRenderingMode(.palette)
+                        .foregroundStyle(.white, .black.opacity(0.55))
+                        .accessibilityHidden(true)
+                }
+            }
+        .clipShape(RoundedRectangle(cornerRadius: Self.cardRadius, style: .continuous))
+        .overlay(RoundedRectangle(cornerRadius: Self.cardRadius, style: .continuous).strokeBorder(.white.opacity(0.22), lineWidth: 0.5))
     }
 
     private func message(for problem: ScreenshotListing) -> some View {

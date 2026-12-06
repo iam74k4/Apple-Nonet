@@ -244,6 +244,11 @@ public final class HUDWindowController: HUDPresenting {
         screenshotShelf.location = { folder }
         screenshotShelf.setEnabled(true)
     }
+
+    /// 見た目の確認用: ポインタを乗せたときのように広げる・束に戻す
+    public func previewScreenshotShelfSpread(_ spread: Bool) {
+        screenshotShelf.setExpanded(spread)
+    }
     #endif
 
     private func place(_ frame: CGRect, screen: HUDScreenGeometry) {

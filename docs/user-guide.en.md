@@ -497,9 +497,9 @@ Slow buttons (background scripts, shortcuts, AI and File buttons that duplicate)
 
 - **Click**: puts that screenshot on the clipboard ("Screenshot copied" appears at the bottom of the screen). It stays in the tray. It pastes the same way as in [Recent Screenshots](#recent-screenshots)
 - **Drag**: picks it up as a file. Drop it on the attachment area of a chat, email or web page, or in a Finder folder
-- **✕**: removes that one from the tray. **Clear All** empties the tray and hides it. Neither deletes the file
+- **✕**: appears at the top right of each screenshot when the tray is spread out. It removes that one from the tray. **Clear All** empties the tray and hides it. Neither deletes the file
 - **Control-click**: Copy, Show in Finder, Remove from Tray or Move to Trash
-- **Collapse**: the ⌄ at the right of the header shrinks the tray to its header (⌃ opens it again). A new screenshot opens it
+- **Pile and spread**: most of the time the tray is a pile the size of one screenshot: the newest on top, with older ones peeking out behind it. With two or more, the count appears at the top right. Move the pointer over it to spread them out upward under a header (the count and **Clear All**), newest at the bottom. Move the pointer away and they pile up again. They stay spread out while you drag. While VoiceOver is on, the tray stays spread out
 - The tray holds up to 5. Older ones leave the tray (the files stay). On a small screen it shows as many as fit
 - Screenshots that were already in the save location before you turned it on aren't added. Files you delete or move out of the save location leave the tray too
 - The tray doesn't change the front app, and it stays above every Space and full-screen app. It empties when you quit Nonet or turn the setting off

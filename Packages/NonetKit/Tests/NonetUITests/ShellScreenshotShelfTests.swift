@@ -48,6 +48,10 @@ import Testing
         shelf.moveToTrash = { box.trashed.append($0) }
         shelf.onCopied = { box.copied.append($0) }
         shelf.onTurnOff = { box.turnedOff += 1 }
+        shelf.expandDelay = 0
+        shelf.collapseDelay = 0
+        shelf.isMouseDown = { false }
+        shelf.isVoiceOverOn = { false }
         return (shelf, box)
     }
 
@@ -161,24 +165,78 @@ import Testing
         #expect(shelf.items.isEmpty)
     }
 
-    /// たたむと見出しだけ。新しく撮ったら開く
-    @Test func collapsingKeepsTheHeaderAndANewShotOpensIt() async {
+    /// ふだんは1枚分の束。ポインタを乗せると上へ広げて全部並べ、離すと束に戻る（下の端は動かさない）
+    @Test func pileExpandsWhileThePointerIsOverIt() async {
+        let (shelf, _) = shelf()
+        shelf.setEnabled(true)
+        await shelf.waitUntilStarted()
+        let first = shot("Screenshot 1.png", at: 1)
+        let second = shot("Screenshot 2.png", at: 2)
+        let third = shot("Screenshot 3.png", at: 3)
+        shelf.receive(found([third, second, first]))
+        #expect(!shelf.isExpanded)
+        let pile = try? #require(shelf.panelFrame)
+        #expect(pile?.size == HUDScreenshotShelfLayout.pileSize(count: 3))
+
+        shelf.pointerInside(true)
+        #expect(shelf.isExpanded)
+        let list = try? #require(shelf.panelFrame)
+        #expect(list?.size == HUDScreenshotShelfLayout.listSize(visible: 3, message: false))
+        #expect((list?.height ?? 0) > (pile?.height ?? 0))
+        #expect(list?.minY == pile?.minY)
+        #expect(list?.maxX == pile?.maxX)
+
+        shelf.pointerInside(false)
+        #expect(!shelf.isExpanded)
+        #expect(shelf.panelFrame == pile)
+        shelf.setEnabled(false)
+    }
+
+    /// ドラッグしている間（ボタンを押している間）は、ポインタが出ても束に戻さない
+    @Test func staysExpandedWhileDragging() async {
+        let (shelf, _) = shelf()
+        shelf.setEnabled(true)
+        await shelf.waitUntilStarted()
+        shelf.receive(found([shot("Screenshot 1.png", at: 1)]))
+        shelf.pointerInside(true)
+        var pressed = true
+        shelf.isMouseDown = { pressed }
+        shelf.collapseDelay = 0.05
+        shelf.pointerInside(false)
+        try? await Task.sleep(for: .milliseconds(200))
+        #expect(shelf.isExpanded)
+        pressed = false
+        try? await Task.sleep(for: .milliseconds(500))
+        #expect(!shelf.isExpanded)
+        shelf.setEnabled(false)
+    }
+
+    /// 空になったら、次に出すときは束から
+    @Test func emptyingResetsToThePile() async {
         let (shelf, _) = shelf()
         shelf.setEnabled(true)
         await shelf.waitUntilStarted()
         let first = shot("Screenshot 1.png", at: 1)
         shelf.receive(found([first]))
-        let open = try? #require(shelf.panelFrame)
-        shelf.toggleCollapsed()
-        #expect(shelf.isCollapsed)
-        #expect(shelf.isVisible)
-        let collapsed = try? #require(shelf.panelFrame)
-        #expect((collapsed?.height ?? 0) < (open?.height ?? 0))
-        // 下の端は動かさない
-        #expect(collapsed?.minY == open?.minY)
-
+        shelf.pointerInside(true)
+        #expect(shelf.isExpanded)
+        shelf.clearAll()
+        #expect(!shelf.isVisible)
         shelf.receive(found([shot("Screenshot 2.png", at: 2), first]))
-        #expect(!shelf.isCollapsed)
+        #expect(shelf.isVisible)
+        #expect(!shelf.isExpanded)
+        shelf.setEnabled(false)
+    }
+
+    /// VoiceOver を使っているときは、束の後ろのものにも届くように、いつも広げておく
+    @Test func voiceOverKeepsItExpanded() async {
+        let (shelf, _) = shelf()
+        shelf.isVoiceOverOn = { true }
+        shelf.setEnabled(true)
+        await shelf.waitUntilStarted()
+        shelf.receive(found([shot("Screenshot 2.png", at: 2), shot("Screenshot 1.png", at: 1)]))
+        #expect(shelf.isExpanded)
+        #expect(shelf.panelFrame?.size == HUDScreenshotShelfLayout.listSize(visible: 2, message: false))
         shelf.setEnabled(false)
     }
 
@@ -246,13 +304,24 @@ import Testing
 
     // MARK: 寸法と置き場所
 
-    /// 使える範囲の右下の角に置く
+    /// 使える範囲の右下の角に置く（見える面と角の間が margin。パネルの外側の透明な余白は角に寄せる）
     @Test func sitsInTheBottomRightCorner() {
-        let size = HUDScreenshotShelfLayout.panelSize(visible: 2, collapsed: false, message: false)
-        let frame = HUDScreenshotShelfLayout.frame(size: size, in: screen)
-        #expect(frame.maxX == screen.visibleFrame.maxX - HUDScreenshotShelfLayout.margin)
-        #expect(frame.minY == screen.visibleFrame.minY + HUDScreenshotShelfLayout.margin)
+        typealias Layout = HUDScreenshotShelfLayout
+        let size = Layout.listSize(visible: 2, message: false)
+        let frame = Layout.frame(size: size, in: screen)
+        #expect(frame.maxX - Layout.outer == screen.visibleFrame.maxX - Layout.margin)
+        #expect(frame.minY + Layout.outer == screen.visibleFrame.minY + Layout.margin)
         #expect(frame.size == size)
+    }
+
+    /// 束は1枚分の大きさ。後ろにのぞく枚数（2枚まで）の分だけ高い
+    @Test func pileIsOneCardTall() {
+        typealias Layout = HUDScreenshotShelfLayout
+        let one = Layout.pileSize(count: 1)
+        #expect(one.height == Layout.outer * 2 + Layout.padding * 2 + Layout.thumbnailSize.height)
+        #expect(Layout.pileSize(count: 3).height == one.height + Layout.peek * 2)
+        #expect(Layout.pileSize(count: 5) == Layout.pileSize(count: 3))
+        #expect(Layout.pileSize(count: 5).width == Layout.listSize(visible: 5, message: false).width)
     }
 
     /// 小さな画面では、収まる枚数だけ見せる
@@ -261,8 +330,9 @@ import Testing
         #expect(HUDScreenshotShelfLayout.visibleCount(3, screenHeight: 1200) == 3)
         let small = HUDScreenshotShelfLayout.visibleCount(5, screenHeight: 420)
         #expect(small < 5 && small >= 1)
-        let height = HUDScreenshotShelfLayout.panelSize(visible: small, collapsed: false, message: false).height
-        #expect(height <= 420 - HUDScreenshotShelfLayout.margin * 2)
+        let layout = HUDScreenshotShelfLayout.self
+        let height = layout.listSize(visible: small, message: false).height - layout.outer * 2
+        #expect(height <= 420 - layout.margin * 2)
     }
 
     @Test func announcesWhatWasPlaced() {

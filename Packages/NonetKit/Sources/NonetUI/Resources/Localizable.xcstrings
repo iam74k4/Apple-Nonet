@@ -2304,16 +2304,6 @@
         }
       }
     },
-    "たたむ" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Collapse"
-          }
-        }
-      }
-    },
     "たった今" : {
       "localizations" : {
         "en" : {
