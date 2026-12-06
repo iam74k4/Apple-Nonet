@@ -70,4 +70,69 @@ struct ModelScreenshotShelfTests {
         #expect(arrivals.take(from: []).isEmpty)
         #expect(arrivals.take(from: [shot]).isEmpty)
     }
+
+    // MARK: macOS のサムネイル
+
+    /// 試しごとに空の環境設定を2つ（この Mac の設定・Nonet の設定の代わり）。終わったら discard で消す
+    private struct ThumbnailDefaults {
+        let names: [String]
+        let system: UserDefaults
+        let own: UserDefaults
+        var setting: ScreenshotThumbnailSetting { ScreenshotThumbnailSetting(system: system, own: own) }
+
+        init() {
+            let id = UUID().uuidString
+            names = ["nonet-test-screencapture-\(id)", "nonet-test-own-\(id)"]
+            system = UserDefaults(suiteName: names[0])!
+            own = UserDefaults(suiteName: names[1])!
+        }
+
+        func discard() {
+            system.removePersistentDomain(forName: names[0])
+            own.removePersistentDomain(forName: names[1])
+        }
+    }
+
+    /// 鍵が無い（macOS の既定で出す）: 切って、戻すと鍵ごと消える
+    @Test func hidesTheThumbnailAndPutsBackTheDefault() {
+        let defaults = ThumbnailDefaults()
+        defer { defaults.discard() }
+        let setting = defaults.setting
+        #expect(setting.isShown)
+        setting.hide()
+        #expect(!setting.isShown && setting.isHidden)
+        #expect(defaults.system.object(forKey: ScreenshotThumbnailSetting.key) as? Bool == false)
+        // もう一度切っても、切る前の値は「無い」のまま
+        setting.hide()
+        setting.restore()
+        #expect(defaults.system.object(forKey: ScreenshotThumbnailSetting.key) == nil)
+        #expect(defaults.own.string(forKey: ScreenshotThumbnailSetting.savedKey) == nil)
+        #expect(setting.isShown && !setting.isHidden)
+    }
+
+    /// 前からオン・オフだったら、その値に戻す
+    @Test(arguments: [true, false])
+    func putsBackWhatWasThereBefore(_ before: Bool) {
+        let defaults = ThumbnailDefaults()
+        defer { defaults.discard() }
+        defaults.system.set(before, forKey: ScreenshotThumbnailSetting.key)
+        defaults.setting.hide()
+        defaults.setting.restore()
+        #expect(defaults.system.object(forKey: ScreenshotThumbnailSetting.key) as? Bool == before)
+    }
+
+    /// 切っている間に利用者が自分でオンにしたら、戻すときにそのままにする。切っていなければ戻すことも無い
+    @Test func leavesAChoiceMadeInTheMeantime() {
+        let defaults = ThumbnailDefaults()
+        defer { defaults.discard() }
+        let setting = defaults.setting
+        defaults.system.set(false, forKey: ScreenshotThumbnailSetting.key)
+        setting.restore()
+        #expect(defaults.system.object(forKey: ScreenshotThumbnailSetting.key) as? Bool == false)
+        setting.hide()
+        defaults.system.set(true, forKey: ScreenshotThumbnailSetting.key)
+        setting.restore()
+        #expect(defaults.system.object(forKey: ScreenshotThumbnailSetting.key) as? Bool == true)
+        #expect(!setting.isHidden)
+    }
 }

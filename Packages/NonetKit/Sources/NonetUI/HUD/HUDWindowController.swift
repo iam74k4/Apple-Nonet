@@ -231,6 +231,12 @@ public final class HUDWindowController: HUDPresenting {
         screenshotShelf.onTurnOff = { [weak controller] in
             controller?.update { $0.settings.screenshotShelf = false }
         }
+        let thumbnail = ScreenshotThumbnailSetting.live()
+        screenshotShelf.systemThumbnail = thumbnail
+        // 前に切ったまま終わった（落ちた）: トレイがオフなら戻す（オンなら、すぐ下でまた切る）
+        if controller.configuration.settings.screenshotShelf == false {
+            thumbnail?.restore()
+        }
         screenshotShelfObserver = ShellObserver({ [weak controller] in
             controller?.configuration.settings.screenshotShelf ?? false
         }, onChange: { [weak self] enabled in
@@ -238,9 +244,16 @@ public final class HUDWindowController: HUDPresenting {
         })
     }
 
+    /// 終了するとき: 右下のトレイのために切った macOS のサムネイルを戻す（次に起動したら、トレイがオンならまた切る）
+    public func restoreSystemScreenshotThumbnail() {
+        screenshotShelf.systemThumbnail?.restore()
+    }
+
     #if DEBUG
     /// 見た目の確認用: folder を保存先として右下のトレイを動かす（設定は書き換えない）
     public func previewScreenshotShelf(folder: URL) {
+        // 見本では、この Mac の macOS のサムネイルの設定に触らない
+        screenshotShelf.systemThumbnail = nil
         screenshotShelf.location = { folder }
         screenshotShelf.setEnabled(true)
     }
@@ -248,6 +261,11 @@ public final class HUDWindowController: HUDPresenting {
     /// 見た目の確認用: ポインタを乗せたときのように広げる・束に戻す
     public func previewScreenshotShelfSpread(_ spread: Bool) {
         screenshotShelf.setExpanded(spread)
+    }
+
+    /// 見た目の確認用: いちばん新しい1枚にポインタを乗せたように見せる（false で外す）
+    public func previewScreenshotShelfHoverNewest(_ hover: Bool) {
+        screenshotShelf.previewHoverNewest(hover)
     }
     #endif
 

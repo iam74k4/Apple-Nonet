@@ -190,9 +190,13 @@ final class DebugPreview {
                 try? Self.samplePNG(color: sample.1, size: sample.2, label: sample.0)?.write(to: url)
             }
         }
-        // 束（3秒まで）→ 広げる（3.5秒から）→ 束に戻す（6.5秒から）
+        // 束（3秒まで）→ 広げる（3.5秒から）→ 新しい1枚に乗せる（4.3秒から）→ 束に戻す（6.5秒から）
         DispatchQueue.main.asyncAfter(deadline: .now() + 3.5) { [hud] in hud.previewScreenshotShelfSpread(true) }
-        DispatchQueue.main.asyncAfter(deadline: .now() + 6.5) { [hud] in hud.previewScreenshotShelfSpread(false) }
+        DispatchQueue.main.asyncAfter(deadline: .now() + 4.3) { [hud] in hud.previewScreenshotShelfHoverNewest(true) }
+        DispatchQueue.main.asyncAfter(deadline: .now() + 6.5) { [hud] in
+            hud.previewScreenshotShelfHoverNewest(false)
+            hud.previewScreenshotShelfSpread(false)
+        }
     }
 
     /// 色の面に名前を書いた見本の画像

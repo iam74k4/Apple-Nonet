@@ -2233,16 +2233,6 @@
         }
       }
     },
-    "すぐにトレイに置くには、⇧⌘5 の「オプション」で「フローティングサムネールを表示」をオフにします（オンのままだと、macOS のサムネイルが消えてから置かれます）" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "To place shots right away, turn off “Show Floating Thumbnail” in the Options of ⇧⌘5 (while it’s on, a shot is placed after the macOS thumbnail goes away)"
-          }
-        }
-      }
-    },
     "すべてのプロファイルを .%@ のファイルに書き出します。1つだけ書き出すときは、プロファイルの一覧で右クリックします" : {
       "extractionState" : "stale",
       "localizations" : {
@@ -3513,16 +3503,6 @@
         }
       }
     },
-    "スクショ %lld" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Screenshots %lld"
-          }
-        }
-      }
-    },
     "スクショのトレイ" : {
       "localizations" : {
         "en" : {
@@ -3977,6 +3957,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Remove from tray (the file isn’t deleted)"
+          }
+        }
+      }
+    },
+    "トレイを使っている間は、macOS のフローティングサムネール（⇧⌘5 の「オプション」）を出しません。撮ったものはすぐにトレイに置かれます。オフにするか Nonet を終了すると、元の設定に戻ります" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "While the tray is on, macOS's floating thumbnail (Options in ⇧⌘5) is turned off, so each shot goes straight to the tray. Turning this off or quitting Nonet puts the setting back as it was."
           }
         }
       }

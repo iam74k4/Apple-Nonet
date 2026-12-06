@@ -335,6 +335,27 @@ import Testing
         #expect(height <= 420 - layout.margin * 2)
     }
 
+    /// オンにすると macOS のサムネイルを切り、オフにすると戻す
+    @Test func turnsTheSystemThumbnailOffWhileOn() async {
+        let (shelf, _) = shelf()
+        let id = UUID().uuidString
+        let names = ["nonet-test-screencapture-\(id)", "nonet-test-own-\(id)"]
+        let system = UserDefaults(suiteName: names[0])!
+        let own = UserDefaults(suiteName: names[1])!
+        defer {
+            system.removePersistentDomain(forName: names[0])
+            own.removePersistentDomain(forName: names[1])
+        }
+        let thumbnail = ScreenshotThumbnailSetting(system: system, own: own)
+        shelf.systemThumbnail = thumbnail
+        shelf.setEnabled(true)
+        await shelf.waitUntilStarted()
+        #expect(!thumbnail.isShown)
+        shelf.setEnabled(false)
+        #expect(thumbnail.isShown && !thumbnail.isHidden)
+        #expect(system.object(forKey: ScreenshotThumbnailSetting.key) == nil)
+    }
+
     @Test func announcesWhatWasPlaced() {
         #expect(!HUDScreenshotShelfController.announcement(arrived: 1).isEmpty)
         #expect(HUDScreenshotShelfController.announcement(arrived: 3).contains("3"))

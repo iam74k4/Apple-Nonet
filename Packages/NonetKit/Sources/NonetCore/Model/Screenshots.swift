@@ -163,3 +163,62 @@ public struct ScreenshotArrivals: Sendable {
         return arrived.sorted { $0.date != $1.date ? $0.date < $1.date : $0.url.lastPathComponent < $1.url.lastPathComponent }
     }
 }
+
+/// macOS のフローティングサムネール（⇧⌘5 の「オプション」の「フローティングサムネールを表示」）。
+/// 右下のトレイ（GlobalSettings.screenshotShelf）を使っている間は切る。サムネイルが出ている間はファイルが保存されず、
+/// トレイに置くのが数秒遅れるうえ、同じ1枚が2回出るため。やめたら（オフ・Nonet の終了）切る前の値に戻す。
+/// 切る前の値は Nonet の環境設定に書いておき、落ちて戻せなかったときは、次に起動したときに戻す
+public struct ScreenshotThumbnailSetting {
+    /// com.apple.screencapture の鍵（無ければ macOS の既定で、出す）
+    public static let key = "show-thumbnail"
+    /// 切る前の値を覚えておく、Nonet の環境設定の鍵（"unset"・"on"・"off"。覚えていなければ無い）
+    public static let savedKey = "screenshotShelf.savedSystemThumbnail"
+
+    private let system: UserDefaults
+    private let own: UserDefaults
+
+    public init(system: UserDefaults, own: UserDefaults) {
+        self.system = system
+        self.own = own
+    }
+
+    /// この Mac の設定（読めなければ nil）
+    public static func live() -> ScreenshotThumbnailSetting? {
+        UserDefaults(suiteName: ScreenshotFolder.defaultsDomain).map { ScreenshotThumbnailSetting(system: $0, own: .standard) }
+    }
+
+    /// macOS がサムネイルを出す設定か
+    public var isShown: Bool {
+        (system.object(forKey: Self.key) as? Bool) ?? true
+    }
+
+    /// 切っていて、まだ戻していない
+    public var isHidden: Bool {
+        own.string(forKey: Self.savedKey) != nil
+    }
+
+    /// 切る。初めて切るときだけ、切る前の値を覚える
+    public func hide() {
+        if !isHidden {
+            let previous: String = switch system.object(forKey: Self.key) as? Bool {
+            case nil: "unset"
+            case true?: "on"
+            case false?: "off"
+            }
+            own.set(previous, forKey: Self.savedKey)
+        }
+        system.set(false, forKey: Self.key)
+    }
+
+    /// 切る前の値に戻す。切っている間に利用者が ⇧⌘5 で自分でオンにしていたら、そのままにする
+    public func restore() {
+        guard let previous = own.string(forKey: Self.savedKey) else { return }
+        own.removeObject(forKey: Self.savedKey)
+        guard (system.object(forKey: Self.key) as? Bool) == false else { return }
+        switch previous {
+        case "unset": system.removeObject(forKey: Self.key)
+        case "on": system.set(true, forKey: Self.key)
+        default: break
+        }
+    }
+}
