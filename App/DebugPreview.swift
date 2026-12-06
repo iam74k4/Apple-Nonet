@@ -7,7 +7,7 @@ import NonetUI
 /// --config-dir <dir>  設定の置き場所（空のフォルダなら初回起動になる）。試用の記録もメモリだけに置く
 /// --show-settings [profiles|general|license]  --show-onboarding
 /// --preview-hud [--preview-app <bundle ID>] [--preview-backdrop <画像>]  --preview-toast  --preview-result
-/// --simulate-expired-trial  --snapshot <dir>
+/// --preview-shelf <dir>  --simulate-expired-trial  --snapshot <dir>
 @MainActor
 final class DebugPreview {
     private let controller: NonetController
@@ -173,6 +173,43 @@ final class DebugPreview {
             """),
             icon: .symbol("sparkles")
         ))
+    }
+
+    /// 右下のスクショのトレイを、folder を保存先として動かし、見本のスクリーンショット3枚と収録の名前の画像1枚を少しずつ置く
+    func showScreenshotShelf(folder: URL) {
+        try? FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        hud.previewScreenshotShelf(folder: folder)
+        let samples: [(String, NSColor, CGSize)] = [
+            ("Screenshot sample 1.png", .systemTeal, CGSize(width: 1600, height: 1000)),
+            ("Screenshot sample 2.png", .systemOrange, CGSize(width: 900, height: 1200)),
+            ("Screenshot sample 3.png", .systemIndigo, CGSize(width: 1920, height: 1080)),
+        ]
+        for (index, sample) in samples.enumerated() {
+            DispatchQueue.main.asyncAfter(deadline: .now() + 0.6 + Double(index) * 0.5) {
+                let url = folder.appendingPathComponent(sample.0)
+                try? Self.samplePNG(color: sample.1, size: sample.2, label: sample.0)?.write(to: url)
+            }
+        }
+    }
+
+    /// 色の面に名前を書いた見本の画像
+    private static func samplePNG(color: NSColor, size: CGSize, label: String) -> Data? {
+        guard let rep = NSBitmapImageRep(
+            bitmapDataPlanes: nil, pixelsWide: Int(size.width), pixelsHigh: Int(size.height),
+            bitsPerSample: 8, samplesPerPixel: 4, hasAlpha: true, isPlanar: false,
+            colorSpaceName: .deviceRGB, bytesPerRow: 0, bitsPerPixel: 0
+        ) else { return nil }
+        NSGraphicsContext.saveGraphicsState()
+        NSGraphicsContext.current = NSGraphicsContext(bitmapImageRep: rep)
+        color.setFill()
+        NSRect(origin: .zero, size: size).fill()
+        NSColor.white.withAlphaComponent(0.85).setFill()
+        NSRect(x: size.width * 0.08, y: size.height * 0.62, width: size.width * 0.84, height: size.height * 0.08).fill()
+        NSRect(x: size.width * 0.08, y: size.height * 0.2, width: size.width * 0.4, height: size.height * 0.34).fill()
+        let attributes: [NSAttributedString.Key: Any] = [.font: NSFont.boldSystemFont(ofSize: size.height * 0.06), .foregroundColor: NSColor.white]
+        (label as NSString).draw(at: CGPoint(x: size.width * 0.08, y: size.height * 0.8), withAttributes: attributes)
+        NSGraphicsContext.restoreGraphicsState()
+        return rep.representation(using: .png, properties: [:])
     }
 
     /// 0.5・3.4・6.4・9.4 秒後に表示中のウィンドウを書き出し、終わったらアプリを終える（トーストと HUD の状態は3秒ごとに替わる。

@@ -80,6 +80,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         )
         self.services = services
         self.hud = hud
+        hud.followScreenshotShelfSetting(of: controller)
         self.license = license
         self.controller = controller
         #if DEBUG
@@ -336,6 +337,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         }
         if options.previewResult {
             preview.showResult()
+        }
+        if let folder = options.previewShelfFolder {
+            preview.showScreenshotShelf(folder: folder)
         }
         if let directory = options.snapshotDirectory {
             preview.snapshotWindowsAndQuit(to: directory)

@@ -82,6 +82,9 @@ public struct GlobalSettings: Codable, Equatable, Sendable {
     public var openGesture: OpenGesture
     /// 「ターミナルで実行」のスクリプトを開くアプリ。既定はターミナル
     public var terminalApp: TerminalApp
+    /// 撮ったスクリーンショットと画面の収録を、画面の右下のトレイに残す（消すまで出したまま）。
+    /// スクリーンショットの保存先（ふつうはデスクトップ）を読む許可が要るので、既定はオフ
+    public var screenshotShelf: Bool
 
     public init(
         isEnabled: Bool = true,
@@ -89,7 +92,8 @@ public struct GlobalSettings: Codable, Equatable, Sendable {
         hudScale: HUDScale = .standard,
         openSensitivity: OpenSensitivity = .standard,
         openGesture: OpenGesture = .forcePress,
-        terminalApp: TerminalApp = .terminal
+        terminalApp: TerminalApp = .terminal,
+        screenshotShelf: Bool = false
     ) {
         self.isEnabled = isEnabled
         self.haptics = haptics
@@ -97,6 +101,7 @@ public struct GlobalSettings: Codable, Equatable, Sendable {
         self.openSensitivity = openSensitivity
         self.openGesture = openGesture
         self.terminalApp = terminalApp
+        self.screenshotShelf = screenshotShelf
     }
 }
 
@@ -126,7 +131,7 @@ extension GlobalSettings {
     }
 
     private enum CodingKeys: String, CodingKey {
-        case isEnabled, haptics, hudScale, openSensitivity, openGesture, terminalApp
+        case isEnabled, haptics, hudScale, openSensitivity, openGesture, terminalApp, screenshotShelf
     }
 
     public init(from decoder: any Decoder) throws {
@@ -138,7 +143,8 @@ extension GlobalSettings {
             hudScale: container.decodeLossy(HUDScale.self, forKey: .hudScale, default: defaults.hudScale),
             openSensitivity: container.decodeLossy(OpenSensitivity.self, forKey: .openSensitivity, default: defaults.openSensitivity),
             openGesture: container.decodeLossy(OpenGesture.self, forKey: .openGesture, default: defaults.openGesture),
-            terminalApp: container.decodeLossy(TerminalApp.self, forKey: .terminalApp, default: defaults.terminalApp)
+            terminalApp: container.decodeLossy(TerminalApp.self, forKey: .terminalApp, default: defaults.terminalApp),
+            screenshotShelf: container.decodeLossy(Bool.self, forKey: .screenshotShelf, default: defaults.screenshotShelf)
         )
     }
 
@@ -158,6 +164,9 @@ extension GlobalSettings {
         }
         if terminalApp != .terminal {
             try container.encode(terminalApp, forKey: .terminalApp)
+        }
+        if screenshotShelf {
+            try container.encode(screenshotShelf, forKey: .screenshotShelf)
         }
     }
 }

@@ -135,3 +135,31 @@ public enum ScreenshotFolder {
         }
     }
 }
+
+/// 右下のトレイ（GlobalSettings.screenshotShelf）に置く、新しく撮ったものを見分ける。
+/// 見張り始めたときに保存先にあったものと、見張り始めるより前に作られたもの（名前を変えた古いスクリーンショットなど）は置かない
+public struct ScreenshotArrivals: Sendable {
+    /// 見張り始めた時刻
+    public let since: Date
+    /// もう見たもの（置いたものと、最初からあったもの）
+    public private(set) var known: Set<URL>
+
+    /// 作った時刻のずれ（ファイルの時刻は秒より細かく丸められることがある）
+    static let tolerance: TimeInterval = 2
+
+    public init(existing: [ScreenshotItem], since: Date) {
+        self.since = since
+        known = Set(existing.map(\.url))
+    }
+
+    /// 保存先の今の一覧（新しい順）から、新しく増えたものを古い順に返し、見たものとして覚える
+    public mutating func take(from items: [ScreenshotItem]) -> [ScreenshotItem] {
+        var arrived: [ScreenshotItem] = []
+        for item in items where !known.contains(item.url) {
+            known.insert(item.url)
+            guard item.date >= since.addingTimeInterval(-Self.tolerance) else { continue }
+            arrived.append(item)
+        }
+        return arrived.sorted { $0.date != $1.date ? $0.date < $1.date : $0.url.lastPathComponent < $1.url.lastPathComponent }
+    }
+}
