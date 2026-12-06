@@ -103,6 +103,7 @@
           <ol>
             <li><a href="#opening-and-hud">Opening and HUD</a></li>
             <li><a href="#general-scripts">Scripts</a></li>
+            <li><a href="#screenshot-shelf">Screenshots</a></li>
             <li><a href="#startup">Startup</a></li>
             <li><a href="#export-import">Export &amp; Import</a></li>
           </ol>
@@ -570,6 +571,7 @@ printf '%s' "${NONET_BROWSER_URL:?No browser is in front}" | pbcopy
       <li>The tray shows screenshots macOS took (images it marks as screenshots) and images whose names start with "Screenshot" or "スクリーンショット" (or the name you set in ⇧⌘5). Screen recordings are videos macOS marks as recordings, or whose names start with "Screen Recording" or "画面収録"</li>
       <li><strong>Permission</strong>: the first time, macOS asks whether Nonet may access files in your Desktop folder (or your Documents or Downloads folder, if screenshots are saved there). Nonet reads only the list of files and the screenshots it shows. If you don't allow it, the tray says "Nonet isn't allowed to read the screenshot folder" with <strong>Open System Settings</strong> (turn Nonet on in <strong>System Settings › Privacy &amp; Security › Files and Folders</strong>)</li>
       <li>It's on the Global profile's <strong>Utilities</strong> page</li>
+      <li>To keep every shot at the bottom right of the screen as you take it, turn on <strong>Keep screenshots at the bottom right</strong> in Settings (see <a href="#screenshot-shelf">Screenshots</a>)</li>
     </ul>
 
     <h2 id="general">Settings</h2>
@@ -611,6 +613,34 @@ printf '%s' "${NONET_BROWSER_URL:?No browser is in front}" | pbcopy
         </tbody>
       </table>
     </div>
+    <h3 id="screenshot-shelf">Screenshots</h3>
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th scope="col">Setting</th>
+            <th scope="col">Default</th>
+            <th scope="col">What it does</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr><td>Keep screenshots at the bottom right</td><td>Off</td><td>Each screenshot and screen recording you take is stacked, newest first, in a small panel (the tray) at the bottom right of the screen. Unlike the macOS thumbnail, it stays until you remove it with ✕ or <strong>Clear All</strong> (see below)</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <ul>
+      <li><strong>Click</strong>: puts that screenshot on the clipboard ("Screenshot copied" appears at the bottom of the screen). It stays in the tray. It pastes the same way as in <a href="#recent-screenshots">Recent Screenshots</a></li>
+      <li><strong>Drag</strong>: picks it up as a file. Drop it on the attachment area of a chat, email or web page, or in a Finder folder</li>
+      <li><strong>✕</strong>: removes that one from the tray. <strong>Clear All</strong> empties the tray and hides it. Neither deletes the file</li>
+      <li><strong>Control-click</strong>: Copy, Show in Finder, Remove from Tray or Move to Trash</li>
+      <li><strong>Collapse</strong>: the ⌄ at the right of the header shrinks the tray to its header (⌃ opens it again). A new screenshot opens it</li>
+      <li>The tray holds up to 5. Older ones leave the tray (the files stay). On a small screen it shows as many as fit</li>
+      <li>Screenshots that were already in the save location before you turned it on aren't added. Files you delete or move out of the save location leave the tray too</li>
+      <li>The tray doesn't change the front app, and it stays above every Space and full-screen app. It empties when you quit Nonet or turn the setting off</li>
+      <li>While <strong>Show Floating Thumbnail</strong> (under Options in ⇧⌘5) is on, macOS saves the file only after its thumbnail goes away, so the tray gets it a few seconds later. Turn it off to have shots placed right away</li>
+      <li>Screenshots taken to the clipboard (such as ⌃⇧⌘4) aren't added, because they make no file</li>
+      <li><strong>Permission</strong>: the first time you turn it on, macOS asks for permission to read the screenshot save location (usually the Desktop). Nonet reads only the list of files and the screenshots it shows. If you don't allow it, the tray says "Nonet isn't allowed to read the screenshot folder" with <strong>Open System Settings</strong> and <strong>Turn Off</strong> (once you turn Nonet on in <strong>System Settings › Privacy &amp; Security › Files and Folders</strong>, the notice goes away shortly)</li>
+    </ul>
     <h3 id="startup">Startup</h3>
     <div class="table-wrap">
       <table>

@@ -36,6 +36,8 @@ public struct ShellLaunchOptions: Equatable, Sendable {
     public var previewToast = false
     /// --preview-result: 結果のパネルを出す
     public var previewResult = false
+    /// --preview-shelf <dir>: 右下のスクショのトレイを、このフォルダを保存先として動かし、見本のスクリーンショットを置いて積む
+    public var previewShelfFolder: URL?
     /// --simulate-expired-trial: 20日前に試用を始めたことにする（保存はしない）
     public var simulateExpiredTrial = false
     /// --snapshot <dir>: 表示中のウィンドウを何度か PNG に書き出して終わる（画面の収録の許可が無くても見た目を確かめられる）
@@ -116,6 +118,11 @@ public struct ShellLaunchOptions: Equatable, Sendable {
                 options.previewToast = true
             case "--preview-result":
                 options.previewResult = true
+            case "--preview-shelf":
+                if let next, !next.hasPrefix("--") {
+                    options.previewShelfFolder = URL(fileURLWithPath: (next as NSString).expandingTildeInPath, isDirectory: true)
+                    index += 1
+                }
             case "--simulate-expired-trial":
                 options.simulateExpiredTrial = true
             case "--snapshot":

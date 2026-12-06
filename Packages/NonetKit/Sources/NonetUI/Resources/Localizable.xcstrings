@@ -2233,6 +2233,16 @@
         }
       }
     },
+    "すぐにトレイに置くには、⇧⌘5 の「オプション」で「フローティングサムネールを表示」をオフにします（オンのままだと、macOS のサムネイルが消えてから置かれます）" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "To place shots right away, turn off “Show Floating Thumbnail” in the Options of ⇧⌘5 (while it’s on, a shot is placed after the macOS thumbnail goes away)"
+          }
+        }
+      }
+    },
     "すべてのプロファイルを .%@ のファイルに書き出します。1つだけ書き出すときは、プロファイルの一覧で右クリックします" : {
       "extractionState" : "stale",
       "localizations" : {
@@ -2264,6 +2274,16 @@
         }
       }
     },
+    "すべて消す" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Clear All"
+          }
+        }
+      }
+    },
     "すべて選択" : {
       "localizations" : {
         "en" : {
@@ -2280,6 +2300,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Keep your finger still"
+          }
+        }
+      }
+    },
+    "たたむ" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Collapse"
           }
         }
       }
@@ -2876,6 +2906,16 @@
         }
       }
     },
+    "オフにする" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Turn Off"
+          }
+        }
+      }
+    },
     "オフにすると、トラックパッドを強く押し込んでも、9つのアイコン（HUD）が開きません（ふつうのクリックになります）" : {
       "localizations" : {
         "en" : {
@@ -3312,6 +3352,16 @@
         }
       }
     },
+    "システム設定 › プライバシーとセキュリティ › ファイルとフォルダ で、Nonet に保存先へのアクセスを許可してください" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "In System Settings › Privacy & Security › Files and Folders, allow Nonet to access the save location"
+          }
+        }
+      }
+    },
     "システム設定の「ログイン項目」で Nonet を許可すると、ログイン時に起動するようになります" : {
       "localizations" : {
         "en" : {
@@ -3473,6 +3523,26 @@
         }
       }
     },
+    "スクショ %lld" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Screenshots %lld"
+          }
+        }
+      }
+    },
+    "スクショのトレイ" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Screenshot Tray"
+          }
+        }
+      }
+    },
     "スクリプト" : {
       "localizations" : {
         "en" : {
@@ -3565,6 +3635,26 @@
         }
       }
     },
+    "スクリーンショット %lld 枚をトレイに置きました" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Placed %lld screenshots in the tray"
+          }
+        }
+      }
+    },
+    "スクリーンショットと画面の収録を撮るたびに、画面の右下のトレイに積みます。✕ か「すべて消す」で外すまで出したままです。クリックでコピー、ドラッグで添付できます。初めてオンにすると、macOS がスクリーンショットの保存先（ふつうはデスクトップ）を読む許可を求めます" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Each screenshot and screen recording you take is stacked in a tray at the bottom right of the screen, and stays until you remove it with ✕ or Clear All. Click to copy, drag to attach. The first time you turn this on, macOS asks for permission to read the screenshot save location (usually the Desktop)"
+          }
+        }
+      }
+    },
     "スクリーンショットの ⇧⌘4 など、macOS が先に使うキーは記録できません。「やめる」を押して、表記の欄に入力してください" : {
       "extractionState" : "stale",
       "localizations" : {
@@ -3582,6 +3672,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Keys that macOS uses first, like ⇧⌘4 for screenshots, can't be recorded. Click Cancel and type them as text instead."
+          }
+        }
+      }
+    },
+    "スクリーンショットのトレイ" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Screenshot Tray"
           }
         }
       }
@@ -3622,6 +3722,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Screenshot copied"
+          }
+        }
+      }
+    },
+    "スクリーンショットをトレイに置きました" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Placed the screenshot in the tray"
           }
         }
       }
@@ -3857,6 +3967,36 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Trigger key"
+          }
+        }
+      }
+    },
+    "トレイから外す" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Remove from Tray"
+          }
+        }
+      }
+    },
+    "トレイから外す（ファイルは消しません）" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Remove from tray (the file isn’t deleted)"
+          }
+        }
+      }
+    },
+    "トレイを空にします（ファイルは消しません）" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Empties the tray (files aren’t deleted)"
           }
         }
       }
@@ -6286,6 +6426,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Screenshots you take appear here, newest first."
+          }
+        }
+      }
+    },
+    "撮ったスクショを右下に残す" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Keep screenshots at the bottom right"
           }
         }
       }

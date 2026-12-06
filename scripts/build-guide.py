@@ -21,7 +21,7 @@ IDS = [
     (3, "inspector"), (3, "pick-from-menus"),
     (2, "actions"), (3, "keystrokes"), (3, "paste-text"), (3, "open-app"), (3, "place-window"), (3, "media"), (3, "script"), (4, "script-variables"),
     (3, "shortcut"), (3, "menu-item"), (3, "ai"), (3, "file"), (3, "recent-screenshots"),
-    (2, "general"), (3, "opening-and-hud"), (3, "general-scripts"),
+    (2, "general"), (3, "opening-and-hud"), (3, "general-scripts"), (3, "screenshot-shelf"),
     (3, "startup"), (3, "export-import"),
     (2, "license"),
     (2, "updates"),

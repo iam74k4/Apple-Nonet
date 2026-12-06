@@ -463,6 +463,7 @@ Shows your most recent screenshots and screen recordings (videos), newest first,
 - The tray shows screenshots macOS took (images it marks as screenshots) and images whose names start with "Screenshot" or "スクリーンショット" (or the name you set in ⇧⌘5). Screen recordings are videos macOS marks as recordings, or whose names start with "Screen Recording" or "画面収録"
 - **Permission**: the first time, macOS asks whether Nonet may access files in your Desktop folder (or your Documents or Downloads folder, if screenshots are saved there). Nonet reads only the list of files and the screenshots it shows. If you don't allow it, the tray says "Nonet isn't allowed to read the screenshot folder" with **Open System Settings** (turn Nonet on in **System Settings › Privacy & Security › Files and Folders**)
 - It's on the Global profile's **Utilities** page
+- To keep every shot at the bottom right of the screen as you take it, turn on **Keep screenshots at the bottom right** in Settings (see [Screenshots](#screenshots))
 
 ## Settings
 
@@ -487,6 +488,24 @@ Slow buttons (background scripts, shortcuts, AI and File buttons that duplicate)
 | Setting | Default | What it does |
 |---|---|---|
 | Terminal app for scripts | Terminal | Terminal / iTerm2. Scripts set to run In Terminal run in a new window of this app. It appears only when iTerm2 is installed. In iTerm2, a shell stays open in the window after the script ends, so you can read the output even if iTerm2 closes finished sessions. If you remove iTerm2 after choosing it, scripts run in Terminal |
+
+### Screenshots
+
+| Setting | Default | What it does |
+|---|---|---|
+| Keep screenshots at the bottom right | Off | Each screenshot and screen recording you take is stacked, newest first, in a small panel (the tray) at the bottom right of the screen. Unlike the macOS thumbnail, it stays until you remove it with ✕ or **Clear All** (see below) |
+
+- **Click**: puts that screenshot on the clipboard ("Screenshot copied" appears at the bottom of the screen). It stays in the tray. It pastes the same way as in [Recent Screenshots](#recent-screenshots)
+- **Drag**: picks it up as a file. Drop it on the attachment area of a chat, email or web page, or in a Finder folder
+- **✕**: removes that one from the tray. **Clear All** empties the tray and hides it. Neither deletes the file
+- **Control-click**: Copy, Show in Finder, Remove from Tray or Move to Trash
+- **Collapse**: the ⌄ at the right of the header shrinks the tray to its header (⌃ opens it again). A new screenshot opens it
+- The tray holds up to 5. Older ones leave the tray (the files stay). On a small screen it shows as many as fit
+- Screenshots that were already in the save location before you turned it on aren't added. Files you delete or move out of the save location leave the tray too
+- The tray doesn't change the front app, and it stays above every Space and full-screen app. It empties when you quit Nonet or turn the setting off
+- While **Show Floating Thumbnail** (under Options in ⇧⌘5) is on, macOS saves the file only after its thumbnail goes away, so the tray gets it a few seconds later. Turn it off to have shots placed right away
+- Screenshots taken to the clipboard (such as ⌃⇧⌘4) aren't added, because they make no file
+- **Permission**: the first time you turn it on, macOS asks for permission to read the screenshot save location (usually the Desktop). Nonet reads only the list of files and the screenshots it shows. If you don't allow it, the tray says "Nonet isn't allowed to read the screenshot folder" with **Open System Settings** and **Turn Off** (once you turn Nonet on in **System Settings › Privacy & Security › Files and Folders**, the notice goes away shortly)
 
 ### Startup
 

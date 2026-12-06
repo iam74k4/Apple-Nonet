@@ -39,6 +39,9 @@ public final class HUDWindowController: HUDPresenting {
     let pressProgress = HUDPressProgressController()
     /// 「最近のスクショ」のトレイ（テストで中を確かめる）
     let screenshotTray = HUDScreenshotTrayController()
+    /// 撮ったスクショを右下に残すトレイ（設定の GlobalSettings.screenshotShelf）
+    let screenshotShelf = HUDScreenshotShelfController()
+    private var screenshotShelfObserver: ShellObserver<Bool>?
 
     public convenience init() {
         self.init(
@@ -205,6 +208,43 @@ public final class HUDWindowController: HUDPresenting {
         let anchor = hudFrame.map { CGPoint(x: $0.midX, y: $0.midY) } ?? cursor
         screenshotTray.show(options, centeredAt: anchor, on: screen)
     }
+
+    /// 設定の「撮ったスクショを右下に残す」に合わせて、右下のトレイを動かす・止める（設定を変えたらすぐに）
+    public func followScreenshotShelfSetting(of controller: NonetController) {
+        screenshotShelf.screens = screens
+        screenshotShelf.mouseLocation = mouseLocation
+        screenshotShelf.onCopied = { [weak self] _ in
+            self?.showToast(ToastModel(
+                title: String(localized: "スクリーンショットをコピーしました", bundle: .module),
+                detail: String(localized: "⌘V で貼り付けられます", bundle: .module),
+                icon: .symbol("photo.on.rectangle"),
+                style: .success
+            ))
+        }
+        screenshotShelf.onTrashFailed = { [weak self] item in
+            self?.showToast(ToastModel(
+                title: String(localized: "ゴミ箱に入れられませんでした", bundle: .module),
+                detail: item.url.lastPathComponent,
+                style: .failure
+            ))
+        }
+        screenshotShelf.onTurnOff = { [weak controller] in
+            controller?.update { $0.settings.screenshotShelf = false }
+        }
+        screenshotShelfObserver = ShellObserver({ [weak controller] in
+            controller?.configuration.settings.screenshotShelf ?? false
+        }, onChange: { [weak self] enabled in
+            self?.screenshotShelf.setEnabled(enabled)
+        })
+    }
+
+    #if DEBUG
+    /// 見た目の確認用: folder を保存先として右下のトレイを動かす（設定は書き換えない）
+    public func previewScreenshotShelf(folder: URL) {
+        screenshotShelf.location = { folder }
+        screenshotShelf.setEnabled(true)
+    }
+    #endif
 
     private func place(_ frame: CGRect, screen: HUDScreenGeometry) {
         hudFrame = frame
