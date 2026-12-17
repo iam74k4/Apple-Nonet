@@ -1,5 +1,5 @@
 #!/bin/bash
-# scripts/release.sh が作ったリリースを1つ、https://nonet.astlog.dev に公開する
+# scripts/release.sh が作ったリリースを1つ、https://nonet.opushall.dev に公開する
 # （Cloudflare R2 のバケット nonet-updates に、固定した wrangler の r2 object put --remote で上げる）。
 # 順番は DMG → その版のデルタ → 最後に appcast.xml。使い方は --help、置き場所と最初の準備は docs/hosting.md。
 set -euo pipefail
@@ -11,10 +11,13 @@ source "$SCRIPT_DIR/lib/common.sh"
 
 # 公開の場所。cloudflare/wrangler.toml（routes と bucket_name）と cloudflare/src/http.js（UPDATES_PREFIX）に合わせる
 # （食い違えば scripts/tests/publish_test.sh が失敗する）
-SITE_ORIGIN="https://nonet.astlog.dev"
+SITE_ORIGIN="https://nonet.opushall.dev"
 UPDATES_PREFIX="$SITE_ORIGIN/updates/"
 APPCAST_URL="${UPDATES_PREFIX}appcast.xml"
 DOWNLOAD_URL="$SITE_ORIGIN/download"
+# 前のドメイン。配布済みのアプリ（1.0.x）の Sparkle はこちらの appcast を見る。同じ Worker が同じ R2 から返す
+# （cloudflare/src/http.js の LEGACY_ORIGIN）
+LEGACY_APPCAST_URL="https://nonet.astlog.dev/updates/appcast.xml"
 BUCKET="nonet-updates"
 
 CLOUDFLARE_DIR="$ROOT/cloudflare"
@@ -32,7 +35,7 @@ usage() {
   cat <<'EOF'
 使い方: scripts/publish.sh [オプション] <バージョン>
 
-scripts/release.sh が NONET_RELEASES_DIR に作ったリリースを https://nonet.astlog.dev に公開する。
+scripts/release.sh が NONET_RELEASES_DIR に作ったリリースを https://nonet.opushall.dev に公開する。
 置く先は Cloudflare R2 のバケット nonet-updates（wrangler r2 object put --remote）。
 
   <バージョン>  release.sh に渡したバージョン。例: 1.2.0
@@ -48,15 +51,16 @@ scripts/release.sh が NONET_RELEASES_DIR に作ったリリースを https://no
   - DMG の署名（codesign --verify）・公証のステープル（xcrun stapler validate）・Gatekeeper の評価
     （spctl -a -t open --context context:primary-signature）が通ること。通らない DMG は上げない
   - appcast.xml のその版の項目（DMG とデルタ）に sparkle:edSignature があること。署名の無い更新を Sparkle は受け付けない
-  - appcast.xml にその版の項目があり、URL が https://nonet.astlog.dev/updates/Nonet-<バージョン>.dmg、
+  - appcast.xml にその版の項目があり、URL が https://nonet.opushall.dev/updates/Nonet-<バージョン>.dmg、
     length が DMG の大きさと同じで、既定のチャンネルで最新であること（/download の行き先になる）
   - 項目にあるデルタが手元にあり、大きさが合うこと
-  - Config/Nonet.xcconfig の NONET_APPCAST_URL が https://nonet.astlog.dev/updates/appcast.xml であること
+  - Config/Nonet.xcconfig の NONET_APPCAST_URL が https://nonet.opushall.dev/updates/appcast.xml であること
   - 公開中の appcast が手元のものより新しくないこと。公開中の appcast のビルドがすべて手元のものにもあること
     （無ければ、上げるとその版の項目が消える。外すつもりのときだけ --allow-removing-builds）。
     公開中の版のファイルを別の中身で差し替えないこと
 上げた後に確かめること:
   - 公開中の appcast（写しを使わずに取る）にその版があること
+  - 前のドメインの appcast（https://nonet.astlog.dev/updates/appcast.xml。配布済みのアプリが見る）も同じ中身であること
   - DMG の URL が 200 で、Content-Length が DMG の大きさと同じこと
   - /download がその DMG へリダイレクトすること
 
@@ -208,7 +212,7 @@ preflight() {
   else
     value="$(xcconfig_value "$ROOT/Config/Nonet.xcconfig" NONET_APPCAST_URL)"
     [[ "$value" == "$APPCAST_URL" ]] ||
-      problems+="Config/Nonet.xcconfig の NONET_APPCAST_URL が「${value}」です。アプリはそこを見るので、$APPCAST_URL に上げても届きません（NONET_APPCAST_URL = https:/\$()/nonet.astlog.dev/updates/appcast.xml にして、ビルドから出し直す）"$'\n'
+      problems+="Config/Nonet.xcconfig の NONET_APPCAST_URL が「${value}」です。アプリはそこを見るので、$APPCAST_URL に上げても届きません（NONET_APPCAST_URL = https:/\$()/nonet.opushall.dev/updates/appcast.xml にして、ビルドから出し直す）"$'\n'
   fi
 
   if [[ ! -d "$RELEASES_DIR" ]]; then
@@ -487,6 +491,18 @@ verify_published() {
     else
       info "appcast: ビルド $BUILD があります"
     fi
+  fi
+
+  # 配布済みのアプリは前のドメインの appcast を見る。違えば、前のドメインの custom domain が外れたか、別の Worker に当たっている
+  # （cloudflare/wrangler.toml の routes）。そのままでは配布済みのアプリに更新が届かない
+  local main_code="$CODE"
+  http_get "$LEGACY_APPCAST_URL" "$WORK/after-legacy.xml"
+  if [[ "$CODE" != 200 ]]; then
+    problems+="前のドメインの appcast が HTTP $CODE です（配布済みのアプリはここを見ます）: $LEGACY_APPCAST_URL"$'\n'
+  elif [[ "$main_code" == 200 ]] && ! cmp -s "$WORK/after.xml" "$WORK/after-legacy.xml"; then
+    problems+="前のドメインの appcast（配布済みのアプリが見る）が、$APPCAST_URL と違います: $LEGACY_APPCAST_URL"$'\n'
+  elif [[ "$main_code" == 200 ]]; then
+    info "前のドメインの appcast も同じ中身です"
   fi
 
   http_head "$DMG_URL"

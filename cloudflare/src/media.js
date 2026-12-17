@@ -11,7 +11,7 @@ export function isMediaPath(pathname) {
   return /^\/images\/[A-Za-z0-9._-]+\.mp4$/.test(pathname);
 }
 
-// 切り出すために全体を読む上限。ページの動画は 1MB に満たない（AstLog の動画の上限も 10MB）。
+// 切り出すために全体を読む上限。ページの動画は 1MB に満たない（OpusHall の動画の上限も 10MB）。
 // これより大きなものは、読まずにアセットの応答（200 の全体）をそのまま返す
 export const MAX_MEDIA_BYTES = 10 * 1024 * 1024;
 

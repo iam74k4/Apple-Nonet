@@ -100,20 +100,20 @@ swift run nonet-license verify --public ../../Config/Nonet.xcconfig "<発行し�
 販売用の7つの値を入れてコミットする（公開鍵・URL・問い合わせ先なので、公開されても問題ない）。
 
 ```
-NONET_APPCAST_URL = https:/$()/nonet.astlog.dev/updates/appcast.xml
+NONET_APPCAST_URL = https:/$()/nonet.opushall.dev/updates/appcast.xml
 NONET_SPARKLE_PUBLIC_KEY = <generate_keys の公開鍵>
-NONET_PURCHASE_URL = https:/$()/nonet.astlog.dev/buy.html
-NONET_SUPPORT_URL = https:/$()/nonet.astlog.dev/guide.html
-NONET_PRIVACY_URL = https:/$()/nonet.astlog.dev/privacy.html
+NONET_PURCHASE_URL = https:/$()/nonet.opushall.dev/buy.html
+NONET_SUPPORT_URL = https:/$()/nonet.opushall.dev/guide.html
+NONET_PRIVACY_URL = https:/$()/nonet.opushall.dev/privacy.html
 NONET_LICENSE_PUBLIC_KEY = <nonet-license keygen の公開鍵>
 NONET_SUPPORT_EMAIL = <問い合わせを受けるメールアドレス>
 ```
 
-`NONET_SUPPORT_EMAIL` は、設定の「Nonet」のタブと、ライセンスキーを登録できなかったときのエラーの横に出る「お問い合わせ…」の宛先になる（Info.plist の `NonetSupportEmail`）。押すと、件名「Nonet <版> のお問い合わせ」と、アプリの版・macOS の版・Mac の機種・キーボードの種類（JIS / ANSI / ISO）だけを書いた本文で、メールのアプリが開く（ライセンスキーやプロファイルの中身は入れない）。`support@nonet.astlog.dev` のようなアドレスだけを書き、`mailto:` は付けない。空のままだとボタンを出さない。プライバシーポリシー（[privacy.md](privacy.md) の「お問い合わせ」）と販売ページの問い合わせ先も同じアドレスにする。`scripts/release.sh` は、空・メールアドレスの形でない・`example.com` などの仮の値のときに止まり、書き出したアプリの Info.plist の値も確かめる。
+`NONET_SUPPORT_EMAIL` は、設定の「Nonet」のタブと、ライセンスキーを登録できなかったときのエラーの横に出る「お問い合わせ…」の宛先になる（Info.plist の `NonetSupportEmail`）。押すと、件名「Nonet <版> のお問い合わせ」と、アプリの版・macOS の版・Mac の機種・キーボードの種類（JIS / ANSI / ISO）だけを書いた本文で、メールのアプリが開く（ライセンスキーやプロファイルの中身は入れない）。`support@astlog.dev`（いまの値）のようなアドレスだけを書き、`mailto:` は付けない。空のままだとボタンを出さない。プライバシーポリシー（[privacy.md](privacy.md) の「お問い合わせ」）と販売ページの問い合わせ先も同じアドレスにする。`scripts/release.sh` は、空・メールアドレスの形でない・`example.com` などの仮の値のときに止まり、書き出したアプリの Info.plist の値も確かめる。
 
 `NONET_PURCHASE_URL` は、メニュー・設定の「Nonet」のタブ・試用が終わったときのウインドウの「購入する」が開く購入のページ（`site/buy.html`。2026-11-08 に埋めた）。利用ガイドやプライバシーポリシーと同じサイトのページなら、アプリが英語で動いているときは英語のページ（`site/en/buy.html`。ドルの価格）を開く。販売サービスなどほかの場所のページは、言語にかかわらずそのまま開く。
 
-`NONET_SUPPORT_URL` と `NONET_PRIVACY_URL` は設定の「Nonet」のタブの「利用ガイド」「プライバシー」のリンクになる。日本語のページ（`site/guide.html`・`site/privacy.html`）を指しておく。アプリが英語で動いているときは、最後の要素の前に `en/` を入れた英語のページ（`https://nonet.astlog.dev/en/guide.html`。`site/en/guide.html`）を開く。`#troubleshooting` のような節へのリンクは、日本語と英語で同じ id にしてある。
+`NONET_SUPPORT_URL` と `NONET_PRIVACY_URL` は設定の「Nonet」のタブの「利用ガイド」「プライバシー」のリンクになる。日本語のページ（`site/guide.html`・`site/privacy.html`）を指しておく。アプリが英語で動いているときは、最後の要素の前に `en/` を入れた英語のページ（`https://nonet.opushall.dev/en/guide.html`。`site/en/guide.html`）を開く。`#troubleshooting` のような節へのリンクは、日本語と英語で同じ id にしてある。
 
 Debug ビルド（開発用。`scripts/build.sh`・Xcode の実行）は、`NONET_APPCAST_URL` だけ `project.yml` で空にしてある（Debug の設定の上書き）。同じ bundle ID の製品版を入れた Mac で、開発用のビルドが本番の appcast からアップデートを受け取らないようにするためである。空にすると Info.plist の `SUFeedURL` が空になり、アプリは Sparkle を動かさない。メニューの「アップデートを確認」・「アップデートがあります…」とアイコンの印・設定の「Nonet」のタブのアップデートの確認は、配信先が無いときと同じで出ない。Release（`scripts/release.sh`）はこの xcconfig の値のままで、書き出したアプリの `SUFeedURL` を確かめる。
 
@@ -123,12 +123,12 @@ Debug ビルド（開発用。`scripts/build.sh`・Xcode の実行）は、`NONE
 
 ### 1.7 配布の場所
 
-販売ページとアップデートは `https://nonet.astlog.dev` から配る（Cloudflare の Worker と R2。astlog.dev と同じアカウント）。何がどこにあるか・最初の準備・上限と費用・戻し方は [hosting.md](hosting.md)。
+販売ページとアップデートは `https://nonet.opushall.dev` から配る（Cloudflare の Worker と R2。opushall.dev と同じアカウント）。2026-12 に `https://nonet.astlog.dev` から移した。前のドメインも同じ Worker が答え続ける（1.0.0・1.0.1 のアプリと Paddle の通知がそちらに来る）。何がどこにあるか・最初の準備・上限と費用・戻し方・前のドメインの扱いは [hosting.md](hosting.md)。
 
-- appcast.xml の URL は `https://nonet.astlog.dev/updates/appcast.xml`（`NONET_APPCAST_URL`）。一度出したら変えない。変えるときは古い URL からリダイレクトし続ける
-- DMG とデルタは appcast と同じ場所（例: `https://nonet.astlog.dev/updates/Nonet-1.0.0.dmg`）。`NONET_DOWNLOAD_URL_PREFIX` は設定しない（Worker は `/updates/` の下しか配らず、`scripts/publish.sh` も別の URL を指す appcast は上げない）
+- appcast.xml の URL は `https://nonet.opushall.dev/updates/appcast.xml`（`NONET_APPCAST_URL`）。一度出したら変えない。2026-12 に一度だけ変えたので、前の URL（`https://nonet.astlog.dev/updates/appcast.xml`。1.0.0・1.0.1 のアプリが見る）も同じ appcast を返し続ける（転送せずに。hosting.md の 1.2）
+- DMG とデルタは appcast と同じ場所（例: `https://nonet.opushall.dev/updates/Nonet-1.1.0.dmg`。1.0.0・1.0.1 の項目は前のドメインの URL のまま）。`NONET_DOWNLOAD_URL_PREFIX` は設定しない（Worker は `/updates/` の下しか配らず、`scripts/publish.sh` も別の URL を指す appcast は上げない）
 - 無いファイルには 404 を返す（`cloudflare/wrangler.toml` の `not_found_handling = "404-page"`）。無いファイルにも 200 で `index.html` を返す設定（SPA 向けのフォールバック）にすると、スクリプトが公開中の appcast を確かめられずに止まる
-- 販売ページの「ダウンロード」は、ダウンロードのページ（`thanks.html`・`en/thanks.html`。インストールの3つの手順つき）を指し、そのページが `https://nonet.astlog.dev/download` を開く。Worker が appcast の最新の DMG へリダイレクトするので、リリースのたびに書き換えなくてよい
+- 販売ページの「ダウンロード」は、ダウンロードのページ（`thanks.html`・`en/thanks.html`。インストールの3つの手順つき）を指し、そのページが `https://nonet.opushall.dev/download` を開く。Worker が appcast の最新の DMG へリダイレクトするので、リリースのたびに書き換えなくてよい
 - 販売ページとアプリの「購入する」は、購入のページ（`buy.html`・`en/buy.html`）を開き、そのページが Paddle の購入画面を開く（3.6）
 - `site/` には利用ガイド（`guide.html`・`en/guide.html`）とプライバシーポリシー（`privacy.html`・`en/privacy.html`）も入っている。アプリの「利用ガイド」「プライバシー」が開くページで、Worker が販売ページと一緒に配る
 - 最初の準備（R2・バケット `nonet-updates`・API トークン・DNS・最初のデプロイ・GitHub の environment）は hosting.md の「2. 最初の準備」
@@ -141,7 +141,7 @@ Debug ビルド（開発用。`scripts/build.sh`・Xcode の実行）は、`NONE
 |---|---|---|
 | 価格（2026-11-08 に決めて埋めた） | `index.html`・`en/index.html` の価格と head の JSON-LD の `offers`、`tokushoho.html` の販売価格 | ¥1,480（税込）・$9.99（税は別）。変えるときは全部をそろえる（`scripts/tests/site_test.sh` の `test_price_is_the_same_everywhere` が確かめる） |
 | 販売サービス（2026-11-15 に埋めた）: `data-paddle-token`（`live_…`）・`data-paddle-price`（`pri_…`） | 購入のページ（`buy.html`・`en/buy.html`。同じ値） | Paddle のクライアント用トークンと価格の ID（3.6）。作り直したら両方のページを直す |
-| 問い合わせ先（2026-11-15 に `support@astlog.dev` で埋めた） | 各ページのフッター・よくある質問・利用規約・特商法の表記・プライバシーポリシー・`NONET_SUPPORT_EMAIL` | 変えるときは全部をそろえる（利用ガイドのフッターは `scripts/build-guide.py` で直す）。Cloudflare の Email Routing で Gmail に転送する |
+| 問い合わせ先（2026-11-15 に `support@astlog.dev` で埋めた） | 各ページのフッター・よくある質問・利用規約・特商法の表記・プライバシーポリシー・`NONET_SUPPORT_EMAIL` | 変えるときは全部をそろえる（利用ガイドのフッターは `scripts/build-guide.py` で直す）。Cloudflare の Email Routing で Gmail に転送する。2026-12 にページを nonet.opushall.dev へ移したときも、メールだけは astlog.dev に残した（opushall.dev には受け取りの経路と Resend のドメインの確認がまだ無い。hosting.md の 1.2） |
 
 ```bash
 scripts/check-site.sh --strict   # 上の仮の値が1つでも残っていれば失敗
@@ -319,7 +319,7 @@ git push origin v1.2.0
 
 ## 3. 販売とライセンスの届け方
 
-アプリはキーをオフラインで確かめるので、販売の仕組みは「支払いを受けて、`nonet-license issue` と同じ形のキーを購入者に届ける」だけでよい。販売サービスは **Paddle（Paddle Billing。販売代理店 = Merchant of Record）** に決めた（2026-11-08）。キーは Paddle のライセンスキーの機能ではなく自前で発行し、nonet.astlog.dev の Worker が Paddle の通知を受けて自動で届ける（3.2。2026-11-15 に決めた）。キーはこれまでどおり Mac の中だけで確かめ、オンラインの認証（アクティベーション）はしない。Worker を設定するまでと、自動で届かなかったときは手動で届ける（3.1）。
+アプリはキーをオフラインで確かめるので、販売の仕組みは「支払いを受けて、`nonet-license issue` と同じ形のキーを購入者に届ける」だけでよい。販売サービスは **Paddle（Paddle Billing。販売代理店 = Merchant of Record）** に決めた（2026-11-08）。キーは Paddle のライセンスキーの機能ではなく自前で発行し、販売ページの Worker（nonet.opushall.dev。前のドメインでも同じ）が Paddle の通知を受けて自動で届ける（3.2。2026-11-15 に決めた）。キーはこれまでどおり Mac の中だけで確かめ、オンラインの認証（アクティベーション）はしない。Worker を設定するまでと、自動で届かなかったときは手動で届ける（3.1）。
 
 ライセンス ID は **Paddle の取引の ID（`txn_…`）** にする。自動でも手動でも同じ ID になり、返金のときはその ID で無効にする（3.5）ので、発行の台帳は持たない。
 
@@ -339,7 +339,7 @@ Paddle で決まっていること（公式のヘルプと開発者向けの資�
 |---|---|
 | 手数料 | 1回の決済ごとに 5% + 50¢。$10 未満の商品は個別に相談 |
 | 入金 | 月1回（15日まで）、最低 $100（残りは繰り越し）。電信送金か Payoneer。残高の通貨は USD・EUR・GBP・AUD・CAD で、別の通貨で受け取ると最大 1.5% の換算、通貨をまたぐ送金は $15 |
-| 審査（ドメイン） | 販売ページに、商品の説明・価格・利用規約・返金の方針・プライバシーポリシー（ナビゲーションから開ける）と HTTPS が要る。規約には個人の開発者の名前（法的な名前が望ましい）。多くは自動で承認、手動の審査は 5〜7 営業日。購入画面を開くドメインごとに申請する（nonet.astlog.dev） |
+| 審査（ドメイン） | 販売ページに、商品の説明・価格・利用規約・返金の方針・プライバシーポリシー（ナビゲーションから開ける）と HTTPS が要る。規約には個人の開発者の名前（法的な名前が望ましい）。多くは自動で承認、手動の審査は 5〜7 営業日。購入画面を開くドメインごとに申請する（サブドメインも別。nonet.astlog.dev は 2026-11-15 に承認。nonet.opushall.dev は 3.6 の 6） |
 | 購入画面 | 承認したドメインのページで Paddle.js のオーバーレイを開く（3.6）。購入画面だけのリンク（hosted checkout）は別の承認が要る |
 | 返金 | 売り手がダッシュボードか API で行う。確認済みのアカウントで $400 以下なら自動で承認、それ以外は Paddle の承認待ち |
 | 売主 | 日本の購入者には Paddle.com Market Limited（30 Old Bailey, London, United Kingdom, EC4M 7AU）。Paddle Buyer Terms の「Rest of world」 |
@@ -355,7 +355,7 @@ swift run nonet-license issue --key ~/Nonet-secrets/<秘密鍵のファイル> -
 - `--id` には Paddle の取引の ID（Paddle › Transactions の `txn_…`。Paddle からの販売のメールにもある）を渡す。Worker が届けるキーと同じライセンス ID になり、返金のときはこの ID で無効にする（3.5）
 - `--name` は Paddle の顧客（Customers）の名前。名前が無ければ（Paddle の購入画面は名前を聞かないことが多い）メールアドレスを入れる（Worker と同じ）
 - 手で発行したキーは、Worker が同じ取引から作るキーと署名の部分が違う（`nonet-license` の CryptoKit は署名に毎回乱数を混ぜる）。どちらも有効で、ライセンス ID も同じ
-- Worker を設定してあれば、発行する代わりに `curl -s 'https://nonet.astlog.dev/api/license?transaction_id=txn_…'` で、自動で届けたものと同じキーを取り出せる（3.2）
+- Worker を設定してあれば、発行する代わりに `curl -s 'https://nonet.opushall.dev/api/license?transaction_id=txn_…'` で、自動で届けたものと同じキーを取り出せる（3.2）
 
 送る文面の例（`<キー>` は発行したキー。キーは base64url と `.` だけなので、URL にそのまま入れられる）:
 
@@ -381,7 +381,7 @@ support@astlog.dev は受け取るだけ（Cloudflare Email Routing）なので�
 
 ### 3.2 自動で届ける（Worker）
 
-nonet.astlog.dev の Worker（`cloudflare/src/licensing.js`）が、Paddle の通知を受けてキーを作り、購入者にメールで送る。購入のページにも、購入が済んだその場でキーを出す。キーは何も保存しない。
+販売ページの Worker（`cloudflare/src/licensing.js`）が、Paddle の通知を受けてキーを作り、購入者にメールで送る。購入のページにも、購入が済んだその場でキーを出す。キーは何も保存しない。
 
 **仕組み**
 
@@ -403,7 +403,7 @@ nonet.astlog.dev の Worker（`cloudflare/src/licensing.js`）が、Paddle の�
 - **購入のページ**: Paddle.js の `checkout.completed` で、`buy.js` が取引の ID で `/api/license` に聞き、キー・「キーをコピー」・「Nonet に登録する」（`nonet://register?key=…`）を出す。Worker は API で取引を確かめ、`completed` で Nonet の価格なら返す。支払いの直後でまだ `completed` でなければ 409 を返し、`buy.js` は 1・2・3・5・8 秒あとに聞き直す。聞けない（設定していない・失敗した）ときは「遅くとも24時間以内にメールで届く」という案内のまま。CSP はこの2つのページだけ `connect-src 'self'` を足した（`site/_headers`）
 - **取引の ID を知っている人は、その購入者のキーを取り出せる**。取引の ID は推測できない（`txn_` と 26 文字）が、知っているのは購入者・Paddle・開発者だけにしておく（取引の画面のスクリーンショットを共有しない）。Workers Logs には、要求の URL（取引の ID を含む）が3日残る（[hosting.md](hosting.md)「6. 上限と費用」）。返金した取引でも、キーは返し続ける（アプリは無効にした一覧で止める。3.5）
 - **返金・チャージバック**: `adjustment.created`・`adjustment.updated` で、承認された（`approved`）`refund` か `chargeback` が Nonet の取引のものなら、support@astlog.dev に「`nonet-license revoke txn_…`」の知らせを送る。無効にするのは手で行う（3.5）。一部だけの返金（`partial`）も知らせるので、キーを使い続けてもらうかを決める
-- **キーをなくした人に送り直す**: `curl -s 'https://nonet.astlog.dev/api/license?transaction_id=txn_…'` で同じキーを取り出して送るか、Paddle › Developer tools › Notifications の通知のログから、その取引の `transaction.completed` を送り直す
+- **キーをなくした人に送り直す**: `curl -s 'https://nonet.opushall.dev/api/license?transaction_id=txn_…'` で同じキーを取り出して送るか、Paddle › Developer tools › Notifications の通知のログから、その取引の `transaction.completed` を送り直す
 - **設定が1つでも欠けていれば**、`/api/*` は 503 を返すだけで何もしない（ページとアップデートの配布は変わらない。購入のページはメールで届くという案内のまま）。足りない名前は Workers Logs（ダッシュボードの Workers & Pages › nonet › Logs）に出る。秘密の値はログに出さない
 - Workers の無料プランの CPU（1回 10ms）: 署名と HMAC は 1ms ほど。API とメールを待つ時間は数えない
 
@@ -438,7 +438,7 @@ nonet.astlog.dev の Worker（`cloudflare/src/licensing.js`）が、Paddle の�
    7. 終わったら `buy.html` を戻し、`.dev.vars` を消し、sandbox の通知先を消す（止める）
 3. **本番に入れる**
    1. 本番の Paddle の Developer tools › Authentication で、API キー（`pdl_live_apikey_…`。Transactions の Read と Customers の Read だけ）を作る
-   2. Developer tools › Notifications で通知先を足す。URL は `https://nonet.astlog.dev/api/paddle/webhook`、イベントは 2 の 3 と同じ3つ。秘密を控える
+   2. Developer tools › Notifications で通知先を足す。URL は `https://nonet.opushall.dev/api/paddle/webhook`、イベントは 2 の 3 と同じ3つ。秘密を控える（2026-11 に足したのは前のドメインの `https://nonet.astlog.dev/api/paddle/webhook` で、前のドメインの `/api/*` は転送せずに同じ Worker が受けるので、そのままでよい。hosting.md の 1.2）
    3. 秘密を Worker に置く（値は聞かれたときに貼り付ける。コマンドの引数やリポジトリのファイルに書かない。`secret put` はその場で新しい版として効き、後のデプロイでも消えない）:
       ```bash
       cd cloudflare
@@ -448,7 +448,7 @@ nonet.astlog.dev の Worker（`cloudflare/src/licensing.js`）が、Paddle の�
       npx wrangler secret put LICENSE_PRIVATE_KEY < ~/Nonet-secrets/nonet-license.private-key
       ```
    4. この変更を入れた Worker を出す（[hosting.md](hosting.md) の 2.5 か GitHub Actions）。`wrangler.toml` の `[vars]` の2つは、テストがアプリと購入のページの値と比べている
-   5. 確かめる: `curl -s 'https://nonet.astlog.dev/api/license?transaction_id=txn_01aaaaaaaaaaaaaaaaaaaaaaaa'` が `{"error":"not_found"}` なら設定は揃っている（`{"error":"unavailable"}` なら足りないものがあり、Workers Logs に名前が出る）。本番で一度自分で買い、ページとメールにキーが出て登録できること、返金して知らせが届き、`nonet-license revoke` できることを見る（3.6 の 7）
+   5. 確かめる: `curl -s 'https://nonet.opushall.dev/api/license?transaction_id=txn_01aaaaaaaaaaaaaaaaaaaaaaaa'` が `{"error":"not_found"}` なら設定は揃っている（`{"error":"unavailable"}` なら足りないものがあり、Workers Logs に名前が出る）。本番で一度自分で買い、ページとメールにキーが出て登録できること、返金して知らせが届き、`nonet-license revoke` できることを見る（3.6 の 7）
 4. Paddle からの販売のメールは受け取ったままにしておく。届いていないという問い合わせには、上の「送り直す」か 3.1 で応える
 
 **気をつけること**
@@ -527,14 +527,14 @@ swift run nonet-license revoke <ライセンス ID（取引の ID の txn_…）
 
 持ち主がすること（アカウントの作成・本人確認・入金先の登録は、本人にしかできない）:
 
-1. **sandbox で試す**: https://sandbox-vendors.paddle.com/signup でテスト用のアカウントを作り、下の 3 と同じ商品と価格、Developer tools › Authentication のクライアント用トークン（`test_…`）を作る。Checkout › Checkout settings の Default payment link には `https://nonet.astlog.dev/buy.html` を入れる。トークンと価格の ID を `buy.html` に一時的に入れて（コミットしない。残したまま公開しようとしても、`check-site.sh --strict` が `test_` のトークンで止める）、`cd site && python3 -m http.server 8000` で http://localhost:8000/buy.html を開き、Paddle のテスト用のカードで買えることと、国を日本にしたときの合計がちょうど ¥1,480（税込み。上乗せされない）で、米国では $9.99 に税が足されることを確かめる
+1. **sandbox で試す**: https://sandbox-vendors.paddle.com/signup でテスト用のアカウントを作り、下の 3 と同じ商品と価格、Developer tools › Authentication のクライアント用トークン（`test_…`）を作る。Checkout › Checkout settings の Default payment link には `https://nonet.opushall.dev/buy.html` を入れる。トークンと価格の ID を `buy.html` に一時的に入れて（コミットしない。残したまま公開しようとしても、`check-site.sh --strict` が `test_` のトークンで止める）、`cd site && python3 -m http.server 8000` で http://localhost:8000/buy.html を開き、Paddle のテスト用のカードで買えることと、国を日本にしたときの合計がちょうど ¥1,480（税込み。上乗せされない）で、米国では $9.99 に税が足されることを確かめる
    - 2026-11-15 に sandbox で済ませた。税の扱いを「Automatic based on location」にした価格で、合計は日本 ¥1,480（消費税 ¥135 込み。上乗せなし）・米国 $9.99 ＋ 州の売上税（ニューヨーク $10.88、オレゴン $9.99）・ドイツと英国 $9.99（VAT 込み）。テスト用のカードで買えて、`buy.js` の購入後の案内が出て、領収書（[TEST]）が届いた（sandbox の領収書は買い手ではなく販売者のアカウントのメールに届く）
 2. **本番のアカウント**: https://vendors.paddle.com/signup でアカウントを作り、本人と事業の確認を済ませ、入金先（銀行か Payoneer）を登録する。$10 未満の商品なので、手数料（5% + 50¢）の相談もこのときにする
 3. **商品と価格**: Catalog › Products で商品「Nonet」（税のカテゴリは Standard digital goods）を作り、価格を1つ足す: 1回払い・USD 9.99、国ごとの価格で日本（JP）を JPY 1,480。税の扱い（Sales tax）は「Automatic based on location」（日本・EU・英国は税込み、米国は税抜き。1 の sandbox で確かめた）
 4. **トークン**: Developer tools › Authentication でクライアント用トークン（`live_…`）を作る。トークンと価格の ID（`pri_…`）を `buy.html`・`en/buy.html` に入れる（クライアント用のトークンはページに載せるためのもので、公開してよい。API キー（`pdl_…`）は載せない）
-5. **公開**: 問い合わせ先のメールアドレスと特商法の電話番号の表記も埋め（1.8）、`scripts/check-site.sh --strict` を通して nonet.astlog.dev を公開する（[hosting.md](hosting.md)）
-6. **ドメインの承認**: Paddle の設定の Website approval で `nonet.astlog.dev` を申請する（販売ページに価格・利用規約・返金の方針・プライバシーポリシーがあることを見られる）。承認されるまで、本番の購入画面は開かない。Default payment link に `https://nonet.astlog.dev/buy.html` を入れる
-   - 2026-11-15 に承認された（Checkout approved・Apple Pay approved）。それでも、本人確認（Paddle から届くメールのリンクで、Sumsub に身分証・住所の証明・動画の自撮りを出す）が済むまでは、購入画面は「Something went wrong」になる（コンソールに `transaction_checkout_not_enabled`）。購入のページは「購入画面を開けませんでした」と出す
+5. **公開**: 問い合わせ先のメールアドレスと特商法の電話番号の表記も埋め（1.8）、`scripts/check-site.sh --strict` を通して nonet.opushall.dev を公開する（[hosting.md](hosting.md)）
+6. **ドメインの承認**: Paddle の設定の Website approval で `nonet.opushall.dev` を申請する（販売ページに価格・利用規約・返金の方針・プライバシーポリシーがあることを見られる。サブドメインごとに別の承認）。承認されるまで、そのドメインで本番の購入画面は開かない。承認されたら Default payment link を `https://nonet.opushall.dev/buy.html` にし、前のドメインのページを正規のドメインへ転送する（hosting.md の 1.2 の「切り替えの手順」）。それまでは、Default payment link は `https://nonet.astlog.dev/buy.html` のまま
+   - 前のドメイン `nonet.astlog.dev` は 2026-11-15 に承認された（Checkout approved・Apple Pay approved）。それでも、本人確認（Paddle から届くメールのリンクで、Sumsub に身分証・住所の証明・動画の自撮りを出す）が済むまでは、購入画面は「Something went wrong」になる（コンソールに `transaction_checkout_not_enabled`）。購入のページは「購入画面を開けませんでした」と出す
 7. **確かめる**: 承認されたら、本番の購入のページを開き、購入画面が日本語・円で出ること、ブラウザのコンソールに Paddle Retain（`public.profitwell.com`）のほかの CSP の違反が無いことを見る。自分で一度買い、返金まで通しておく
 8. **キーを自動で届ける**設定をする（3.2。済むまでは 3.1 の手動）。Paddle › Notifications で、販売のメールを受け取るようにしておく
 
@@ -582,7 +582,7 @@ swift run nonet-license revoke <ライセンス ID（取引の ID の txn_…）
 
 **販売**
 - [ ] 販売サービスの商品・価格・税の設定をした（Paddle。日本の合計がちょうど ¥1,480 になることを sandbox で確かめた。3.6）
-- [ ] Paddle のドメインの承認（`nonet.astlog.dev`）と Default payment link（`https://nonet.astlog.dev/buy.html`）が済み、本番の購入のページで購入画面が開く
+- [ ] Paddle のドメインの承認（`nonet.opushall.dev`）と Default payment link（`https://nonet.opushall.dev/buy.html`）が済み、本番の購入のページで購入画面が開く（済むまでは、前のドメインのページを転送しない。hosting.md の 1.2）
 - [ ] キーを自動で届ける Worker の秘密4つ（`PADDLE_API_KEY`・`PADDLE_NOTIFICATION_SECRET`・`LICENSE_PRIVATE_KEY`・`RESEND_API_KEY`）を置き、Paddle の通知先と Resend のドメインを設定した。sandbox で通した（3.2）
 - [ ] テスト購入 → 購入のページにキーが出る・メールでキーが届く → アプリで登録できる → 返金で support@astlog.dev に知らせが届く、を通した
 - [ ] 返金やキーの流出で無効にしたライセンスがあれば、`RevokedLicenses.txt` の変更をコミットした（3.5。この版に入る）

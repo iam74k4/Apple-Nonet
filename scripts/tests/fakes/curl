@@ -4,11 +4,14 @@
 #   FAKE_CURL_BODY       状態コードが 200 のとき、このファイルを -o の先にコピーする
 #   FAKE_CURL_HTTP_CODE  状態コード（既定: FAKE_CURL_BODY があれば 200、無ければ 404 = 公開中の appcast がまだ無い）
 #   FAKE_CURL_STATUS     0 以外なら、つながらなかったとしてこの終了コードで終わる（状態コードは 000）
-#   FAKE_R2_DIR          あれば、nonet.astlog.dev の Worker の代わりに答える（scripts/publish.sh のテスト）:
+#   FAKE_R2_DIR          あれば、nonet.opushall.dev（と前のドメイン nonet.astlog.dev）の Worker の代わりに答える
+#                        （scripts/publish.sh のテスト。ホストは見ない）:
 #                          /updates/<名前>  このフォルダの <名前> を 200（Content-Length と、R2 と同じく MD5 の ETag）。
 #                                           無ければ 404
 #                          /download        FAKE_DOWNLOAD_LOCATION があれば、そこへの 302。無ければ 404
 #                        FAKE_CURL_HTTP_CODE があれば、どの URL もその状態コード（本文なし）
+#                        前のドメイン（https://nonet.astlog.dev/）だけ: FAKE_LEGACY_HTTP_CODE があればその状態コード（本文なし）、
+#                        FAKE_LEGACY_BODY があれば /updates/appcast.xml にそのファイルを 200 で返す
 set -euo pipefail
 printf 'curl %s\n' "$*" >>"${FAKE_LOG:?}"
 
@@ -43,8 +46,16 @@ if [[ -n "${FAKE_R2_DIR:-}" ]]; then
   path="/${path#*/}"
   path="${path%%[?#]*}"
   code=404 headers="content-type: text/plain" body=""
+  legacy=0
+  [[ "$url" != https://nonet.astlog.dev/* ]] || legacy=1
   if [[ -n "${FAKE_CURL_HTTP_CODE:-}" ]]; then
     code="$FAKE_CURL_HTTP_CODE"
+  elif [[ "$legacy" == 1 && -n "${FAKE_LEGACY_HTTP_CODE:-}" ]]; then
+    code="$FAKE_LEGACY_HTTP_CODE"
+  elif [[ "$legacy" == 1 && -n "${FAKE_LEGACY_BODY:-}" && "$path" == /updates/appcast.xml ]]; then
+    body="$FAKE_LEGACY_BODY"
+    code=200
+    headers="content-length: $(wc -c <"$body" | tr -d '[:space:]')"$'\n'"etag: \"$(md5_of "$body")\""
   elif [[ "$path" == /updates/?* && -f "$FAKE_R2_DIR/${path#/updates/}" ]]; then
     body="$FAKE_R2_DIR/${path#/updates/}"
     code=200

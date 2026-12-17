@@ -30,7 +30,7 @@ describe("appcast-info.js", () => {
   test("項目・デルタ・既定のチャンネルの最新をタブ区切りで出す", () => {
     const result = run(join(FIXTURES_DIR, "appcast.xml"));
     assert.equal(result.status, 0, result.stderr);
-    const prefix = "https://nonet.astlog.dev/updates/";
+    const prefix = "https://nonet.opushall.dev/updates/";
     assert.deepEqual(result.stdout.trimEnd().split("\n"), [
       ["item", "43", "1.3.0", "0", `${prefix}Nonet-1.3.0.dmg`, "18934272"].join("\t"),
       ["delta", "43", `${prefix}Nonet43-42.delta`, "612352", "42"].join("\t"),
@@ -47,12 +47,12 @@ describe("appcast-info.js", () => {
   test("無い値は「-」。既定のチャンネルの項目が無ければ newest を出さない", () => {
     const xml =
       '<rss xmlns:sparkle="http://www.andymatuschak.org/xml-namespaces/sparkle" version="2.0"><channel>' +
-      "<item><sparkle:channel>beta</sparkle:channel><sparkle:version>7</sparkle:version><enclosure url=\"https://nonet.astlog.dev/updates/Nonet-7.0.dmg\"/></item>" +
+      "<item><sparkle:channel>beta</sparkle:channel><sparkle:version>7</sparkle:version><enclosure url=\"https://nonet.opushall.dev/updates/Nonet-7.0.dmg\"/></item>" +
       "</channel></rss>";
     withFile(xml, (file) => {
       const result = run(file);
       assert.equal(result.status, 0, result.stderr);
-      assert.equal(result.stdout, ["item", "7", "-", "0", "https://nonet.astlog.dev/updates/Nonet-7.0.dmg", "-"].join("\t") + "\n");
+      assert.equal(result.stdout, ["item", "7", "-", "0", "https://nonet.opushall.dev/updates/Nonet-7.0.dmg", "-"].join("\t") + "\n");
     });
   });
 

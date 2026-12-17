@@ -1,6 +1,8 @@
 // メールを送る。送り方は小さな形（send(message)）にまとめ、いまは Resend の HTTPS の API だけを実装する
 // （別のサービスにするときは、同じ形の mailer を作って createMailer で選ぶ）。
 // 差出人は Nonet <support@astlog.dev>、返信先も support@astlog.dev（Cloudflare Email Routing で開発者に届く）。
+// サイトは nonet.opushall.dev に移ったが、メールは前のドメインのまま（opushall.dev の受け取りの経路と Resend のドメインの
+// 確認がまだ無い。docs/hosting.md「前のドメイン」）。
 // 文面は docs/release.md 3.1 の例と同じ（日本語のあとに英語）。
 
 export const MAIL_FROM = "Nonet <support@astlog.dev>";
@@ -98,7 +100,7 @@ License ID: ${licenseID} (mention it when you contact us; it can't be used to re
 One license covers every Mac you use. The key is verified on your Mac only and is never sent over the network.
 
 ----
-Nonet https://nonet.astlog.dev/
+Nonet https://nonet.opushall.dev/
 ${SUPPORT_ADDRESS}（このメールに返信できます / You can reply to this email）
 `;
   const html = `<!doctype html>
@@ -124,7 +126,7 @@ ${SUPPORT_ADDRESS}（このメールに返信できます / You can reply to thi
 <p>One license covers every Mac you use. The key is verified on your Mac only and is never sent over the network.</p>
 </div>
 <hr>
-<p><a href="https://nonet.astlog.dev/">Nonet</a> · ${SUPPORT_ADDRESS}（このメールに返信できます / You can reply to this email）</p>
+<p><a href="https://nonet.opushall.dev/">Nonet</a> · ${SUPPORT_ADDRESS}（このメールに返信できます / You can reply to this email）</p>
 </body></html>
 `;
   return { subject, text, html };

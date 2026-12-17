@@ -1,12 +1,12 @@
 // 宣伝用の画像とデモ動画に敷く共通の背景（墨の無地とメニューバー）を PNG に書き出す。
-// 販売ページ・AstLog の画像（scripts/compose-store-image.swift）とデモ動画（--demo-backdrop）・HUD の写真（--preview-backdrop）は、
+// 販売ページ・OpusHall の画像（scripts/compose-store-image.swift）とデモ動画（--demo-backdrop）・HUD の写真（--preview-backdrop）は、
 // どれもこの背景の上で作る。実際の画面（壁紙・ほかのアプリのウインドウ）は写さない。
 // ほかのアプリ（AppMixer・NotchPocket など）のデモ動画も同じ背景にそろえる（~/.claude/rules/demo-video.md）。色と寸法は変えない。
 // 変えてよいのは、メニューバーの右に描くアプリ自身のアイコン（statusIcon）だけ。ここが描くのは Nonet のアイコンで、
 // ほかのアプリのアイコン（SF Symbols・画像）を選べる版は skill app-promo-media のフォルダにある（~/.claude/skills/app-promo-media/make-backdrop.swift。色と寸法は同じ）。
 //
-// 地は墨の無地（#222226。AstLog の墨と同じ値）で、グラデーションも飾りも持たない。2026-11-11 に所有者が「シンプルに黒背景」と決めた
-// （その前は #1F1F21 → #0E0E0F の灰のグラデーション。AstLog の夜明けの空に寄せた試作は退けた）。メニューバーの寸法と並びは前のまま。
+// 地は墨の無地（#222226。OpusHall の墨と同じ値）で、グラデーションも飾りも持たない。2026-11-11 に所有者が「シンプルに黒背景」と決めた
+// （その前は #1F1F21 → #0E0E0F の灰のグラデーション。当時のポートフォリオ（前の名前 AstLog）の夜明けの空に寄せた試作は退けた）。メニューバーの寸法と並びは前のまま。
 //
 // 寸法は 1440×900 の絵を基準にし、幅に合わせて拡大する（上端にそろえる。16:10 より縦長の画面では、下も同じ墨）。
 // 使い方: swift scripts/make-backdrop.swift <out.png> [<幅 px> <高さ px>] [--no-status-icon] [--clock <日付の文字>]

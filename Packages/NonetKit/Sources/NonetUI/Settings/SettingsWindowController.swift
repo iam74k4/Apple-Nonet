@@ -45,7 +45,7 @@ public struct AppLinks: Equatable, Sendable {
         return links
     }
 
-    /// 日本語でなければ、パスの最後の部品の前に en/ を入れる（https://nonet.astlog.dev/guide.html → https://nonet.astlog.dev/en/guide.html、
+    /// 日本語でなければ、パスの最後の部品の前に en/ を入れる（https://nonet.opushall.dev/guide.html → https://nonet.opushall.dev/en/guide.html、
     /// /guide/ → /en/guide/、/ → /en/）。クエリとフラグメントはそのまま。
     /// 日本語のとき、言語が分からないとき、すでに en の下のページ、http(s) でない URL は変えない
     static func page(_ url: URL, language: String?) -> URL {

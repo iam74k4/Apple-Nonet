@@ -1,5 +1,5 @@
-# 販売ページ（site/）とアップデートの配布（cloudflare/ の Worker）を確かめ、手で本番（nonet.astlog.dev）へ出す。
-# 書き方は astlog.dev（Web-AstLog の check.yml・deploy.yml）にそろえてある。全体は docs/hosting.md。
+# 販売ページ（site/）とアップデートの配布（cloudflare/ の Worker）を確かめ、手で本番（nonet.opushall.dev。前のドメイン nonet.astlog.dev も）へ出す。
+# 書き方は opushall.dev（iam74k4/OpusHall の check.yml・deploy.yml）にそろえてある。全体は docs/hosting.md。
 #
 #   check   site/・cloudflare/・利用ガイド（docs/user-guide*.md・scripts/build-guide.py）・scripts/check-site.sh・scripts/publish.sh を
 #           変えた push とプルリクエストで動く。サイトの確認・利用ガイドが作り直してあるか・Worker のテスト・束ねられるか（wrangler deploy --dry-run）
@@ -35,7 +35,7 @@ permissions:
   contents: read
 
 # action は commit の SHA で固定する（タグは付け替えられる。付け替えられた action は、
-# 本番の deploy の job の中で動く）。SHA は Web-AstLog と同じもので、
+# 本番の deploy の job の中で動く）。SHA は OpusHall と同じもので、
 # `git ls-remote --tags https://github.com/actions/<名前>` で引いたもの。上げるときは
 # 同じ手で引き直し、行末のタグ名も一緒に直す
 jobs:
@@ -129,8 +129,8 @@ jobs:
         working-directory: cloudflare
         run: npm ci --ignore-scripts
 
-      # CI は端末（TTY）ではないので、wrangler は nonet.astlog.dev に別のレコードや別の Worker が
-      # あっても、聞かずに上書きする。最初のデプロイは手元から出す（docs/hosting.md「最初のデプロイ」）
+      # CI は端末（TTY）ではないので、wrangler は nonet.opushall.dev・nonet.astlog.dev に別のレコードや別の Worker が
+      # あっても、聞かずに上書きする。custom domain を足す最初のデプロイは手元から出す（docs/hosting.md「最初のデプロイ」）
       - name: デプロイ
         working-directory: cloudflare
         env:
