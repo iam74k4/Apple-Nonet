@@ -12,7 +12,7 @@ function appcast(...items) {
   return RSS_OPEN + items.join("\n") + RSS_CLOSE;
 }
 
-function item({ version, channel, url = `https://nonet.astlog.dev/updates/Nonet-${version}.dmg`, extra = "" }) {
+function item({ version, channel, url = `https://nonet.opushall.dev/updates/Nonet-${version}.dmg`, extra = "" }) {
   return [
     "<item>",
     `<title>${version}</title>`,
@@ -38,10 +38,10 @@ describe("generate_appcast が書く appcast", () => {
         minimumSystemVersion,
       })),
       [
-        { version: "43", shortVersion: "1.3.0", channel: "beta", url: "https://nonet.astlog.dev/updates/Nonet-1.3.0.dmg", length: "18934272", minimumSystemVersion: "14.0" },
-        { version: "42", shortVersion: "1.2.0", channel: null, url: "https://nonet.astlog.dev/updates/Nonet-1.2.0.dmg", length: "18874368", minimumSystemVersion: "14.0" },
-        { version: "41", shortVersion: "1.1.1", channel: null, url: "https://nonet.astlog.dev/updates/Nonet-1.1.1.dmg", length: "18612224", minimumSystemVersion: "14.0" },
-        { version: "40", shortVersion: "1.1", channel: null, url: "https://nonet.astlog.dev/updates/Nonet-1.1.dmg", length: "18350080", minimumSystemVersion: "14.0" },
+        { version: "43", shortVersion: "1.3.0", channel: "beta", url: "https://nonet.opushall.dev/updates/Nonet-1.3.0.dmg", length: "18934272", minimumSystemVersion: "14.0" },
+        { version: "42", shortVersion: "1.2.0", channel: null, url: "https://nonet.opushall.dev/updates/Nonet-1.2.0.dmg", length: "18874368", minimumSystemVersion: "14.0" },
+        { version: "41", shortVersion: "1.1.1", channel: null, url: "https://nonet.opushall.dev/updates/Nonet-1.1.1.dmg", length: "18612224", minimumSystemVersion: "14.0" },
+        { version: "40", shortVersion: "1.1", channel: null, url: "https://nonet.opushall.dev/updates/Nonet-1.1.dmg", length: "18350080", minimumSystemVersion: "14.0" },
       ],
     );
   });
@@ -51,12 +51,12 @@ describe("generate_appcast が書く appcast", () => {
     assert.deepEqual(
       items.map((entry) => entry.deltas),
       [
-        [{ url: "https://nonet.astlog.dev/updates/Nonet43-42.delta", length: "612352", deltaFrom: "42" }],
+        [{ url: "https://nonet.opushall.dev/updates/Nonet43-42.delta", length: "612352", deltaFrom: "42" }],
         [
-          { url: "https://nonet.astlog.dev/updates/Nonet42-41.delta", length: "524288", deltaFrom: "41" },
-          { url: "https://nonet.astlog.dev/updates/Nonet42-40.delta", length: "786432", deltaFrom: "40" },
+          { url: "https://nonet.opushall.dev/updates/Nonet42-41.delta", length: "524288", deltaFrom: "41" },
+          { url: "https://nonet.opushall.dev/updates/Nonet42-40.delta", length: "786432", deltaFrom: "40" },
         ],
-        [{ url: "https://nonet.astlog.dev/updates/Nonet41-40.delta", length: "262144", deltaFrom: "40" }],
+        [{ url: "https://nonet.opushall.dev/updates/Nonet41-40.delta", length: "262144", deltaFrom: "40" }],
         [],
       ],
     );
@@ -65,7 +65,7 @@ describe("generate_appcast が書く appcast", () => {
   test("既定のチャンネルで最新は 42（ベータの 43 は選ばない）", () => {
     const newest = newestDefaultItem(parseAppcast(fixture("appcast.xml")));
     assert.equal(newest.version, "42");
-    assert.equal(newest.url, "https://nonet.astlog.dev/updates/Nonet-1.2.0.dmg");
+    assert.equal(newest.url, "https://nonet.opushall.dev/updates/Nonet-1.2.0.dmg");
   });
 
   test("署名の無い appcast（コメントの無いもの）も同じに読む", () => {
@@ -85,7 +85,7 @@ describe("generate_appcast が書く appcast", () => {
       "<item>",
       "<sparkle:version><![CDATA[44]]></sparkle:version>",
       "<sparkle:shortVersionString><![CDATA[1.4.0]]></sparkle:shortVersionString>",
-      '<enclosure url="https://nonet.astlog.dev/updates/Nonet-1.4.0.dmg" length="10" type="application/octet-stream" sparkle:edSignature="c2ln"/>',
+      '<enclosure url="https://nonet.opushall.dev/updates/Nonet-1.4.0.dmg" length="10" type="application/octet-stream" sparkle:edSignature="c2ln"/>',
       "</item>",
     ].join("\n");
     const items = parseAppcast(appcast(item({ version: "43" }), cdata));
@@ -101,15 +101,15 @@ describe("generate_appcast が書く appcast", () => {
   });
 
   test("macOS 以外の項目（sparkle:os）と、ダウンロードの無い項目は選ばない", () => {
-    const windows = '<item><sparkle:version>9</sparkle:version><enclosure url="https://nonet.astlog.dev/updates/Nonet-9.0.dmg" sparkle:os="windows"/></item>';
-    const informational = "<item><sparkle:version>8</sparkle:version><link>https://nonet.astlog.dev/</link></item>";
+    const windows = '<item><sparkle:version>9</sparkle:version><enclosure url="https://nonet.opushall.dev/updates/Nonet-9.0.dmg" sparkle:os="windows"/></item>';
+    const informational = "<item><sparkle:version>8</sparkle:version><link>https://nonet.opushall.dev/</link></item>";
     const items = parseAppcast(appcast(windows, informational, item({ version: "7" })));
     assert.equal(newestDefaultItem(items).version, "7");
   });
 
   test("古い書き方: enclosure の sparkle:version 属性を要素より先に読む", () => {
-    const legacy = '<item><title>1.0</title><enclosure url="https://nonet.astlog.dev/updates/Nonet-1.0.dmg" sparkle:version="12" length="1" type="application/octet-stream"/></item>';
-    const both = '<item><sparkle:version>3</sparkle:version><enclosure url="https://nonet.astlog.dev/updates/Nonet-1.1.dmg" sparkle:version="13"/></item>';
+    const legacy = '<item><title>1.0</title><enclosure url="https://nonet.opushall.dev/updates/Nonet-1.0.dmg" sparkle:version="12" length="1" type="application/octet-stream"/></item>';
+    const both = '<item><sparkle:version>3</sparkle:version><enclosure url="https://nonet.opushall.dev/updates/Nonet-1.1.dmg" sparkle:version="13"/></item>';
     const items = parseAppcast(appcast(legacy, both));
     assert.deepEqual(items.map((entry) => entry.version), ["12", "13"]);
     assert.equal(newestDefaultItem(items).version, "13");
@@ -122,12 +122,12 @@ describe("generate_appcast が書く appcast", () => {
     }).replace("<item>\n<title>21</title>", "<item>\n<title>21</title>\n<sparkle:deltas><enclosure url=\"https://evil.example/x.delta\" sparkle:deltaFrom=\"20\"/></sparkle:deltas>");
     const [parsed] = parseAppcast(appcast(nested));
     assert.equal(parsed.version, "21");
-    assert.equal(parsed.url, "https://nonet.astlog.dev/updates/Nonet-21.dmg");
+    assert.equal(parsed.url, "https://nonet.opushall.dev/updates/Nonet-21.dmg");
   });
 
   test("属性の実体参照を解く", () => {
-    const [parsed] = parseAppcast(appcast(item({ version: "5", url: "https://nonet.astlog.dev/updates/Nonet-5.0.dmg?a=1&amp;b=&#50;" })));
-    assert.equal(parsed.url, "https://nonet.astlog.dev/updates/Nonet-5.0.dmg?a=1&b=2");
+    const [parsed] = parseAppcast(appcast(item({ version: "5", url: "https://nonet.opushall.dev/updates/Nonet-5.0.dmg?a=1&amp;b=&#50;" })));
+    assert.equal(parsed.url, "https://nonet.opushall.dev/updates/Nonet-5.0.dmg?a=1&b=2");
   });
 });
 

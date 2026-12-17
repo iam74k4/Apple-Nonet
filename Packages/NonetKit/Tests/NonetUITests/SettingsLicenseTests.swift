@@ -167,10 +167,10 @@ private func expiredLicense(verifier: LicenseVerifier? = nil) -> (LicenseManager
     }
 
     @Test func licenseKeyHelpPointsAtTheFAQInTheUILanguage() {
-        let links = AppLinks(support: URL(string: "https://nonet.astlog.dev/guide.html"))
-        #expect(links.licenseKeyHelp?.absoluteString == "https://nonet.astlog.dev/#faq-license-key")
-        #expect(links.localized(language: "en").licenseKeyHelp?.absoluteString == "https://nonet.astlog.dev/en/#faq-license-key")
-        #expect(links.localized(language: "ja").licenseKeyHelp?.absoluteString == "https://nonet.astlog.dev/#faq-license-key")
+        let links = AppLinks(support: URL(string: "https://nonet.opushall.dev/guide.html"))
+        #expect(links.licenseKeyHelp?.absoluteString == "https://nonet.opushall.dev/#faq-license-key")
+        #expect(links.localized(language: "en").licenseKeyHelp?.absoluteString == "https://nonet.opushall.dev/en/#faq-license-key")
+        #expect(links.localized(language: "ja").licenseKeyHelp?.absoluteString == "https://nonet.opushall.dev/#faq-license-key")
         #expect(AppLinks().licenseKeyHelp == nil)
         #expect(AppLinks(support: URL(fileURLWithPath: "/tmp/guide.html")).licenseKeyHelp == nil)
     }

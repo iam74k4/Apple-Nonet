@@ -74,7 +74,7 @@ extension AppLinks {
     static let licenseKeyHelpAnchor = "faq-license-key"
 
     /// 「ライセンスキーが見つからないときは」のリンク。よくある質問は利用ガイドと同じ場所のトップページにあるので、
-    /// 利用ガイドの URL から作る（https://nonet.astlog.dev/guide.html → https://nonet.astlog.dev/#faq-license-key）。
+    /// 利用ガイドの URL から作る（https://nonet.opushall.dev/guide.html → https://nonet.opushall.dev/#faq-license-key）。
     /// 利用ガイドを英語のページにしていれば（localized(language:)）、英語のページ（/en/#faq-license-key）になる
     var licenseKeyHelp: URL? {
         guard let support, let scheme = support.scheme?.lowercased(), scheme == "http" || scheme == "https" else { return nil }

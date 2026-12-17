@@ -1,5 +1,5 @@
 // 宣伝用の画像とデモ動画に敷く背景（暗いグラデーションとメニューバー）を PNG に書き出す。
-// 販売ページ・AstLog の画像（scripts/compose-store-image.swift）とデモ動画（--demo-backdrop）・HUD の写真（--preview-backdrop）は、
+// 販売ページ・OpusHall の画像（scripts/compose-store-image.swift）とデモ動画（--demo-backdrop）・HUD の写真（--preview-backdrop）は、
 // どれもこの背景の上で作る。実際の画面（壁紙・ほかのアプリのウインドウ）は写さない。
 // ほかのアプリ（AppMixer・NotchPocket など）のデモ動画も同じ背景にそろえる（~/.claude/rules/demo-video.md）。色と寸法は変えない。
 // 変えてよいのは、メニューバーの右に描くアプリ自身のアイコン（statusIcon）だけ。

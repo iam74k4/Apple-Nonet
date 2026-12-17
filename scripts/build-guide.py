@@ -33,7 +33,7 @@ IDS = [
 ]
 
 # 公開する場所（site/ のほかのページの canonical・hreflang と同じ。scripts/check-site.sh が site/index.html の canonical と比べる）
-SITE_URL = "https://nonet.astlog.dev/"
+SITE_URL = "https://nonet.opushall.dev/"
 
 # Markdown のリンク先（docs/ からの相対）を、サイトのページに置き換える
 LINKS = {"privacy.md": "privacy.html"}

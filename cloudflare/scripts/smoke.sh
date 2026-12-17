@@ -4,6 +4,8 @@
 #   1. 出す前: /download と /updates/appcast.xml が 404
 #   2. 試しの DMG・デルタ・appcast（test/fixtures/appcast.xml）を手元の R2 に置く
 #   3. ページ・404・/updates/*（HEAD・Range・304・416・405・パスの細工）・/download を確かめる
+#   4. 前のドメイン（nonet.astlog.dev）として立て直し、LEGACY_PAGES = "redirect" でページが 301、
+#      /updates/*・/download・/api/* は転送しないことを確かめる
 # 使い方: cloudflare/scripts/smoke.sh（先に cloudflare/ で npm ci）
 set -euo pipefail
 
@@ -15,7 +17,7 @@ source "$ROOT/scripts/lib/common.sh"
 
 case "${1:-}" in
   -h | --help)
-    sed -n '2,7p' "${BASH_SOURCE[0]}" | sed 's/^# \{0,1\}//'
+    sed -n '2,9p' "${BASH_SOURCE[0]}" | sed 's/^# \{0,1\}//'
     exit 0
     ;;
 esac
@@ -56,26 +58,38 @@ const next = () => {
 next();')
 BASE="http://127.0.0.1:$PORT"
 
-step "wrangler dev --local を立てる（ポート ${PORT}）"
-(
-  cd "$CLOUDFLARE_DIR"
-  exec "$WRANGLER" dev --local --ip 127.0.0.1 --port "$PORT" --inspector-port "$INSPECTOR_PORT" \
-    --persist-to "$STATE" --show-interactive-dev-session=false
-) >"$WORK/dev.log" 2>&1 &
-DEV_PID=$!
-for _ in $(seq 1 120); do
-  curl -s -o /dev/null "$BASE/" 2>/dev/null && break
-  kill -0 "$DEV_PID" 2>/dev/null || {
+# wrangler dev を立てて、応えるまで待つ。引数は wrangler dev にそのまま渡す。
+# 要求の URL のホストは、wrangler.toml の先頭の route（正規のドメイン）か --local-upstream になる
+start_dev() {
+  (
+    cd "$CLOUDFLARE_DIR"
+    exec "$WRANGLER" dev --local --ip 127.0.0.1 --port "$PORT" --inspector-port "$INSPECTOR_PORT" \
+      --persist-to "$STATE" --show-interactive-dev-session=false "$@"
+  ) >"$WORK/dev.log" 2>&1 &
+  DEV_PID=$!
+  for _ in $(seq 1 120); do
+    curl -s -o /dev/null "$BASE/robots.txt" 2>/dev/null && break
+    kill -0 "$DEV_PID" 2>/dev/null || {
+      FAILED=1
+      tail -n 30 "$WORK/dev.log" >&2
+      die "wrangler dev が止まりました"
+    }
+    sleep 0.5
+  done
+  curl -s -o /dev/null "$BASE/robots.txt" || {
     FAILED=1
-    tail -n 30 "$WORK/dev.log" >&2
-    die "wrangler dev が止まりました"
+    die "wrangler dev が 60 秒たっても応えません"
   }
-  sleep 0.5
-done
-curl -s -o /dev/null "$BASE/" || {
-  FAILED=1
-  die "wrangler dev が 60 秒たっても応えません"
 }
+
+stop_dev() {
+  kill "$DEV_PID" 2>/dev/null || true
+  wait "$DEV_PID" 2>/dev/null || true
+  DEV_PID=""
+}
+
+step "wrangler dev --local を立てる（ポート ${PORT}）"
+start_dev
 
 # 1 つの確かめ。curl の結果（状態コードとヘッダ）を見て ok / FAIL を出す
 #   expect <説明> <期待する状態コード> <curl の引数…>
@@ -159,15 +173,24 @@ for page in /privacy.html /en/privacy.html /guide.html /en/guide.html /terms.htm
 done
 expect "/robots.txt" 200 "$BASE/robots.txt"
 expect_header "content-type: text/plain"
-expect_body "Sitemap: https://nonet.astlog.dev/sitemap.xml"
+expect_body "Sitemap: https://nonet.opushall.dev/sitemap.xml"
 expect "/sitemap.xml" 200 "$BASE/sitemap.xml"
 expect_header "content-type: application/xml"
 expect "/images/og-ja.png" 200 -I "$BASE/images/og-ja.png"
 expect_header "content-type: image/png"
 expect "/thanks.html（ダウンロードのページ。/download を開く）" 200 "$BASE/thanks.html"
-expect_body "url=https://nonet.astlog.dev/download"
+expect_body "url=https://nonet.opushall.dev/download"
 expect "/thanks（.html なしは無いページ）" 404 "$BASE/thanks"
 expect "/privacy.html は .html のまま（リダイレクトしない）" 200 -I "$BASE/privacy.html"
+# ページは Worker が env.ASSETS.fetch で引く（run_worker_first の /*.html）。site/_headers のヘッダがそのまま付くこと
+expect_header "content-security-policy: default-src 'none'; script-src 'self'; style-src"
+expect_header "permissions-policy: accelerometer=()"
+expect "/buy.html（購入のページだけ Paddle の CSP）" 200 -I "$BASE/buy.html"
+expect_header "content-security-policy: default-src 'none'; script-src 'self' https://cdn.paddle.com;"
+expect_header "payment=(\"https://buy.paddle.com\""
+expect "/en/no-such-page.html（Worker を通る無いページ）" 404 "$BASE/en/no-such-page.html"
+expect_body "Page not found"
+expect_header "content-security-policy: default-src 'none'"
 expect "/privacy（.html なしは無いページ）" 404 "$BASE/privacy"
 expect "HEAD /" 200 -I "$BASE/"
 
@@ -224,7 +247,7 @@ expect "/updates/../index.html（/updates の外。サイトのページ）" 200
 
 step "/download"
 expect "/download" 302 "$BASE/download"
-# wrangler dev は Location のホストを手元のものに書き換えるので、パスだけを見る（本番は https://nonet.astlog.dev/…）
+# wrangler dev は Location のホストを手元のものに書き換えるので、パスだけを見る（本番は https://nonet.opushall.dev/…）
 expect_header "/updates/nonet-1.2.0.dmg"
 expect_header "cache-control: no-store"
 expect "HEAD /download" 302 -I "$BASE/download"
@@ -233,6 +256,25 @@ expect "/download（ブラウザの移動 Sec-Fetch-Mode: navigate）" 302 -H "S
 expect "DMG（ブラウザの移動）" 200 -I -H "Sec-Fetch-Mode: navigate" -H "Sec-Fetch-Dest: document" "$BASE/updates/Nonet-1.2.0.dmg"
 expect_header "content-type: application/x-apple-diskimage"
 expect "POST /download（405）" 405 -X POST "$BASE/download"
+
+step "前のドメイン（nonet.astlog.dev。LEGACY_PAGES = \"redirect\" として立て直す）"
+stop_dev
+start_dev --local-upstream nonet.astlog.dev --var LEGACY_PAGES:redirect
+expect "/privacy.html?from=app（正規のドメインへ）" 301 "$BASE/privacy.html?from=app"
+expect_header "location: https://nonet.opushall.dev/privacy.html?from=app"
+expect "/" 301 "$BASE/"
+expect_header "location: https://nonet.opushall.dev/"
+expect "/en/guide.html" 301 -I "$BASE/en/guide.html"
+expect_header "location: https://nonet.opushall.dev/en/guide.html"
+expect "/buy.html?_ptxn=…（Paddle の Default payment link）" 301 "$BASE/buy.html?_ptxn=txn_01aaaaaaaaaaaaaaaaaaaaaaaa"
+expect_header "location: https://nonet.opushall.dev/buy.html?_ptxn=txn_01aaaaaaaaaaaaaaaaaaaaaaaa"
+expect "/style.css（Worker を通らない。そのまま）" 200 "$BASE/style.css"
+expect "/updates/appcast.xml（転送しない。配布済みのアプリが見る）" 200 "$BASE/updates/appcast.xml"
+expect_body "<sparkle:version>42</sparkle:version>"
+expect "HEAD DMG（転送しない）" 200 -I "$BASE/updates/Nonet-1.2.0.dmg"
+expect "/download（転送しない）" 302 "$BASE/download"
+expect_header "/updates/nonet-1.2.0.dmg"
+expect "/api/no-such（転送しない。licensing.js の 404）" 404 "$BASE/api/no-such"
 
 if [[ "$FAILED" != 0 ]]; then
   die "確かめた中に失敗があります"

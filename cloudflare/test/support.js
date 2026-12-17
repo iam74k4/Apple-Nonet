@@ -12,7 +12,9 @@ import worker from "../src/index.js";
 
 export const SITE_DIR = join(dirname(fileURLToPath(import.meta.url)), "..", "..", "site");
 export const FIXTURES_DIR = join(dirname(fileURLToPath(import.meta.url)), "fixtures");
-export const ORIGIN = "https://nonet.astlog.dev";
+export const ORIGIN = "https://nonet.opushall.dev";
+// 前のドメイン。同じ Worker が答える（src/legacy.js）
+export const LEGACY_ORIGIN = "https://nonet.astlog.dev";
 
 export function fixture(name) {
   return readFileSync(join(FIXTURES_DIR, name), "utf8");
@@ -158,13 +160,15 @@ export class FakeAssets {
   }
 }
 
-export function makeEnv() {
-  return { UPDATES: new FakeBucket(), ASSETS: new FakeAssets() };
+// vars は wrangler.toml の [vars] の代わり（LEGACY_PAGES など）
+export function makeEnv(vars = {}) {
+  return { UPDATES: new FakeBucket(), ASSETS: new FakeAssets(), ...vars };
 }
 
-// path は「/updates/appcast.xml」のような要求の行のまま（URL として正規化される前の形）を渡す
-export function call(env, path, init = {}) {
-  return worker.fetch(new Request(ORIGIN + path, init), env);
+// path は「/updates/appcast.xml」のような要求の行のまま（URL として正規化される前の形）を渡す。
+// origin を変えると、そのホストに来た要求になる（前のドメインのテスト）
+export function call(env, path, init = {}, origin = ORIGIN) {
+  return worker.fetch(new Request(origin + path, init), env);
 }
 
 export async function bodyBytes(response) {

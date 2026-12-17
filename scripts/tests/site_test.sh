@@ -219,7 +219,7 @@ test_purchase_pages_open_the_store_checkout() {
   for page in index.html en/index.html; do
     assert_eq 2 "$(grep -c 'class="btn[^"]*" href="buy.html"' "$ROOT/site/$page")" "$page の「購入する」（価格と最後）"
   done
-  assert_contains "$(cat "$ROOT/Config/Nonet.xcconfig")" 'NONET_PURCHASE_URL = https:/$()/nonet.astlog.dev/buy.html' "NONET_PURCHASE_URL"
+  assert_contains "$(cat "$ROOT/Config/Nonet.xcconfig")" 'NONET_PURCHASE_URL = https:/$()/nonet.opushall.dev/buy.html' "NONET_PURCHASE_URL"
   # Paddle.js を読むのは購入のページだけ
   assert_eq "buy.html en/buy.html" "$(grep -rlF 'cdn.paddle.com' "$ROOT/site" --include='*.html' | sed "s|^$ROOT/site/||" | sort | tr '\n' ' ' | sed 's/ $//')" \
     "Paddle.js を読むページ"
@@ -502,12 +502,12 @@ test_pages_state_the_sales_terms() {
   legal="$(cat "$ROOT/site/tokushoho.html")"
   for text in "購入から30日以内なら、理由を問わず全額返金" "1つのライセンスで、あなたが使うすべての Mac に" "バージョン 1.x のアップデートはすべて無料" \
     "ベータ版のうちから確かめ" "購入からの日数にかかわらず返金" "家族や同僚が使うときは、1人に1つずつ必要" "輪の外で離せば、やめる" \
-    'href="guide.html"' "Takanari Okazaki が1人で作っています" "https://astlog.dev"; do
+    'href="guide.html"' "Takanari Okazaki が1人で作っています" "https://opushall.dev"; do
     assert_contains "$ja" "$text" "index.html"
   done
   for text in "Full refund within 30 days, no questions asked" "One license covers every Mac you use" "All 1.x updates are free" \
     "tested from the first beta" "you get a refund no matter when you bought it" "Each person needs their own license" \
-    "Lift outside the ring to cancel" 'href="guide.html"' "an independent Mac developer" "https://astlog.dev"; do
+    "Lift outside the ring to cancel" 'href="guide.html"' "an independent Mac developer" "https://opushall.dev"; do
     assert_contains "$en" "$text" "en/index.html"
   done
   assert_not_contains "$en" "any keyboard layout"
@@ -566,7 +566,7 @@ test_pages_describe_only_the_trackpad_controls() {
 test_download_buttons_open_the_download_page() {
   local page thanks
   for page in index.html en/index.html; do
-    if grep -q 'href="https://nonet.astlog.dev/download"' "$ROOT/site/$page"; then
+    if grep -q 'href="https://nonet.opushall.dev/download"' "$ROOT/site/$page"; then
       fail "$page: /download を直に指すボタンがあります（thanks.html を指す）"
     fi
     [[ "$(grep -c 'href="thanks.html"' "$ROOT/site/$page")" -ge 4 ]] || fail "$page: thanks.html を指すボタンが足りません（ヘッダー・ヒーロー・価格・最後）"
@@ -574,8 +574,8 @@ test_download_buttons_open_the_download_page() {
   for thanks in thanks.html en/thanks.html; do
     page="$(cat "$ROOT/site/$thanks")"
     assert_contains "$page" "<meta name=\"robots\" content=\"noindex\">" "$thanks"
-    assert_contains "$page" "<noscript><meta http-equiv=\"refresh\" content=\"1; url=https://nonet.astlog.dev/download\"></noscript>" "$thanks"
-    assert_contains "$page" "<a href=\"https://nonet.astlog.dev/download\" data-download-link>" "$thanks"
+    assert_contains "$page" "<noscript><meta http-equiv=\"refresh\" content=\"1; url=https://nonet.opushall.dev/download\"></noscript>" "$thanks"
+    assert_contains "$page" "<a href=\"https://nonet.opushall.dev/download\" data-download-link>" "$thanks"
     assert_contains "$page" "data-not-mac hidden" "$thanks"
     assert_contains "$page" "id=\"install\"" "$thanks"
     assert_eq 3 "$(grep -c '<li class="install-step">' "$ROOT/site/$thanks")" "$thanks の手順の数"

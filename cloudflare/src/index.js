@@ -1,9 +1,10 @@
-// nonet.astlog.dev の Worker の入口。
+// nonet.opushall.dev（と前のドメイン nonet.astlog.dev）の Worker の入口。
 // ここに来るのは wrangler.toml の run_worker_first に書いたパスだけで、ほかは静的なアセット（../site）が直に返す。
 // 全体の作りは docs/hosting.md。
 
 import { handleDownload } from "./download.js";
 import { withoutBodyFor } from "./http.js";
+import { legacyRedirect } from "./legacy.js";
 import { handleLicensing, isLicensingPath } from "./licensing.js";
 import { isMediaPath, serveMedia } from "./media.js";
 import { isDirectoryIndex, redirectToDirectory, serveDirectoryIndex } from "./site.js";
@@ -11,6 +12,11 @@ import { handleUpdates } from "./updates.js";
 
 export default {
   async fetch(request, env) {
+    // 前のドメインのページを正規のドメインへ送る（設定しだい。/updates/*・/download・/api/* は送らない。src/legacy.js）
+    const moved = legacyRedirect(request, env);
+    if (moved !== null) {
+      return moved;
+    }
     const { pathname } = new URL(request.url);
     if (pathname === "/updates" || pathname.startsWith("/updates/")) {
       return withoutBodyFor(request, await handleUpdates(request, env, pathname));
@@ -32,7 +38,8 @@ export default {
     if (isMediaPath(pathname)) {
       return serveMedia(request, env);
     }
-    // run_worker_first を変えて、ここに来るパスが増えたとき。アセットの決まり（404.html など）に任せる
+    // ページ（/privacy.html など。run_worker_first の /*.html）と、run_worker_first を変えてここに来るパスが増えたとき。
+    // アセットの決まり（html_handling・404.html）と site/_headers のヘッダは、ASSETS のバインディングを通しても効く
     return env.ASSETS.fetch(request);
   },
 };

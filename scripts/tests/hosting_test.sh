@@ -1,4 +1,4 @@
-# nonet.astlog.dev（Cloudflare）に出すための設定が、約束どおりかのテスト。
+# nonet.opushall.dev（Cloudflare）に出すための設定が、約束どおりかのテスト。
 # .github/workflows/site.yml（確認と、手で出す本番）と docs/hosting.md を見る
 
 SITE_WORKFLOW=".github/workflows/site.yml"

@@ -15,9 +15,9 @@ IMPORTANT: This file was signed by Sparkle. Any modifications to this file requi
 
 - 新しいプリセットを試せます
 ]]></description>
-            <enclosure url="https://nonet.astlog.dev/updates/Nonet-1.3.0.dmg" length="18934272" type="application/octet-stream" sparkle:edSignature="Q2xvdWRmbGFyZVRlc3RTaWduYXR1cmVCZXRhNDNRMmxvZFdSbWJHRnlaVlJsYzNSVGFXZHVZWFIxY21WQ1pYUmhOREk9PQ=="/>
+            <enclosure url="https://nonet.opushall.dev/updates/Nonet-1.3.0.dmg" length="18934272" type="application/octet-stream" sparkle:edSignature="Q2xvdWRmbGFyZVRlc3RTaWduYXR1cmVCZXRhNDNRMmxvZFdSbWJHRnlaVlJsYzNSVGFXZHVZWFIxY21WQ1pYUmhOREk9PQ=="/>
             <sparkle:deltas>
-                <enclosure url="https://nonet.astlog.dev/updates/Nonet43-42.delta" sparkle:deltaFrom="42" length="612352" type="application/octet-stream" sparkle:deltaFromSparkleExecutableSize="1234560" sparkle:deltaFromSparkleLocales="de,en,ja" sparkle:edSignature="RGVsdGFCZXRhNDMtNDJEZWx0YUJldGE0My00MkRlbHRhQmV0YTQzLTQyRGVsdGFCZXRhNDMtNDJEZWx0YUJldGE0Mw=="/>
+                <enclosure url="https://nonet.opushall.dev/updates/Nonet43-42.delta" sparkle:deltaFrom="42" length="612352" type="application/octet-stream" sparkle:deltaFromSparkleExecutableSize="1234560" sparkle:deltaFromSparkleLocales="de,en,ja" sparkle:edSignature="RGVsdGFCZXRhNDMtNDJEZWx0YUJldGE0My00MkRlbHRhQmV0YTQzLTQyRGVsdGFCZXRhNDMtNDJEZWx0YUJldGE0Mw=="/>
             </sparkle:deltas>
         </item>
         <item>
@@ -31,10 +31,10 @@ IMPORTANT: This file was signed by Sparkle. Any modifications to this file requi
 - プロファイルの書き出しに対応しました
 - リリースノートの中の字は数えません: <item><sparkle:version>99</sparkle:version><enclosure url="https://evil.example/x.dmg"/></item> </channel>
 ]]></description>
-            <enclosure url="https://nonet.astlog.dev/updates/Nonet-1.2.0.dmg" length="18874368" type="application/octet-stream" sparkle:edSignature="U3RhYmxlNDJTdGFibGU0MlN0YWJsZTQyU3RhYmxlNDJTdGFibGU0MlN0YWJsZTQyU3RhYmxlNDJTdGFibGU0MlN0YQ=="/>
+            <enclosure url="https://nonet.opushall.dev/updates/Nonet-1.2.0.dmg" length="18874368" type="application/octet-stream" sparkle:edSignature="U3RhYmxlNDJTdGFibGU0MlN0YWJsZTQyU3RhYmxlNDJTdGFibGU0MlN0YWJsZTQyU3RhYmxlNDJTdGFibGU0MlN0YQ=="/>
             <sparkle:deltas>
-                <enclosure url="https://nonet.astlog.dev/updates/Nonet42-41.delta" sparkle:deltaFrom="41" length="524288" type="application/octet-stream" sparkle:deltaFromSparkleExecutableSize="1234560" sparkle:deltaFromSparkleLocales="de,en,ja" sparkle:edSignature="RGVsdGE0Mi00MURlbHRhNDItNDFEZWx0YTQyLTQxRGVsdGE0Mi00MURlbHRhNDItNDFEZWx0YTQyLTQxRGVsdGE0Mg=="/>
-                <enclosure url="https://nonet.astlog.dev/updates/Nonet42-40.delta" sparkle:deltaFrom="40" length="786432" type="application/octet-stream" sparkle:deltaFromSparkleExecutableSize="1234560" sparkle:deltaFromSparkleLocales="de,en,ja" sparkle:edSignature="RGVsdGE0Mi00MERlbHRhNDItNDBEZWx0YTQyLTQwRGVsdGE0Mi00MERlbHRhNDItNDBEZWx0YTQyLTQwRGVsdGE0Mg=="/>
+                <enclosure url="https://nonet.opushall.dev/updates/Nonet42-41.delta" sparkle:deltaFrom="41" length="524288" type="application/octet-stream" sparkle:deltaFromSparkleExecutableSize="1234560" sparkle:deltaFromSparkleLocales="de,en,ja" sparkle:edSignature="RGVsdGE0Mi00MURlbHRhNDItNDFEZWx0YTQyLTQxRGVsdGE0Mi00MURlbHRhNDItNDFEZWx0YTQyLTQxRGVsdGE0Mg=="/>
+                <enclosure url="https://nonet.opushall.dev/updates/Nonet42-40.delta" sparkle:deltaFrom="40" length="786432" type="application/octet-stream" sparkle:deltaFromSparkleExecutableSize="1234560" sparkle:deltaFromSparkleLocales="de,en,ja" sparkle:edSignature="RGVsdGE0Mi00MERlbHRhNDItNDBEZWx0YTQyLTQwRGVsdGE0Mi00MERlbHRhNDItNDBEZWx0YTQyLTQwRGVsdGE0Mg=="/>
             </sparkle:deltas>
         </item>
         <item>
@@ -47,9 +47,9 @@ IMPORTANT: This file was signed by Sparkle. Any modifications to this file requi
 
 - 不具合を直しました &amp; は実体のまま
 ]]></description>
-            <enclosure url="https://nonet.astlog.dev/updates/Nonet-1.1.1.dmg" length="18612224" type="application/octet-stream" sparkle:edSignature="T2xkNDFPbGQ0MU9sZDQxT2xkNDFPbGQ0MU9sZDQxT2xkNDFPbGQ0MU9sZDQxT2xkNDFPbGQ0MU9sZDQxT2xkNA=="/>
+            <enclosure url="https://nonet.opushall.dev/updates/Nonet-1.1.1.dmg" length="18612224" type="application/octet-stream" sparkle:edSignature="T2xkNDFPbGQ0MU9sZDQxT2xkNDFPbGQ0MU9sZDQxT2xkNDFPbGQ0MU9sZDQxT2xkNDFPbGQ0MU9sZDQxT2xkNA=="/>
             <sparkle:deltas>
-                <enclosure url="https://nonet.astlog.dev/updates/Nonet41-40.delta" sparkle:deltaFrom="40" length="262144" type="application/octet-stream" sparkle:deltaFromSparkleExecutableSize="1234560" sparkle:deltaFromSparkleLocales="de,en,ja" sparkle:edSignature="RGVsdGE0MS00MERlbHRhNDEtNDBEZWx0YTQxLTQwRGVsdGE0MS00MERlbHRhNDEtNDBEZWx0YTQxLTQwRGVsdGE0MQ=="/>
+                <enclosure url="https://nonet.opushall.dev/updates/Nonet41-40.delta" sparkle:deltaFrom="40" length="262144" type="application/octet-stream" sparkle:deltaFromSparkleExecutableSize="1234560" sparkle:deltaFromSparkleLocales="de,en,ja" sparkle:edSignature="RGVsdGE0MS00MERlbHRhNDEtNDBEZWx0YTQxLTQwRGVsdGE0MS00MERlbHRhNDEtNDBEZWx0YTQxLTQwRGVsdGE0MQ=="/>
             </sparkle:deltas>
         </item>
         <item>
@@ -58,7 +58,7 @@ IMPORTANT: This file was signed by Sparkle. Any modifications to this file requi
             <sparkle:version>40</sparkle:version>
             <sparkle:shortVersionString>1.1</sparkle:shortVersionString>
             <sparkle:minimumSystemVersion>14.0</sparkle:minimumSystemVersion>
-            <enclosure url="https://nonet.astlog.dev/updates/Nonet-1.1.dmg" length="18350080" type="application/octet-stream" sparkle:edSignature="T2xkNDBPbGQ0ME9sZDQwT2xkNDBPbGQ0ME9sZDQwT2xkNDBPbGQ0ME9sZDQwT2xkNDBPbGQ0ME9sZDQwT2xkNA=="/>
+            <enclosure url="https://nonet.opushall.dev/updates/Nonet-1.1.dmg" length="18350080" type="application/octet-stream" sparkle:edSignature="T2xkNDBPbGQ0ME9sZDQwT2xkNDBPbGQ0ME9sZDQwT2xkNDBPbGQ0ME9sZDQwT2xkNDBPbGQ0ME9sZDQwT2xkNA=="/>
         </item>
     </channel>
 </rss>

@@ -37,6 +37,25 @@ describe("トップのページ", () => {
     assert.equal(env.ASSETS.requests.length, 0);
   });
 
+  test("ほかのページ（*.html）は、要求をそのままアセットに渡す（HEAD・304・無いページの 404）", async () => {
+    const env = makeEnv();
+    const page = await call(env, "/en/privacy.html?from=app");
+    assert.equal(page.status, 200);
+    assert.match(await page.text(), /<html lang="en">/);
+    const head = await call(env, "/privacy.html", { method: "HEAD" });
+    assert.equal(head.status, 200);
+    assert.equal(head.body, null);
+    const revalidated = await call(env, "/privacy.html", { headers: { "if-none-match": head.headers.get("etag") } });
+    assert.equal(revalidated.status, 304);
+    const missing = await call(env, "/en/no-such-page.html");
+    assert.equal(missing.status, 404);
+    assert.match(await missing.text(), /<html lang="en">/);
+    assert.deepEqual(
+      env.ASSETS.requests.map(({ method, pathname }) => `${method} ${pathname}`),
+      ["GET /en/privacy.html", "HEAD /privacy.html", "GET /privacy.html", "GET /en/no-such-page.html"],
+    );
+  });
+
   test("run_worker_first から外れたパスが来ても、アセットの決まり（404 ページ）に任せる", async () => {
     const env = makeEnv();
     const response = await call(env, "/no-such-page");
@@ -429,7 +448,7 @@ describe("ダウンロードのページ", () => {
   test("販売ページのボタンはダウンロードのページを指し、DMG を直に落とさない", () => {
     for (const page of ["index.html", "en/index.html"]) {
       const html = readFileSync(join(SITE_DIR, page), "utf8");
-      assert.doesNotMatch(html, /href="https:\/\/nonet\.astlog\.dev\/(download|updates\/)/, page);
+      assert.doesNotMatch(html, /href="https:\/\/nonet\.opushall\.dev\/(download|updates\/)/, page);
       assert.match(html, /<a class="btn" href="thanks\.html">/, page);
     }
   });
