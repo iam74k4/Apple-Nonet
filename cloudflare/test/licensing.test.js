@@ -21,7 +21,7 @@ import {
 } from "../src/license.js";
 import { licenseEmail } from "../src/mail.js";
 import { paddleApiBase, parseSignatureHeader, verifyPaddleSignature } from "../src/paddle.js";
-import { call, makeEnv, SITE_DIR } from "./support.js";
+import { call, LEGACY_ORIGIN, makeEnv, SITE_DIR } from "./support.js";
 
 const ROOT = join(SITE_DIR, "..");
 const TXN = "txn_01jc0aaaaaaaaaaaaaaaaaaaaa";
@@ -128,8 +128,8 @@ function notification(eventType, data) {
   return JSON.stringify({ event_id: "evt_01jc0fffffffffffffffffffff", event_type: eventType, occurred_at: "2026-11-15T03:04:06.000000Z", notification_id: "ntf_01jc0ggggggggggggggggggggg", data });
 }
 
-function postWebhook(env, body, { header = signature(body), headers = {} } = {}) {
-  return call(env, "/api/paddle/webhook", { method: "POST", body, headers: { "content-type": "application/json", ...(header === null ? {} : { "paddle-signature": header }), ...headers } });
+function postWebhook(env, body, { header = signature(body), headers = {}, origin } = {}) {
+  return call(env, "/api/paddle/webhook", { method: "POST", body, headers: { "content-type": "application/json", ...(header === null ? {} : { "paddle-signature": header }), ...headers } }, origin);
 }
 
 const mails = () => fetchCalls.filter(({ url }) => url === "https://api.resend.com/emails").map((call) => ({ ...JSON.parse(call.body), idempotencyKey: call.headers.get("idempotency-key") }));
@@ -329,6 +329,16 @@ describe("POST /api/paddle/webhook", () => {
       licensee: "山田 太郎",
       product: "com.iam74k4.Nonet",
     });
+    assert.deepEqual(errors, []);
+  });
+
+  test("前のドメインに届いた通知（Paddle の通知先の設定）も、ページを 301 にする設定のまま転送せずに処理する", async () => {
+    const env = licensingEnv({ LEGACY_PAGES: "redirect" });
+    const response = await postWebhook(env, notification("transaction.completed", transaction()), { origin: LEGACY_ORIGIN });
+    assert.equal(response.status, 200);
+    assert.equal(response.headers.get("location"), null);
+    assert.equal(mails().length, 1);
+    assert.deepEqual(mails()[0].to, ["taro@example.com"]);
     assert.deepEqual(errors, []);
   });
 

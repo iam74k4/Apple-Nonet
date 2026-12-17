@@ -248,7 +248,7 @@ struct DemoTrackpadView: View {
 /// --demo の画面まわり。背景・図のウィンドウと、サービスの差し替え
 @MainActor
 final class DemoSession {
-    /// 撮る範囲の縦横比（AstLog の画像と同じ 16:10）。画面の上の端から、幅いっぱいに撮る
+    /// 撮る範囲の縦横比（OpusHall の画像と同じ 16:10）。画面の上の端から、幅いっぱいに撮る
     static let aspect: CGFloat = 1.6
     static let padSize = CGSize(width: 380, height: 253)
 

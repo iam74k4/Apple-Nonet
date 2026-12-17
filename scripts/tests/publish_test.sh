@@ -1,7 +1,7 @@
 # scripts/publish.sh のテスト。偽の wrangler（上げたものを FAKE_R2_DIR に置く）と、
 # Worker の代わりに FAKE_R2_DIR から答える偽の curl で動かす。Cloudflare には何も送らない
 
-PUBLISH_PREFIX="https://nonet.astlog.dev/updates/"
+PUBLISH_PREFIX="https://nonet.opushall.dev/updates/"
 
 # generate_appcast と同じ形の項目。DMG とデルタの大きさは RELEASES の中のファイルから取る
 #   release_item <ビルド> <バージョン> [デルタの名前…]
@@ -61,7 +61,7 @@ prepare_publish() {
   ln -sf "$FAKES_DIR/wrangler" "$REPO/cloudflare/node_modules/.bin/wrangler"
   export PATH="$PATH:$TEST_TMP/node-bin"
   # 販売用の値のうち、appcast の URL だけを本番の場所にする（xcconfig は最後の行が効く）
-  printf 'NONET_APPCAST_URL = https:/$()/nonet.astlog.dev/updates/appcast.xml\n' >>"$REPO/Config/Nonet.xcconfig"
+  printf 'NONET_APPCAST_URL = https:/$()/nonet.opushall.dev/updates/appcast.xml\n' >>"$REPO/Config/Nonet.xcconfig"
 
   RELEASES="$TEST_TMP/releases"
   R2="$TEST_TMP/r2"
@@ -69,7 +69,7 @@ prepare_publish() {
   mkdir -p "$RELEASES" "$R2"
   export NONET_RELEASES_DIR="$RELEASES" FAKE_R2_DIR="$R2"
   export FAKE_DOWNLOAD_LOCATION="${PUBLISH_PREFIX}Nonet-1.2.0.dmg"
-  unset FAKE_WRANGLER_FAIL FAKE_WRANGLER_DROP FAKE_CURL_STATUS FAKE_CURL_HTTP_CODE
+  unset FAKE_WRANGLER_FAIL FAKE_WRANGLER_DROP FAKE_CURL_STATUS FAKE_CURL_HTTP_CODE FAKE_LEGACY_HTTP_CODE FAKE_LEGACY_BODY
   unset FAKE_CODESIGN_VERIFY_STATUS FAKE_STAPLER_STATUS FAKE_SPCTL_STATUS
 
   printf 'dmg 1.1.1\n' >"$RELEASES/Nonet-1.1.1.dmg"
@@ -141,8 +141,9 @@ test_publish_uploads_dmg_then_deltas_then_appcast_and_verifies() {
     "$(put_call Nonet42-41.delta application/octet-stream)" \
     "$(put_call Nonet42-40.delta application/octet-stream)" \
     "$(put_call appcast.xml "application/xml; charset=utf-8")"
-  # /download を見るのは上げたあとだけ
-  assert_called_in_order "$(put_call appcast.xml "application/xml; charset=utf-8")" "https://nonet.astlog.dev/download"
+  # /download と、前のドメインの appcast（配布済みのアプリが見る）を見るのは上げたあとだけ
+  assert_called_in_order "$(put_call appcast.xml "application/xml; charset=utf-8")" "https://nonet.opushall.dev/download"
+  assert_called_in_order "$(put_call appcast.xml "application/xml; charset=utf-8")" "https://nonet.astlog.dev/updates/appcast.xml"
   # どの put も --remote（無いと wrangler 4 は手元の Miniflare に書くだけ）と wrangler.toml を付ける
   assert_eq "4" "$(grep -c 'r2 object put' "$FAKE_LOG")" "put の回数"
   assert_eq "4" "$(grep 'r2 object put' "$FAKE_LOG" | grep -c -- "--remote --config $REPO/cloudflare/wrangler.toml$")" "--remote と --config"
@@ -154,6 +155,7 @@ test_publish_uploads_dmg_then_deltas_then_appcast_and_verifies() {
   cmp -s "$backups" "$TEST_TMP/published-before.xml" || fail "控えが上げる前の公開中の appcast ではありません"
   cmp -s "$R2/Nonet-1.2.0.dmg" "$RELEASES/Nonet-1.2.0.dmg" || fail "DMG が上がっていません"
   assert_contains "$OUT" "appcast: ビルド 42 があります"
+  assert_contains "$OUT" "前のドメインの appcast も同じ中身です"
   assert_contains "$OUT" "/download: 302 → ${PUBLISH_PREFIX}Nonet-1.2.0.dmg"
   assert_contains "$OUT" "公開しました: Nonet 1.2.0（ビルド 42）"
 }
@@ -217,7 +219,7 @@ test_publish_dry_run_prints_the_plan_and_uploads_nothing() {
   publish --dry-run 1.2.0
   assert_status 0
   assert_not_called "wrangler"
-  assert_not_called "https://nonet.astlog.dev/download"
+  assert_not_called "https://nonet.opushall.dev/download"
   assert_contains "$OUT" "1. Nonet-1.2.0.dmg"
   assert_contains "$OUT" "2. Nonet42-41.delta"
   assert_contains "$OUT" "3. Nonet42-40.delta"
@@ -368,7 +370,7 @@ test_publish_never_uploads_the_appcast_after_a_failed_upload() {
   publish 1.2.0
   assert_failed
   assert_contains "$OUT" "appcast.xml のアップロードに失敗しました。DMG とデルタは上がっていますが、公開中の appcast は前のままです"
-  assert_not_called "https://nonet.astlog.dev/download"
+  assert_not_called "https://nonet.opushall.dev/download"
 }
 
 test_publish_reports_what_the_public_urls_do_not_show() {
@@ -406,6 +408,22 @@ test_publish_reports_what_the_public_urls_do_not_show() {
   publish 1.2.0
   assert_failed
   assert_contains "$OUT" "/download が HTTP 404 です"
+
+  # 前のドメインが外れた（配布済みのアプリに更新が届かない）
+  prepare_publish
+  export FAKE_LEGACY_HTTP_CODE=404
+  publish 1.2.0
+  assert_failed
+  assert_contains "$OUT" "前のドメインの appcast が HTTP 404 です（配布済みのアプリはここを見ます）: https://nonet.astlog.dev/updates/appcast.xml"
+  assert_not_contains "$OUT" "公開しました"
+
+  # 前のドメインが別のものを返す
+  prepare_publish
+  export FAKE_LEGACY_BODY="$TEST_TMP/legacy-appcast.xml"
+  write_release_appcast "$FAKE_LEGACY_BODY" "$(release_item 41 1.1.1)"
+  publish 1.2.0
+  assert_failed
+  assert_contains "$OUT" "前のドメインの appcast（配布済みのアプリが見る）が、https://nonet.opushall.dev/updates/appcast.xml と違います"
 }
 
 # MARK: - 上げる前に止まる
@@ -430,9 +448,9 @@ test_publish_refuses_missing_tools_and_files() {
 
   # アプリが別の URL を見ていたら、ここに上げても届かない
   prepare_publish
-  printf 'NONET_APPCAST_URL = https:/$()/nonet.astlog.dev/updates/nonet.xml\n' >>"$REPO/Config/Nonet.xcconfig"
+  printf 'NONET_APPCAST_URL = https:/$()/nonet.opushall.dev/updates/nonet.xml\n' >>"$REPO/Config/Nonet.xcconfig"
   publish 1.2.0
-  assert_refused "Config/Nonet.xcconfig の NONET_APPCAST_URL が「https://nonet.astlog.dev/updates/nonet.xml」です"
+  assert_refused "Config/Nonet.xcconfig の NONET_APPCAST_URL が「https://nonet.opushall.dev/updates/nonet.xml」です"
 }
 
 test_publish_refuses_an_appcast_that_does_not_match_the_dmg() {
@@ -450,7 +468,7 @@ test_publish_refuses_an_appcast_that_does_not_match_the_dmg() {
 
   # NONET_DOWNLOAD_URL_PREFIX で別の場所を指した
   prepare_publish
-  write_release_appcast "$RELEASES/appcast.xml" "$(release_item 42 1.2.0 | sed 's#https://nonet.astlog.dev/updates/#https://cdn.example.net/nonet/#')"
+  write_release_appcast "$RELEASES/appcast.xml" "$(release_item 42 1.2.0 | sed 's#https://nonet.opushall.dev/updates/#https://cdn.example.net/nonet/#')"
   publish 1.2.0
   assert_refused "1.2.0 の項目は https://cdn.example.net/nonet/Nonet-1.2.0.dmg を指しています"
 
@@ -533,7 +551,7 @@ test_publish_refuses_when_the_published_state_is_unexpected() {
   prepare_publish
   export FAKE_CURL_STATUS=6
   publish 1.2.0
-  assert_refused "https://nonet.astlog.dev/updates/appcast.xml に届きません（curl の終了コード 6）"
+  assert_refused "https://nonet.opushall.dev/updates/appcast.xml に届きません（curl の終了コード 6）"
 }
 
 # MARK: - 設定のずれ
@@ -546,6 +564,11 @@ test_publish_targets_match_the_worker_config() {
   grep -qF "pattern = \"${SITE_ORIGIN#https://}\", custom_domain = true" "$ROOT/cloudflare/wrangler.toml" ||
     fail "wrangler.toml の custom domain が ${SITE_ORIGIN#https://} ではありません"
   grep -qx "export const UPDATES_ORIGIN = \"$SITE_ORIGIN\";" "$ROOT/cloudflare/src/http.js" || fail "http.js の UPDATES_ORIGIN が $SITE_ORIGIN ではありません"
+  # 前のドメインも同じ Worker が答える（配布済みのアプリが見る appcast）
+  local legacy="${LEGACY_APPCAST_URL%/updates/appcast.xml}"
+  grep -qF "pattern = \"${legacy#https://}\", custom_domain = true" "$ROOT/cloudflare/wrangler.toml" ||
+    fail "wrangler.toml の custom domain に前のドメイン ${legacy#https://} がありません"
+  grep -qx "export const LEGACY_ORIGIN = \"$legacy\";" "$ROOT/cloudflare/src/http.js" || fail "http.js の LEGACY_ORIGIN が $legacy ではありません"
   assert_eq "$SITE_ORIGIN/updates/appcast.xml" "$APPCAST_URL"
   grep -qF "\"/download\"" "$ROOT/cloudflare/wrangler.toml" || fail "run_worker_first に /download がありません"
   grep -qF "\"/updates/*\"" "$ROOT/cloudflare/wrangler.toml" || fail "run_worker_first に /updates/* がありません"
