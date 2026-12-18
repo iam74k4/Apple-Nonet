@@ -1,14 +1,16 @@
-# AstLog に Nonet を載せる
+# OpusHall に Nonet を載せる
 
-ポートフォリオ AstLog（https://astlog.dev）の Projects に Nonet を足すための下書き。管理画面の欄の順に、貼る値をそのまま置く。
+ポートフォリオ OpusHall（https://opushall.dev）の Projects に Nonet を足すための下書き。管理画面の欄の順に、貼る値をそのまま置く。
+
+2026-12-18 にポートフォリオの名前を AstLog から OpusHall に、ドメインを astlog.dev から opushall.dev に替えた（リポジトリは iam74k4/OpusHall。前のドメインは opushall.dev へ転送される）。販売ページも nonet.astlog.dev から nonet.opushall.dev に移した（[hosting.md](hosting.md) の 1.2）。日付の付いた下の記録の AstLog・astlog.dev は、そのときの名前のまま残す。
 
 - 書いた日: 2026-10-31
-- 基にしたもの: AstLog は本番と同じ `main` の `cb899fd`。Nonet は branch `claude/nonet-app-features-b5e3dc`
+- 基にしたもの: OpusHall（当時の名前は AstLog）は本番と同じ `main` の `cb899fd`。Nonet は branch `claude/nonet-app-features-b5e3dc`
 - 発売前の値（「開発中」・テストの本数・リンク）は、[5. 発売時に直すもの](#5-発売時に直すもの) を見て直す
 
 ## いまの状態（2026-10-31 に公開）
 
-https://astlog.dev/apps/item/nonet に公開した（並び順 15。AppMixer と SaifuLog の間）。この下の手順と値は、そのときの下書きとして残す。実際に入れたものとの違い:
+https://opushall.dev/apps/item/nonet に公開した（公開したときの URL は https://astlog.dev/apps/item/nonet。並び順 15。AppMixer と SaifuLog の間）。この下の手順と値は、そのときの下書きとして残す。実際に入れたものとの違い:
 
 - **画像**: アイコンは `App/Assets.xcassets/AppIcon.appiconset/icon_256x256@2x.png`（512×512）。2026-11-06 に輪のアイコンへ差し替えた（`icon_256x256.png`。管理画面にログインせず、この Mac の wrangler から管理画面の保存と同じ手順で: KV `items/nonet-icon-<乱数>.png` に置く → D1 の `icon_url` を更新 → 古い画像を `archive/` に 90 日の控えとして移して公開の鍵を消す → `site:version` を進める）。2026-11-08 に、同じ絵を影なしにしたもの（`swift scripts/make-icon.swift --site-icon` の 256×256 を可逆の WebP にしたもの）へ同じ手順で差し替えた（KV `items/nonet-<16進 32 字>.webp`。いまの AstLog の `putImage` と同じ長さの乱数）。アプリのアイコンの影は板の外の余白を薄い黒で埋めて絵の端で四角く切れるので、明るい地では板のまわりに灰色の四角が見えていた（AppMixer・SaifuLog のアイコンは影なし）。メインとほかの画像は、AppMixer の Mac App Store の画像（2026-10 の版）と同じ作りの 1440×900 の JPEG を4枚（メイン: Xcode の9マス / 外枠とページの切り替え / アプリごとの9マス（Zoom） / ランチャー）。暗い無地のグラデーションの上にメニューバーを描き、左に緑の小見出し・2行の見出し・説明・3行の箇条、右に HUD を置く。HUD は実物のガラスを撮った（Debug ビルドの `--preview-hud --preview-app <bundle ID> --preview-backdrop <背景の画像>` で、背景を画面いっぱいに敷いてから撮る。背景は `scripts/make-backdrop.swift` の共通のもの）
 - **デモ動画（AstLog の「ほかの画像」の先頭（並び順 5）。2026-11-07 に輪の HUD で撮り直して差し替えた: 15.7 秒・321KB・H.264・1440×900。差し替えはアイコンと同じく wrangler から、KV `items/nonet-<乱数>.mp4` → D1 `item_shots.url`・`alt` → 旧動画を `archive/` へ → `site:version`。代替テキストに「指の動きは台本どおりに入れたもの」と書いた。メインの画像と「ほかの画像」2〜4 の JPEG も同じ日に輪の HUD で作り直した: `--preview-hud --snapshot` で撮った HUD の窓の PNG（色合わせをオンにし、別プロセスの暗い窓の上で撮ると白いアイコンになる）を、`scripts/compose-store-image.swift` が `docs/astlog-images/*.json` の文言と並べて 1440×900 の JPEG にする（背景はデモ動画と同じ `scripts/make-backdrop.swift` の PNG。`swift scripts/make-backdrop.swift backdrop-store.png 2880 1800` を3つめの引数に渡す）。ランチャーの HUD は、見本の設定でグローバルのページの先頭をランチャーに入れ替え、プロファイルの無いアプリ（TextEdit）を `--preview-app` にして撮る）**: Debug ビルドの `--demo` で撮る。本物の操作のロジック・NonetController・HUD を動かし、何も実行せず（performer を差し替える）、ポインタも抑止しない（HUD に重なるポインタだけは、本物と同じく開いている間 HUD の外へ寄せる）。画面の右下に、指の位置を示すトラックパッドの図が出る。`--demo-script` を付けると、実機の指の代わりに台本（`NonetUI/MenuBar/DemoScript.swift`。3回開く: 中央のマスを実行・輪のすぐ下で止めてグローバルのページへ移って実行・手前の外枠ですぐ離してやめる）を入れる。台本は `ShellDemoScriptTests` が本物の `EdgeSlideRecognizer`・`SessionEngine` に通して確かめている。付けなければ実機の指をそのまま図に出す。人が操作したものではなく、台本どおりの指の位置を入れたものなので、説明文もそう書く。撮るには画面が点いていてロックされていないこと（スリープ中・ロック中は画面の一覧が空になり、録画できない）。録画の道具 `scripts/record-screen.swift` は ScreenCaptureKit で書く（`screencapture -v` は録画を始められなかった）:
@@ -42,20 +44,20 @@ https://astlog.dev/apps/item/nonet に公開した（並び順 15。AppMixer と
 
 ## 0. 前提
 
-- **下書きで保存し、公開は後にする。**（これは 2026-10-31 の下書きのときの前提。Nonet の項目はすでに公開済みで、Website のリンク先 https://nonet.astlog.dev/ は 2026-11-25 に開いているのを確かめて足した。）Website のリンク先は、Cloudflare に販売ページを出してから（`docs/hosting.md`）「公開する」にする
-- 販売ページの仮の値（購入のページの `TODO: Paddle の…`・`support@TODO.invalid` など）が残ったまま AstLog に公開すると、リンクの先で TODO が見える。`scripts/check-site.sh --strict` が通ってから公開する
-- AstLog の Worker が持つのは `astlog.dev` の custom domain だけ（AstLog の `wrangler.toml` の `routes`）。同じ Cloudflare アカウントで `nonet.astlog.dev` を別の Worker（`cloudflare/`）に当てても、AstLog とはぶつからない
-- 手元の AstLog（`/Users/iam74k4/Git/Web-AstLog`）は `develop` で、本番より古い。この文書の欄・上限・画像の決まりは本番の `main`（`cb899fd`）に合わせた（作品の文書の欄・動画・保存後に編集画面へ戻る、は `main` にしか無い）
+- **下書きで保存し、公開は後にする。**（これは 2026-10-31 の下書きのときの前提。Nonet の項目はすでに公開済みで、Website のリンク先 https://nonet.astlog.dev/ は 2026-11-25 に開いているのを確かめて足した。新しいドメインに移したら https://nonet.opushall.dev/ に直す（[リンクを追加する](#リンクを追加する任意)）。）Website のリンク先は、Cloudflare に販売ページを出してから（`docs/hosting.md`）「公開する」にする
+- 販売ページの仮の値（購入のページの `TODO: Paddle の…`・`support@TODO.invalid` など）が残ったまま OpusHall に公開すると、リンクの先で TODO が見える。`scripts/check-site.sh --strict` が通ってから公開する
+- OpusHall の Worker が持つのは `opushall.dev` と前のドメイン `astlog.dev` の custom domain だけ（OpusHall の `wrangler.toml` の `routes`。どちらもサブドメインを含まない）。同じ Cloudflare アカウントで `nonet.opushall.dev`・`nonet.astlog.dev` を別の Worker（`cloudflare/`）に当てても、OpusHall とはぶつからない
+- 書いたとき（2026-10-31）、手元の OpusHall（当時の名前は Web-AstLog）は `develop` で、本番より古かった。この文書の欄・上限・画像の決まりは当時の本番の `main`（`cb899fd`）に合わせた（作品の文書の欄・動画・保存後に編集画面へ戻る、は `main` にしか無い）
 
 ## 1. 追加のしかた
 
-1. https://astlog.dev/admin に GitHub か Google でログインする
+1. https://opushall.dev/admin に GitHub か Google でログインする
 2. 左のメニューの「作品」→ タブ「個人開発」→「＋ 作品を追加」（`/admin/items/new?type=app`）
 3. 下の [2. 欄ごとの値](#2-欄ごとの値) を上から順に埋める。畳んである欄は見出し（「画像を追加する」など）を押して開く
 4. 画像はファイルを選ぶ（URL は受け付けない）。入力エラーで戻されたときは、ファイルの欄だけ空に戻るので選び直す
 5. 「公開する」は外したまま（下書き）で、「保存前にプレビュー」で見てから「保存」。保存すると、その作品の編集画面に戻る
 6. ほかの画像の足す欄は1回に4つ。5つ以上足すときは、保存してから開き直すと空いた欄が出る。1回の保存で送れるのは合計 24MB まで（動画1本と画像3枚なら 13MB なので、1回で足せる）
-7. 公開の条件（[0. 前提](#0-前提)）がそろったら「公開する」を入れて保存し、https://astlog.dev/apps/item/nonet を開いて確かめる
+7. 公開の条件（[0. 前提](#0-前提)）がそろったら「公開する」を入れて保存し、https://opushall.dev/apps/item/nonet を開いて確かめる
 
 ## 2. 欄ごとの値
 
@@ -125,21 +127,21 @@ Story の4つの欄。どれも「です・ます」で、空行で段落を分�
 
 - 背景の1段落目は、販売ページの「3つの約束」（買わなくていい・覚えなくていい）から書いた。自分の動機と違うところがあれば直す
 - 取り組みの「Claude Code の複数のセッションに分けて」は、`docs/architecture.md` の §3（担当）とコミットの記録から書いた。載せたくなければ、この1文を「担当範囲ごとに分けて実装しました」にする
-- 既にある作品（AppMixer・SaifuLog・AstLog）は Story を書いていない。そろえるなら4つとも空のままでもよい（空の欄は出ない）
+- 既にある作品（AppMixer・SaifuLog・OpusHall）は Story を書いていない。そろえるなら4つとも空のままでもよい（空の欄は出ない）
 
 ### リンクを追加する（任意）
 
 | ラベル | URL | いつ |
 |---|---|---|
-| `Website` | `https://nonet.astlog.dev/` | **2026-11-25 に入れた**（販売ページが開いてから） |
-| `Download` | `https://nonet.astlog.dev/download` | **いまは入れない。** 公証済みの DMG を出したら、Website の次に足す（最新の DMG へ飛ぶ固定の URL） |
-| `Buy` | `https://nonet.astlog.dev/buy.html` | **いまは入れない。** 購入のページ（`site/buy.html`）に Paddle のトークンと価格の ID を入れて公開し、Paddle の購入画面が開くのを確かめてから、Download の次に足す |
+| `Website` | `https://nonet.opushall.dev/` | **2026-11-25 に `https://nonet.astlog.dev/` で入れた**（販売ページが開いてから）。この変更を出して `https://nonet.opushall.dev/` が開いたら、管理画面で新しい URL に直す（前のドメインも開き続けるので、急がなくてよい） |
+| `Download` | `https://nonet.opushall.dev/download` | **いまは入れない。** 公証済みの DMG を出したら、Website の次に足す（最新の DMG へ飛ぶ固定の URL） |
+| `Buy` | `https://nonet.opushall.dev/buy.html` | **いまは入れない。** 購入のページ（`site/buy.html`）に Paddle のトークンと価格の ID を入れて公開し、Paddle の購入画面が開くのを確かめてから、Download の次に足す（Paddle が `nonet.opushall.dev` を承認してから。[hosting.md](hosting.md) の 1.2） |
 | `Repository` | — | **入れない。** 有料のアプリなので、GitHub のリポジトリ（`iam74k4/Apple-Nonet`）は非公開にした（2026-10-31） |
 
 - ラベルは既にある作品と同じく英語（`App Store`・`Repository`）
 - 並びは Website・Download・Buy（販売ページと同じく、試してから買う順）
 - URL は `https://` で始める（`isSafeUrl`）。ラベルと URL の片方だけの行は保存できない
-- 購入は `Buy` のリンクで販売ページの購入のページへ渡し、AstLog のページで Paddle の購入画面を直に開くことはしない。AstLog の公開ページはスクリプトを動かさない（CSP の `script-src 'none'`）ので AstLog のコードを変えることになり、Paddle に `astlog.dev` のドメインの承認を別に申請し、AstLog のプライバシーポリシーにも Paddle のことを書き足すことになる。買う人が見る購入画面は販売ページの「購入する」と同じなので、リンクで足りる
+- 購入は `Buy` のリンクで販売ページの購入のページへ渡し、OpusHall のページで Paddle の購入画面を直に開くことはしない。OpusHall の公開ページはスクリプトを動かさない（CSP の `script-src 'none'`）ので OpusHall のコードを変えることになり、Paddle に `opushall.dev` のドメインの承認を別に申請し、OpusHall のプライバシーポリシーにも Paddle のことを書き足すことになる。買う人が見る購入画面は販売ページの「購入する」と同じなので、リンクで足りる
 
 ### 成果の数字を追加する（任意）
 
@@ -159,25 +161,25 @@ Story の4つの欄。どれも「です・ます」で、空行で段落を分�
 
 ### プライバシーポリシーとサポートを書く（任意）
 
-**2つとも空のまま。** ここに書くと `https://astlog.dev/apps/item/nonet/privacy` と `…/support` にページができ、作品のページにリンクが並ぶ。Nonet のプライバシーポリシーと使い方は販売ページ（`https://nonet.astlog.dev/privacy.html`・`/guide.html`、英語は `/en/…`）が正で、アプリの「情報」タブのリンクもそちらに向ける（`Config/Nonet.xcconfig` の `NONET_PRIVACY_URL`・`NONET_SUPPORT_URL`）。2か所に置くと中身がずれる。
+**2つとも空のまま。** ここに書くと `https://opushall.dev/apps/item/nonet/privacy` と `…/support` にページができ、作品のページにリンクが並ぶ。Nonet のプライバシーポリシーと使い方は販売ページ（`https://nonet.opushall.dev/privacy.html`・`/guide.html`、英語は `/en/…`）が正で、アプリの「情報」タブのリンクもそちらに向ける（`Config/Nonet.xcconfig` の `NONET_PRIVACY_URL`・`NONET_SUPPORT_URL`）。2か所に置くと中身がずれる。
 
 ### 詳細設定（任意）
 
 | 欄 | 値 |
 |---|---|
-| URL の末尾 | `nonet`（空でもタイトルから `nonet` ができる）。作品のページは `https://astlog.dev/apps/item/nonet` |
+| URL の末尾 | `nonet`（空でもタイトルから `nonet` ができる）。作品のページは `https://opushall.dev/apps/item/nonet` |
 | 並び順 | AppMixer と SaifuLog の間の数。作品一覧の右の数字で2つの並び順を見て、その間にする（10 と 20 なら `15`） |
 
-- 公開ページの並びは、年の新しい順 → 並び順（小さいほど先）→ 作った順。いまの本番は AppMixer・SaifuLog・AstLog の順（どれも 2026）で、出した製品（AppMixer）の次に置く想定
+- 公開ページの並びは、年の新しい順 → 並び順（小さいほど先）→ 作った順。いまの本番は AppMixer・SaifuLog・OpusHall の順（どれも 2026）で、出した製品（AppMixer）の次に置く想定
 - `nonet` は本番で 404（2026-10-30。ほかの作品が下書きで使っていても 404 なので、保存で「この slug は既に使われています」と出たら別の名前にする）
 
 ### 公開する
 
-外したまま（下書き）で保存する。公開するのは [0. 前提](#0-前提) の2つ（nonet.astlog.dev が開く・販売ページの TODO が無い）がそろってから。
+外したまま（下書き）で保存する。公開するのは [0. 前提](#0-前提) の2つ（nonet.opushall.dev が開く・販売ページの TODO が無い）がそろってから。
 
 ## 3. 画像
 
-### AstLog が受け付けるもの
+### OpusHall が受け付けるもの
 
 | 欄 | 受け付けるもの | 上限 | どこに出るか |
 |---|---|---|---|
@@ -186,7 +188,7 @@ Story の4つの欄。どれも「です・ます」で、空行で段落を分�
 | アイコン | 画像と同じ。正方形 | 1MB（GIF は 3MB） | 一覧の題の左（40px）と作品のページの見出しの左（64px）。代替テキストは無い |
 | ほかの画像 | 画像と同じ ＋ H.264 の動画（MP4・MOV。HEVC は不可） | 1枚 1MB（GIF 3MB）・動画 10MB・8枚まで・1回の保存で合計 24MB | 作品のページの Screenshots（先頭を大きく、続きを2列。16:10 の枠に切らずに収める）。動画は押して再生し、共有カードには使わない |
 
-全体の容量は 300MB（AstLog の概要に使っている量が出る）。既にある作品は、アイコンが 256×256 の WebP、スクリーンショットが 1440×900（16:10）の JPEG。
+全体の容量は 300MB（OpusHall の概要に使っている量が出る）。既にある作品は、アイコンが 256×256 の WebP、スクリーンショットが 1440×900（16:10）の JPEG。
 
 ### 載せるもの
 
@@ -202,7 +204,7 @@ Story の4つの欄。どれも「です・ます」で、空行で段落を分�
 
 - ほかの画像の中で、動画を先に置くか静止画を先に置くかは好みでよい（並び順の欄で変えられる）。メインの画像は動画にできない
 - 動画は実際のアプリを収録する。販売ページのヒーローも、2026-11-15 から同じデモ動画（`site/images/demo.mp4`）を使う（それまでの絵のアニメーションはやめた）。デモ動画を撮り直したら、販売ページの `site/images/demo.mp4`・`demo-poster.jpg`（HUD が開いたコマ。0.1 秒目）と、使い方・機能の静止画（`site/images/hud-*.webp`。名前の札が出る前のコマを、HUD を中心に切り出したもの）も作り直す。英語のページの動画（`site/images/demo-en.mp4`・`demo-en-poster.jpg`）も、同じ台本で英語の画面を撮り直す（2026-11-15 に撮った。撮り方はブランチ `claude/promo-ink-backdrop` の「英語の動画」）
-- 英語の画面にしない（AstLog の文は日本語）
+- 英語の画面にしない（OpusHall の文は日本語）
 
 ### つくり方
 
@@ -221,7 +223,7 @@ Story の4つの欄。どれも「です・ます」で、空行で段落を分�
 - HUD（メインの画像）: 9マスを開いている間はキーを押すと HUD が閉じ、⌘⇧4 で撮れないので、Debug ビルドの `--preview-hud` を使う。`sleep 3; "$app/Contents/MacOS/Nonet" --config-dir "$demo" --preview-hud` を打ち、3秒のうちに Xcode を前面にして、HUD が出たら画面ごと撮る。Xcode のプロファイルがある見本の設定でないと、グローバルのランチャーが出る。Xcode には見せてよいプロジェクトを開いておき、パスやアカウント名が写っていないかを確かめる
 - メニューから割り当て（ほかの画像 3）: 設定のウィンドウで「メニューから割り当て」を開き、項目をドラッグしている途中を ⌘⇧4 で撮る
 - 縮小と JPEG: 画面ごとの PNG は先に 16:10 に切る（幅 W なら高さ W×0.625。2560×1664 なら `sips -c 1600 2560 full.png --out crop.png`、2940×1912 なら `sips -c 1838 2940 full.png --out crop.png`）。そのあと `sips -z 900 1440 -s format jpeg -s formatOptions 85 crop.png --out main.jpg`。1MB（1,000,000 バイト）を超えたら品質を下げる。ウィンドウだけの画像は、16:10 の地（1440×900）に置いてから JPEG にする
-- 動画: ⌘⇧5 で 16:10 の範囲を収録し、H.264 で書き出す（QuickTime Player の書き出しでは HEVC を外す。AstLog は HEVC を受け付けない）。ffmpeg なら `ffmpeg -i in.mov -vf scale=1440:-2 -c:v libx264 -pix_fmt yuv420p -crf 23 -an -movflags +faststart out.mp4`。10MB を超えたら短くするか `-crf` を上げる
+- 動画: ⌘⇧5 で 16:10 の範囲を収録し、H.264 で書き出す（QuickTime Player の書き出しでは HEVC を外す。OpusHall は HEVC を受け付けない）。ffmpeg なら `ffmpeg -i in.mov -vf scale=1440:-2 -c:v libx264 -pix_fmt yuv420p -crf 23 -an -movflags +faststart out.mp4`。10MB を超えたら短くするか `-crf` を上げる
 
 ## 4. 書いたことの出どころ
 
@@ -261,10 +263,10 @@ Story の4つの欄。どれも「です・ます」で、空行で段落を分�
 | 成果のテストの件数 | 書いた日の件数 | 下のコマンドで数え直す |
 | 成果の CI の一文 | 書いていない | コードを push して GitHub Actions が緑になったら、2段落目に「プッシュのたびに GitHub Actions でも同じ一式を動かしています。」を足す |
 | 工夫の触覚・ポインタの書き方 | MTActuator を優先し、使えなければ NSHapticFeedbackManager に切り替える作り | 手動テスト（ポインタの固定・触覚）で方式が決まったら、それに合わせる |
-| リンク `Download` | 入れない | 公証済みの DMG を出したら `Download` / `https://nonet.astlog.dev/download` を Website の次に足す |
-| リンク `Buy` | 入れない | 購入のページに Paddle のトークンと価格の ID を入れて公開し、`scripts/check-site.sh --strict` が通って購入画面が開くのを確かめたら、`Buy` / `https://nonet.astlog.dev/buy.html` を Download の次に足す |
+| リンク `Download` | 入れない | 公証済みの DMG を出したら `Download` / `https://nonet.opushall.dev/download` を Website の次に足す |
+| リンク `Buy` | 入れない | 購入のページに Paddle のトークンと価格の ID を入れて公開し、`scripts/check-site.sh --strict` が通って購入画面が開くのを確かめたら、`Buy` / `https://nonet.opushall.dev/buy.html` を Download の次に足す（Paddle が `nonet.opushall.dev` を承認してから） |
 | リンク `Repository` | 入れない | リポジトリは非公開なので入れない |
-| 公開する | 外す（下書き） | nonet.astlog.dev が開き、`scripts/check-site.sh --strict` が通ったら入れる |
+| 公開する | 外す（下書き） | nonet.opushall.dev が開き、`scripts/check-site.sh --strict` が通ったら入れる |
 | 画像 | — | 画面が変わったら撮り直し、代替テキストも合わせる。動画を販売ページのデモで代えていたら、実際のアプリの収録に替える |
 | 実績値 | 空 | 本当の数（ダウンロード数など）が出たら。添えは「1,200 DL 公開から3か月」のように値と単位のあとに続けて読める形 |
 | 年 | `2026` | 2027 年に入っても続けているなら `2026 — 現在` |
@@ -282,7 +284,7 @@ scripts/tests/run.sh | tail -1                                       # 「… �
 （年月）に販売を始めました。14日間の試用のあと、（価格）の買い切りで、支払いは（販売サービス）が扱います。
 ```
 
-## 6. AstLog 側の変更
+## 6. OpusHall 側の変更
 
 要らない。本番の AstLog（`main` の `cb899fd`）の管理画面だけで、この作品を載せられる。
 

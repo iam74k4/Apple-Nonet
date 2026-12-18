@@ -27,7 +27,9 @@ xcodegen generate --spec "$ROOT/project.yml" --quiet >&2
 # Apple Development 証明書で署名すると、再ビルドしてもアクセシビリティの許可が消えない。
 # 無ければアドホック署名にする（再ビルドのたびに許可し直しが要る）
 signing=()
-if ! signing_identities | grep -qF '"Apple Development:'; then
+# grep -q は見つけたところで読むのをやめるので、パイプでつなぐと前のコマンドが SIGPIPE で落ち、
+# pipefail のもとでは「見つからない」と取り違える（SC2337）。前のコマンドの出力を先に受け取ってから探す。
+if ! grep -qF '"Apple Development:' <<<"$(signing_identities)"; then
   warn "Apple Development 証明書が無いのでアドホック署名にします（再ビルドのたびにアクセシビリティの許可が必要）"
   signing=(CODE_SIGN_IDENTITY=-)
 fi

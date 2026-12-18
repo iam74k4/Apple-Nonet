@@ -216,19 +216,19 @@ import Testing
 
 /// 利用ガイドとプライバシーポリシーは、画面が英語ならサイトの en/ の下のページを開く
 @Suite struct SettingsLinksTests {
-    static let site = "https://nonet.astlog.dev"
+    static let site = "https://nonet.opushall.dev"
 
     @Test(arguments: [
-        ("https://nonet.astlog.dev/guide.html", "https://nonet.astlog.dev/en/guide.html"),
-        ("https://nonet.astlog.dev/privacy.html", "https://nonet.astlog.dev/en/privacy.html"),
-        ("https://nonet.astlog.dev/guide.html?from=app#scripts", "https://nonet.astlog.dev/en/guide.html?from=app#scripts"),
-        ("https://nonet.astlog.dev/guide/", "https://nonet.astlog.dev/en/guide/"),
-        ("https://nonet.astlog.dev/", "https://nonet.astlog.dev/en/"),
-        ("https://nonet.astlog.dev", "https://nonet.astlog.dev/en/"),
-        ("https://nonet.astlog.dev/docs/guide.html", "https://nonet.astlog.dev/docs/en/guide.html"),
+        ("https://nonet.opushall.dev/guide.html", "https://nonet.opushall.dev/en/guide.html"),
+        ("https://nonet.opushall.dev/privacy.html", "https://nonet.opushall.dev/en/privacy.html"),
+        ("https://nonet.opushall.dev/guide.html?from=app#scripts", "https://nonet.opushall.dev/en/guide.html?from=app#scripts"),
+        ("https://nonet.opushall.dev/guide/", "https://nonet.opushall.dev/en/guide/"),
+        ("https://nonet.opushall.dev/", "https://nonet.opushall.dev/en/"),
+        ("https://nonet.opushall.dev", "https://nonet.opushall.dev/en/"),
+        ("https://nonet.opushall.dev/docs/guide.html", "https://nonet.opushall.dev/docs/en/guide.html"),
         // すでに英語のページ
-        ("https://nonet.astlog.dev/en/guide.html", "https://nonet.astlog.dev/en/guide.html"),
-        ("https://nonet.astlog.dev/en/", "https://nonet.astlog.dev/en/"),
+        ("https://nonet.opushall.dev/en/guide.html", "https://nonet.opushall.dev/en/guide.html"),
+        ("https://nonet.opushall.dev/en/", "https://nonet.opushall.dev/en/"),
         // サイトのページでないもの
         ("mailto:support@example.com", "mailto:support@example.com"),
     ])

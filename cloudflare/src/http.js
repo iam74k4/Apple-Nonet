@@ -1,12 +1,17 @@
-// Worker が自分で作る応答（/updates/*・/download・/en のリダイレクト）の共通の部品。
+// Worker が自分で作る応答（/updates/*・/download・/en と前のドメインのリダイレクト）の共通の部品。
 // site/_headers はアセットの応答にしか付かないので、ここで付ける。
 
-export const UPDATES_ORIGIN = "https://nonet.astlog.dev";
+// 正規のドメイン。ページ・appcast・DMG の URL はこれで書く
+export const UPDATES_ORIGIN = "https://nonet.opushall.dev";
 // appcast と DMG・デルタの URL の前半。scripts/release.sh の NONET_DOWNLOAD_URL_PREFIX の既定（appcast と同じ場所）と同じ
 export const UPDATES_PREFIX = `${UPDATES_ORIGIN}/updates/`;
+// 前のドメイン。custom domain は外さず、同じ Worker が答える（src/legacy.js）。
+// 移る前に出した版（1.0.0・1.0.1）の appcast の項目は、DMG とデルタをこちらの URL で書いている
+export const LEGACY_ORIGIN = "https://nonet.astlog.dev";
+export const LEGACY_UPDATES_PREFIX = `${LEGACY_ORIGIN}/updates/`;
 
 // 配るのはファイルで、文書ではない。直に開かれても、中身を嗅いで HTML として描かせず、
-// スクリプトも外の読み込みも走らせない（AstLog の画像の応答と同じ約束）
+// スクリプトも外の読み込みも走らせない（OpusHall の画像の応答と同じ約束）
 export const FILE_SECURITY_HEADERS = {
   "x-content-type-options": "nosniff",
   "content-security-policy": "default-src 'none'; frame-ancestors 'none'; sandbox",

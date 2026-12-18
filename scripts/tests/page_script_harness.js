@@ -324,7 +324,7 @@ function testDownloadPageStartsOnMacOnly() {
   for (const name of ["thanks.html", "en/thanks.html"]) {
     const page = byName(name);
     assert.ok(page.download, `${name}: data-download がありません`);
-    assert.strictEqual(page.download.href, "https://nonet.astlog.dev/download", `${name}: /download を開く`);
+    assert.strictEqual(page.download.href, "https://nonet.opushall.dev/download", `${name}: /download を開く`);
 
     const mac = load(page, { agent: "mac" });
     assert.deepStrictEqual(mac.assigned, [], `${name}: すぐには移動しない（ページを先に見せる）`);

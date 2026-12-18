@@ -9,7 +9,7 @@
 //   別のサイトへ連れて行く踏み台にさせない）。古い版にも戻さない（気づけるように、ログに理由を残す）
 
 import { newestDefaultItem, parseAppcast } from "./appcast.js";
-import { FILE_SECURITY_HEADERS, UPDATES_PREFIX, isReadMethod, methodNotAllowed, notFound, textResponse } from "./http.js";
+import { FILE_SECURITY_HEADERS, LEGACY_UPDATES_PREFIX, UPDATES_PREFIX, isReadMethod, methodNotAllowed, notFound, textResponse } from "./http.js";
 import { isDiskImageName, updateFileType } from "./updates.js";
 
 export const APPCAST_KEY = "appcast.xml";
@@ -68,14 +68,20 @@ export async function handleDownload(request, env) {
   });
 }
 
-// https://nonet.astlog.dev/updates/Nonet-<版>.dmg の形ならファイル名を、そうでなければ null を返す。
+// https://nonet.opushall.dev/updates/Nonet-<版>.dmg の形ならファイル名を、そうでなければ null を返す。
+// 前のドメインの https://nonet.astlog.dev/updates/… も受け取る（移る前に出した版の項目はこちらで書いてある。
+// 中身は同じ R2 のファイルなので、飛ばす先は正規のドメインの URL にする）。
 // 名前は /updates/* と同じ決まり（1つの名前だけ。/ や ? や %xx は通らない）なので、
 // 前半が同じなら URL 全体がこのサイトの /updates/ の下に決まる
 export function ownDiskImageName(url) {
-  if (typeof url !== "string" || !url.startsWith(UPDATES_PREFIX)) {
+  if (typeof url !== "string") {
     return null;
   }
-  const name = url.slice(UPDATES_PREFIX.length);
+  const prefix = [UPDATES_PREFIX, LEGACY_UPDATES_PREFIX].find((candidate) => url.startsWith(candidate));
+  if (prefix === undefined) {
+    return null;
+  }
+  const name = url.slice(prefix.length);
   return updateFileType(name) !== null && isDiskImageName(name) ? name : null;
 }
 
