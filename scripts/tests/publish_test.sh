@@ -190,7 +190,7 @@ test_publish_twice_is_harmless() {
 
 test_publish_first_release_when_nothing_is_published() {
   prepare_publish
-  rm -f "$R2"/*
+  rm -f "${R2:?}"/*
   write_release_appcast "$RELEASES/appcast.xml" "$(release_item 42 1.2.0 Nonet42-41.delta Nonet42-40.delta)"
   publish 1.2.0
   assert_status 0

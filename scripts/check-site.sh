@@ -145,7 +145,8 @@ check_html() {
   local file="$1" rel lang expected_lang count url tag
   rel="${file#"$SITE/"}"
 
-  head -n 1 "$file" | grep -qi '^<!doctype html>$' || problem "$rel: 1 行目が <!doctype html> ではありません"
+  # パイプにしない（pipefail のもとで grep -q の早い終わりが head の失敗に化ける。SC2337）
+  grep -qi '^<!doctype html>$' <<<"$(head -n 1 "$file")" || problem "$rel: 1 行目が <!doctype html> ではありません"
   lang="$(sed -nE 's/.*<html[^>]* lang="([a-zA-Z-]+)".*/\1/p' "$file" | head -n 1)"
   case "$rel" in
     en/*) expected_lang=en ;;
@@ -388,7 +389,7 @@ check_head() {
       *) ja="$rel" en="$counterpart" ;;
     esac
     for line in "ja"$'\t'"$(page_url "$ja")" "en"$'\t'"$(page_url "$en")" "x-default"$'\t'"$(page_url "$en")"; do
-      if ! awk -F'\t' '(" " $1 " ") ~ / alternate / { print $2 "\t" $3 }' <<<"$links" | grep -qxF "$line"; then
+      if ! grep -qxF "$line" < <(awk -F'\t' '(" " $1 " ") ~ / alternate / { print $2 "\t" $3 }' <<<"$links"); then
         issues+=("<link rel=\"alternate\" hreflang=\"${line%%$'\t'*}\" href=\"${line#*$'\t'}\"> がありません")
       fi
     done
