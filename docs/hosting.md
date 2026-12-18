@@ -141,7 +141,7 @@ GitHub Actions がデプロイに使うトークンを1つ作る。ダッシュ�
 - Workers Scripts: Edit で、Worker（コード・静的アセット・設定）を出せる。R2 のバインディングを付けて出すのに R2 の権限は要らない（公式の Workers の権限の説明）
 - Workers Routes: Edit は、custom domain（`nonet.opushall.dev` と前のドメイン `nonet.astlog.dev`）を Worker に割り当てるのに要る。wrangler はデプロイのたびに割り当てを送るので、最初だけでなくずっと要る
 - Zone: Read は、wrangler が custom domain からゾーン（opushall.dev・astlog.dev）を探すのに使う
-- 2026-11 に作ったトークンは astlog.dev のゾーンだけ。opushall.dev のゾーンを足す（My Profile › API Tokens でトークンを編集するか、作り直して environment の secret を置き直す）までは、Actions の deploy は `nonet.opushall.dev` を割り当てられずに止まる
+- 作ったのは 2026-12-18（名前 `Nonet production deploy`。上の3つだけで、期限なし）。それまでトークンは無く、デプロイはどれも手元から出していた。ゾーンを足すとき（ドメインを移すときなど）は、My Profile › API Tokens でこのトークンを編集する（値は変わらないので、environment の secret は置き直さなくてよい）。ゾーンが足りないと、Actions の deploy はそのドメインを割り当てられずに止まる
 - Account Settings: Read と User Details: Read は要らない（`account_id` は `wrangler.toml` に書いてある）
 - このトークンでは Worker を新しく作れない（新しい Worker を作るには Workers の Admin が要る）。だから最初のデプロイは手元から出す（2.5）
 - R2 には触れない。DMG と appcast は手元から `scripts/publish.sh` で上げる
