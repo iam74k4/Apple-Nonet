@@ -1,8 +1,7 @@
 // 担当: ui-settings
-// ページのマスの編集。9 のページは、HUD と同じ輪の並び（SettingsRingLayout）で、HUD と同じ暗い丸い台に白いアイコン、その下に名前。
-// ほかの数（4・6・8・12）のページは、枠の中の楕円にマスを並べる（SettingsEllipseLayout・SettingsEllipseCell）。
-// 輪の上と下には、そこで止めると開くページの名前（SettingsPageMap.destinations）を薄く置き、押すとそのページへ移る。
-// クリックで選ぶ・ドラッグで入れ替える・Delete で空にする・矢印キーで移る（左上のマスは左上の鍵なので 3×3 と同じ向き）・右クリックで複製など。
+// ページのマスの編集。ボード（HUD）と同じ並びの升目を、トラックパッドと同じ横長の枠に出す（SettingsBoardLayout）。
+// ここで見える場所が、そのままトラックパッドの上でタップする場所（左上のマスは、トラックパッドの左上）。
+// クリックで選ぶ・ドラッグで入れ替える・Delete で空にする・矢印キーで移る・右クリックで複製など。
 // グリッドにいるときのキー: Return で表示名の欄へ、⌘D で複製、⌘⌫ で空にする、⌥⌘＋矢印キーで隣と入れ替え、⌘C・⌘V でコピーと貼り付け
 import NonetCore
 import SwiftUI
@@ -11,77 +10,24 @@ struct SettingsGridView: View {
     let model: SettingsModel
     @FocusState private var isFocused: Bool
 
-    @Environment(\.colorSchemeContrast) private var contrast
-
     var body: some View {
         let profile = model.selectedProfile
         let page = model.currentPage
-        let destinations = model.pageMap.destinations(at: model.pageIndex, globalName: model.configuration.globalProfile.name)
-        // 台は HUD と同じ色（グローバルは紺）。設定の窓の上ではぼかすものが無いので、ガラスは敷かない
-        let plateStyle = HUDPlateStyle(increasedContrast: contrast == .increased, isGlobalLayer: profile.isGlobal, showsGlass: false)
-        Group {
-            if page.layout == .nine {
-            GeometryReader { proxy in
-                let layout = SettingsRingLayout(size: proxy.size)
-                ZStack(alignment: .topLeading) {
-                    ForEach(0..<Page.cellCount, id: \.self) { index in
-                        let frame = layout.keyFrame(index)
-                        SettingsGridCell(
-                            model: model,
-                            index: index,
-                            cell: page.cells.indices.contains(index) ? page.cells[index] : nil,
-                            isSelected: model.selectedIndex == index,
-                            isGridFocused: isFocused,
-                            dragItem: SettingsDragItem(payload: .cell(
-                                profileID: profile.id,
-                                address: CellAddress(page: model.pageIndex, index: index)
-                            )),
-                            layout: layout,
-                            plateStyle: plateStyle,
-                            onSelect: {
-                                model.selectCell(index)
-                                isFocused = true
-                            }
-                        )
-                        .frame(width: frame.width, height: frame.height, alignment: .top)
-                        .position(x: frame.midX, y: frame.midY)
-                    }
-                    ForEach([PageEdge.up, .down], id: \.self) { edge in
-                        if let destination = destinations[edge] {
-                            SettingsRingDestination(model: model, edge: edge, destination: destination)
-                                .position(layout.edgePoint(edge))
-                        }
-                    }
+        GeometryReader { proxy in
+            ZStack(alignment: .topLeading) {
+                ForEach(0..<page.layout.slotCount, id: \.self) { index in
+                    let frame = SettingsBoardLayout.cellFrame(index, layout: page.layout, in: proxy.size)
+                    gridCell(index, page: page, profile: profile)
+                        .frame(width: frame.width, height: frame.height)
+                        .offset(x: frame.minX, y: frame.minY)
                 }
-            }
-            .frame(minHeight: SettingsRingLayout.minHeight, maxHeight: SettingsRingLayout.maxHeight)
-            .frame(maxWidth: 640)
-            // 輪の背景の箱は置かない（HUD と同じく、台とアイコンだけ）
-            } else {
-                // 9 以外は、枠いっぱいの楕円に、HUD と同じ向き（上から時計回り）で並べる
-                GeometryReader { proxy in
-                    let size = SettingsEllipseLayout.cellSize(for: page.layout, in: proxy.size)
-                    ZStack {
-                        Text(SettingsText.ringCenterNote)
-                            .font(.system(size: 11))
-                            .foregroundStyle(.secondary)
-                            .multilineTextAlignment(.center)
-                            .frame(width: max(proxy.size.width * 0.3, 80))
-                            .position(x: proxy.size.width / 2, y: proxy.size.height / 2)
-                            .accessibilityHidden(true)
-                        ForEach(0..<page.layout.slotCount, id: \.self) { index in
-                            ellipseCell(index, page: page, profile: profile)
-                                .frame(width: size.width, height: size.height)
-                                .position(SettingsEllipseLayout.center(of: index, layout: page.layout, in: proxy.size, cell: size))
-                        }
-                    }
-                }
-                .padding(12)
-                .aspectRatio(1.6, contentMode: .fit)
-                .frame(maxWidth: 640)
-                .background(RoundedRectangle(cornerRadius: SettingsMetrics.containerRadius).fill(SettingsPalette.gridBackground))
             }
         }
+        .padding(SettingsBoardLayout.padding)
+        .aspectRatio(SettingsBoardLayout.aspectRatio, contentMode: .fit)
+        .frame(maxWidth: 640)
+        // トラックパッドの形の枠
+        .background(RoundedRectangle(cornerRadius: SettingsMetrics.containerRadius).fill(SettingsPalette.gridBackground))
         .focusable()
         .focused($isFocused)
         .focusEffectDisabled()
@@ -134,8 +80,8 @@ struct SettingsGridView: View {
         .accessibilityLabel(String(localized: "\(profile.name) のページ \(model.pageIndex + 1)", bundle: .module))
     }
 
-    private func ellipseCell(_ index: Int, page: Page, profile: Profile) -> some View {
-        SettingsEllipseCell(
+    private func gridCell(_ index: Int, page: Page, profile: Profile) -> some View {
+        SettingsGridCell(
             model: model,
             index: index,
             layout: page.layout,
@@ -168,158 +114,6 @@ struct SettingsGridView: View {
     }
 }
 
-struct SettingsGridCell: View {
-    let model: SettingsModel
-    let index: Int
-    let cell: Cell?
-    let isSelected: Bool
-    /// キー（Delete・矢印キーなど）がグリッドに届く。選んでいるマスを、リストの選択と同じく、届くならアクセント色・届かなければ灰色で囲む
-    var isGridFocused = false
-    let dragItem: SettingsDragItem
-    var layout = SettingsRingLayout(size: CGSize(width: 600, height: 480))
-    var plateStyle = HUDPlateStyle(showsGlass: false)
-    let onSelect: () -> Void
-
-    @State private var isDropTarget = false
-    @Environment(\.colorSchemeContrast) private var contrast
-
-    private var plateRadius: CGFloat { SettingsRingLayout.plateRadius }
-    private var selectionRadius: CGFloat { SettingsRingLayout.selectionRadius }
-
-    var body: some View {
-        ZStack(alignment: .top) {
-            plate
-            if layout.labelLines > 0 {
-                label
-                    .padding(.top, selectionRadius + plateRadius + SettingsRingLayout.labelGap)
-            }
-        }
-        .frame(width: layout.keyWidth(of: index))
-        .contentShape(Rectangle())
-        .onTapGesture(perform: onSelect)
-        .modifier(SettingsDraggableIfFilled(item: cell == nil ? nil : dragItem, preview: cell, plateStyle: plateStyle))
-        .dropDestination(for: SettingsDragItem.self) { items, _ in
-            guard let item = items.first else { return false }
-            return model.handleDrop(item.payload, onto: index)
-        } isTargeted: { isDropTarget = $0 }
-        .contextMenu {
-            contextMenu
-        }
-        .help(SettingsGrid.tooltip(for: cell) ?? "")
-        .accessibilityElement(children: .ignore)
-        .accessibilityLabel(SettingsGrid.accessibilityLabel(index: index, cell: cell))
-        .accessibilityValue(HoldMark.accessibilityValue(requiresHold: cell?.requiresHold == true))
-        // ⌥⌘＋矢印キーで入れ替えるのは、選んでいるマス（VoiceOver で読んでいるマスではない）
-        .accessibilityHint(String(localized: "選んでから ⌥⌘＋矢印キーで、隣のマスと入れ替え", bundle: .module))
-        .accessibilityAddTraits(isSelected ? [.isButton, .isSelected] : .isButton)
-        .accessibilityAction(.default, onSelect)
-        .accessibilityActions {
-            if let cell {
-                Button(String(localized: "複製", bundle: .module)) { model.duplicateCell(at: index) }
-                Button(String(localized: "削除", bundle: .module)) { model.clearCell(at: index) }
-                Button(String(localized: "このマスをテスト実行", bundle: .module)) { model.startTestRun(cellID: cell.id) }
-            }
-            ForEach(SettingsGrid.swapDirections, id: \.self) { direction in
-                if model.canSwapCell(at: index, direction) {
-                    Button(SettingsText.swapName(direction)) { model.swapCell(at: index, direction) }
-                }
-            }
-        }
-    }
-
-    /// HUD と同じ台とアイコン。選んでいるマスは台の外を輪で囲み、ドロップ先は円を塗る。空きマスは薄い輪だけ
-    private var plate: some View {
-        ZStack {
-            // 選んでいるマス: 輪の太さだけで見分けさせない（「コントラストを上げる」でも分かるように、薄く塗る）
-            Circle().fill(selectionFill).opacity(isSelected ? 1 : 0)
-            Circle().strokeBorder(selectionColor, lineWidth: contrast == .increased ? 3 : 2.5).opacity(isSelected ? 1 : 0)
-            if let cell {
-                HUDPlate(radius: plateRadius, scale: 1, style: plateStyle)
-                HUDGlyph(icon: cell.icon, size: index == RadialLayout.centerCell ? 17 : 19)
-            } else {
-                Circle()
-                    .strokeBorder(SettingsPalette.emptyBorder, lineWidth: contrast == .increased ? 1.6 : 1.1)
-                    .frame(width: plateRadius * 2, height: plateRadius * 2)
-            }
-            // ドロップ先: 選んでいるマスより強い塗りと、太いアクセント色の実線
-            ZStack {
-                Circle().fill(Color.accentColor.opacity(0.24))
-                Circle().strokeBorder(Color.accentColor, lineWidth: 3.5)
-            }
-            .opacity(isDropTarget ? 1 : 0)
-        }
-        .frame(width: selectionRadius * 2, height: selectionRadius * 2)
-        .overlay(alignment: .topTrailing) {
-            if cell?.requiresHold == true {
-                // 少し長く止めてから実行するマスの印。HUD と同じく、小さな台に白で載せ、台の縁に重ねる
-                HoldBadge(size: 8, color: .white)
-                    .padding(3)
-                    .background(HUDPlate(radius: nil, scale: 1, style: plateStyle))
-            }
-        }
-    }
-
-    /// 名前。長い名前は折り返し、それでも入らなければ少しだけ縮めてから省く（省いた名前はヘルプ SettingsGrid.tooltip で読める）
-    @ViewBuilder
-    private var label: some View {
-        if let cell {
-            Text(SettingsGrid.displayTitle(for: cell))
-                .font(.system(size: 11.5, weight: isSelected ? .semibold : .medium))
-                .lineLimit(layout.labelLines)
-                .multilineTextAlignment(.center)
-                .minimumScaleFactor(0.85)
-                .truncationMode(.tail)
-                .frame(width: layout.keyWidth(of: index))
-                .fixedSize(horizontal: false, vertical: true)
-        }
-    }
-
-    /// 選んでいるマスの色。キーが届くならアクセント色、届かなければ（サイドバーなどにキーがある）灰色。macOS のリストの選択と同じ決まり
-    private var selectionColor: Color {
-        isGridFocused ? Color.accentColor : Color.secondary
-    }
-
-    private var selectionFill: Color {
-        selectionColor.opacity(contrast == .increased ? 0.28 : 0.16)
-    }
-
-    /// 右クリックの項目は3つだけ（複製・削除・テスト実行。空きマスではアクションを追加）。コピー・ペースト・隣との入れ替えはキー（⌘C・⌘V・⌥⌘＋矢印）とドラッグで。
-    /// キーの印（⌘D など）は付けない。右クリックのメニューの項目に付けると、文字の欄を打っている間のキーまで取られることがあるため
-    @ViewBuilder
-    private var contextMenu: some View {
-        if let cell {
-            // 右クリックしたマスを選んでから行う（選択と右側のインスペクタが、操作したマスを指すように）
-            Button {
-                model.selectCell(index)
-                model.duplicateCell(at: index)
-            } label: {
-                Text("複製", bundle: .module)
-            }
-            Button(role: .destructive) {
-                model.selectCell(index)
-                model.clearCell(at: index)
-            } label: {
-                Text("削除", bundle: .module)
-            }
-            Divider()
-            Button {
-                model.selectCell(index)
-                model.startTestRun(cellID: cell.id)
-            } label: {
-                Text("このマスをテスト実行", bundle: .module)
-            }
-        } else {
-            Menu {
-                ForEach(SettingsActionKinds.ordered, id: \.self) { kind in
-                    Button(SettingsActionKinds.name(kind)) { model.createCell(kind: kind, at: index) }
-                }
-            } label: {
-                Text("アクションを追加", bundle: .module)
-            }
-        }
-    }
-}
-
 /// 空きマスはドラッグできない。引いている間は HUD と同じ台とアイコンに名前を添える
 private struct SettingsDraggableIfFilled: ViewModifier {
     let item: SettingsDragItem?
@@ -331,7 +125,7 @@ private struct SettingsDraggableIfFilled: ViewModifier {
             content.draggable(item) {
                 VStack(spacing: 4) {
                     ZStack {
-                        HUDPlate(radius: SettingsRingLayout.plateRadius, scale: 1, style: plateStyle)
+                        HUDPlate(radius: SettingsBoardLayout.dragPlateRadius, scale: 1, style: plateStyle)
                         HUDGlyph(icon: preview.icon, size: 19)
                     }
                     Text(SettingsGrid.displayTitle(for: preview))
@@ -347,75 +141,40 @@ private struct SettingsDraggableIfFilled: ViewModifier {
     }
 }
 
-/// 輪の上と下の、そこで止めると開くページ。矢印と名前だけを薄く出し（HUD で止めたときに出る名前と同じ）、押すとそのページへ移る。
-/// アプリのプロファイルの上下はグローバルのページで、押すとグローバルのプロファイルで開く
-struct SettingsRingDestination: View {
-    let model: SettingsModel
-    let edge: PageEdge
-    let destination: SettingsPageMap.Destination
-
-    var body: some View {
-        Button {
-            switch destination {
-            case .page(let index, _): model.selectPage(index)
-            case .global(let page, _): model.showGlobalPage(page.index)
-            }
-        } label: {
-            HStack(spacing: 4) {
-                Image(systemName: edge == .down ? "arrow.down" : "arrow.up")
-                    .font(.system(size: 10, weight: .semibold))
-                Text(title)
-                    .lineLimit(1)
-            }
-            .font(.system(size: 12))
-            .foregroundStyle(.secondary)
-            .padding(.horizontal, 8)
-            .padding(.vertical, 3)
-            .contentShape(Capsule())
-        }
-        .buttonStyle(.plain)
-        .help(String(localized: "\(SettingsText.pageMapRowHelp(edge))「\(title)」", bundle: .module))
-        .accessibilityLabel(String(localized: "\(SettingsText.pageMapRowHelp(edge))、\(title)", bundle: .module))
-    }
-
-    private var title: String {
-        switch destination {
-        case .page(_, let title), .global(_, let title): title
-        }
-    }
-}
-
-/// 楕円に並べるページ（9 以外）の、マスの大きさと置き場所。枠いっぱいの楕円の上に、HUD と同じ向き（上から時計回り）で置く
-enum SettingsEllipseLayout {
+/// 設定の升目の寸法。ボード（HUD）と同じ並び・同じ縦横比で、枠いっぱいにマスを並べる
+enum SettingsBoardLayout {
+    /// 枠の幅と高さの比（トラックパッドとボードに合わせた 3:2）
+    static let aspectRatio: CGFloat = 1.5
+    /// 枠の内側の余白
+    static let padding: CGFloat = 12
+    /// マスの間
     static let spacing: CGFloat = 8
+    /// ドラッグ中の見本の台の半径
+    static let dragPlateRadius: CGFloat = 20
 
-    /// マスの大きさ。数が多いほど小さくする（隣と重ならない）
+    /// マス1つの大きさ（size は余白を除いた枠の中）
     static func cellSize(for layout: PageLayout, in size: CGSize) -> CGSize {
-        let width: CGFloat = switch layout.slotCount {
-        case ...4: 0.3
-        case ...6: 0.26
-        case ...8: 0.22
-        default: 0.15
-        }
-        let height: CGFloat = switch layout.slotCount {
-        case ...4: 0.28
-        case ...8: 0.24
-        default: 0.18
-        }
-        return CGSize(width: max(size.width * width, 60), height: max(size.height * height, 44))
+        let shape = layout.gridShape
+        let columns = CGFloat(shape.columns)
+        let rows = CGFloat(shape.rows)
+        return CGSize(
+            width: max((size.width - spacing * (columns - 1)) / columns, 0),
+            height: max((size.height - spacing * (rows - 1)) / rows, 0)
+        )
     }
 
-    /// マスの中心。楕円の半径は、枠の端にマスが収まる大きさ
-    static func center(of index: Int, layout: PageLayout, in size: CGSize, cell: CGSize) -> CGPoint {
-        guard let slot = RadialLayout.slot(ofCell: index, layout: layout) else { return CGPoint(x: size.width / 2, y: size.height / 2) }
-        let radians = RadialLayout.angle(ofSlot: slot, layout: layout) * .pi / 180
-        let rx = max(size.width / 2 - cell.width / 2, 0)
-        let ry = max(size.height / 2 - cell.height / 2, 0)
-        return CGPoint(x: size.width / 2 + rx * cos(radians), y: size.height / 2 + ry * sin(radians))
+    /// マスの枠（左上が原点。マスの番号は左上から右へ、上の行から）
+    static func cellFrame(_ index: Int, layout: PageLayout, in size: CGSize) -> CGRect {
+        let shape = layout.gridShape
+        let cell = cellSize(for: layout, in: size)
+        let column = CGFloat(index % shape.columns)
+        let row = CGFloat(index / shape.columns)
+        return CGRect(x: column * (cell.width + spacing), y: row * (cell.height + spacing), width: cell.width, height: cell.height)
     }
 }
 
-struct SettingsEllipseCell: View {
+/// マス1つ。アイコンの下に名前と、何をするか（送るキーなど）。空きマスは破線の枠に「＋」
+struct SettingsGridCell: View {
     let model: SettingsModel
     let index: Int
     /// ページのボタンの数（位置の呼び方）
@@ -537,7 +296,7 @@ struct SettingsEllipseCell: View {
             .truncationMode(.middle)
     }
 
-    /// 少し長く止めてから実行するマス（Cell.requiresHold）の印。HUD と同じ記号を右上に
+    /// もう一度押して確かめてから実行するマス（Cell.requiresHold）の印。HUD と同じ記号を右上に
     @ViewBuilder
     private var holdBadge: some View {
         if cell?.requiresHold == true {

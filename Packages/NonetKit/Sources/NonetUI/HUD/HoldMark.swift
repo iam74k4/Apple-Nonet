@@ -1,14 +1,14 @@
 // 担当: ui-shell
-// 少し長く止めてから実行するマス（Cell.requiresHold）の印。HUD と設定のグリッドで同じ記号と読み上げを使う
+// もう一度押して確かめてから実行するマス（Cell.requiresHold）の印。HUD と設定のグリッドで同じ記号と読み上げを使う
 import SwiftUI
 
 enum HoldMark {
-    /// マスの右上に付ける記号（SF Symbols）。止めて待つことを表す
-    static let symbol = "timer"
+    /// マスの右上に付ける記号（SF Symbols）。2回押すことを表す
+    static let symbol = "2.circle.fill"
 
     /// VoiceOver でマスの値として読む（設定のチェックボックスと同じ文言）
     static var accessibilityValue: String {
-        String(localized: "少し長く止めてから実行", bundle: .module)
+        String(localized: "もう一度タップして実行", bundle: .module)
     }
 
     /// 印の無いマスは値を読まない

@@ -329,9 +329,11 @@ struct PointerSuppressor {
 }
 
 /// 抑止中のポインタのイベントが、トラックパッドではなくマウスやホイールのものか（docs/architecture.md §5「マウスとホイール」）。
-/// トラックパッドに触れていない間に届いた押す・スクロール・移動はマウスやホイールのものとみなし、セッションを終えて
+/// トラックパッドに触れていない間に届いた押す・スクロールはマウスやホイールのものとみなし、セッションを終えて
 /// そのまま前面アプリに渡す（マウスでのクリックやホイールでのスクロールを飲み込まないように）。
-/// 指を離した直後は、そのタッチの「タップでクリック」・慣性のスクロール・最後の移動が遅れて届くので見分けない
+/// 指を離した直後は、そのタッチの「タップでクリック」・慣性のスクロールが遅れて届くので見分けない。
+/// 移動は見分けない: ボードは指を離したまま開いているので、次に置いた指の動きが、指のフレームより先に届くと、
+/// 押そうとしただけで閉じてしまう（マウスを動かしても、ポインタは止めてあるので何も起きない）
 struct TrackpadContact: Equatable {
     /// 指が離れてから、届いたイベントをまだトラックパッドのものとみなす秒数（SessionEngine.lateClickWindow と同じ）
     static let releaseGrace: TimeInterval = 0.5
@@ -358,7 +360,6 @@ struct TrackpadContact: Equatable {
         if let releasedAt, now - releasedAt < Self.releaseGrace { return false }
         let type = event.type
         if PointerEventKind.downButton(type, buttonNumber: event.buttonNumber) != nil { return true }
-        if PointerEventKind.isMove(type) { return true }
         if type == PointerEventKind.scrollWheel {
             // 慣性のスクロールは、トラックパッドから指を離した後もしばらく届く
             return event.momentumPhase == 0

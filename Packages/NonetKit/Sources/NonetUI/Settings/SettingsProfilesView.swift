@@ -505,14 +505,14 @@ struct SettingsEditorCenter: View {
     }
 }
 
-/// ページの切り替え（最大3）。輪の下に、ホーム画面のような点と ‹ ›・＋（ページを追加）・…（ページの操作）。
+/// ページの切り替え（最大3）。升目の下に、ホーム画面のような点と ‹ ›・＋（ページを追加）・…（ページの操作）。
 /// 点にポインタを重ねるとページの名前が出て、ダブルクリックか右クリックで名前を変える。マスを点に落とすと、そのページの空きマスへ移す。
-/// 下のページ（グローバルの Page.isBelow）は点に入れない（輪の下の「↓ ユーティリティ」から開く）
+/// ボードでは、2本指の横スワイプでこの並びの順に送る
 struct SettingsPageBar: View {
     let model: SettingsModel
 
     var body: some View {
-        let pages = model.pageMap.centerPages
+        let pages = Array(model.selectedProfile.pages.indices)
         HStack(spacing: 10) {
             step(-1, pages: pages)
             HStack(spacing: 4) {
@@ -543,7 +543,7 @@ struct SettingsPageBar: View {
         .foregroundStyle(.secondary)
     }
 
-    /// ‹ ›: 点の並びの前・次のページ（端からは反対の端へ回る。HUD の左右と同じ）。下のページを編集しているときは、点の最初か最後
+    /// ‹ ›: 点の並びの前・次のページ（端からは反対の端へ回る。ボードのスワイプと同じ）
     private func step(_ direction: Int, pages: [Int]) -> some View {
         let title = direction < 0 ? MenuBarCheatSheet.previousPageTitle : MenuBarCheatSheet.nextPageTitle
         return Button {

@@ -1,5 +1,5 @@
 // 担当: ui-shell
-// 2. 試してみる: 強く押し込んで開いてマスで離す → 外枠で離してやめる の2つの課題。閉じる前に、ログイン時に起動を選ぶ
+// 2. 試してみる: 4本指のタップで開いてボタンをタップする → 何も押さずに4本指のタップで閉じる の2つの課題。閉じる前に、ログイン時に起動を選ぶ
 import NonetCore
 import SwiftUI
 
@@ -97,14 +97,14 @@ struct OnboardingPracticeTasks: View {
         VStack(alignment: .leading, spacing: 14) {
             OnboardingTaskRow(
                 number: 1,
-                // この画面で HUD と言うのは手順が最初（「HUD（9マスの一覧）」）
-                title: Text("開いて、マスで離す", bundle: .module),
+                // この画面で HUD と言うのは手順が最初（「ボタンのボード（HUD）」）
+                title: Text("開いて、ボタンをタップする", bundle: .module),
                 status: state == .run ? .current : .done,
                 detail: state == .run ? ShellText.practiceRunInstruction(page.runTarget) : ShellText.practiceRunDone
             )
             OnboardingTaskRow(
                 number: 2,
-                title: Text("輪の外で離して、やめる", bundle: .module),
+                title: Text("何も押さずに、閉じる", bundle: .module),
                 status: state == .run ? .upcoming : state == .cancel ? .current : .done,
                 detail: cancelDetail
             )
@@ -123,13 +123,13 @@ struct OnboardingPracticeTasks: View {
                 .accessibilityElement(children: .combine)
             }
             if state == .succeeded {
-                // 練習の2つの課題では試さない、上下左右に止める操作を一言で教える（下のページに気づけるように）
+                // 練習の2つの課題では試さない、ページの送り方を一言で教える
                 HStack(alignment: .top, spacing: 8) {
-                    Image(systemName: "arrow.up.and.down.and.arrow.left.and.right")
+                    Image(systemName: "arrow.left.and.right")
                         .font(.system(size: 13))
                         .foregroundStyle(.secondary)
                         .accessibilityHidden(true)
-                    Text(ShellText.practicePagesTip(belowPage: model.belowPageName))
+                    Text(ShellText.practicePagesTip)
                         .fixedSize(horizontal: false, vertical: true)
                 }
                 .font(.system(size: 12))
@@ -214,9 +214,8 @@ struct OnboardingTaskRow: View {
     }
 }
 
-/// HUD の図。ポインタの周りの 8つの鍵（アイコンの代わりに、いま HUD に出るページのボタンの名前）と真ん中の鍵。
-/// 外の点線は、越えると何もせずに閉じる見えない線。いまの課題の場所（鍵か輪の外）に印を付ける。
-/// マスはポインタで選ぶ（開くとポインタが真ん中に来るので、指を滑らせた分だけポインタが鍵のほうへ動く）
+/// ボードの図。トラックパッドと同じ形の枠に、いまボードに出るページのボタンの名前を、同じ並びで出す。
+/// いまの課題の場所（タップするボタン。閉じる課題では、4本の指）に印を付ける
 struct OnboardingTrackpadFigure: View {
     let page: OnboardingPracticePage?
     let state: OnboardingPracticeState
@@ -226,100 +225,98 @@ struct OnboardingTrackpadFigure: View {
         state == .run ? page?.runTarget : nil
     }
 
-    private var isFrameTarget: Bool { state == .cancel }
+    /// 閉じる課題（4本指でタップ）
+    private var isCloseTarget: Bool { state == .cancel }
 
     private var doneIndices: Set<Int> {
         guard let page, state != .run else { return [] }
         return [page.runTarget.index]
     }
 
-    /// 図の大きさ。上の帯（openArrowBand）に開き方の印（強く押し込む）を置き、その下の正方形に輪を描く
+    /// 図の大きさ（トラックパッドと同じ 3:2 に近い横長）
     static let size = CGSize(width: 312, height: 222)
-    /// 開き方の印を置く、輪の上の帯の高さ。上の鍵の名前は輪の上の端にかかるので、印は輪の外に出して重ねない
-    static let openArrowBand: CGFloat = 18
+    /// 枠の内側の余白と、ボタンの間
+    static let padding: CGFloat = 8
+    static let spacing: CGFloat = 5
 
-    /// 輪の中心・外の線の半径・鍵の円の半径（外の線を帯の下に収め、鍵の円と真ん中の鍵は HUD と同じ割合）
-    static func ring(in size: CGSize) -> (center: CGPoint, outer: CGFloat, keyRadius: CGFloat) {
-        let height = size.height - openArrowBand
-        let outer = min(size.width, height) / 2 - 2
-        return (
-            CGPoint(x: size.width / 2, y: openArrowBand + height / 2),
-            outer,
-            outer * RadialLayout.keyRadius / RadialLayout.outerRadius
+    /// ボタンの枠（図の左上が原点。ボードと同じ並び: 左上から右へ、上の行から）
+    static func cellFrame(_ index: Int, layout: PageLayout = .nine, in size: CGSize) -> CGRect {
+        let shape = layout.gridShape
+        let columns = CGFloat(shape.columns)
+        let rows = CGFloat(shape.rows)
+        let width = (size.width - padding * 2 - spacing * (columns - 1)) / columns
+        let height = (size.height - padding * 2 - spacing * (rows - 1)) / rows
+        return CGRect(
+            x: padding + CGFloat(index % shape.columns) * (width + spacing),
+            y: padding + CGFloat(index / shape.columns) * (height + spacing),
+            width: width,
+            height: height
         )
     }
 
     var body: some View {
         GeometryReader { geometry in
             let size = geometry.size
-            let (center, outer, keyRadius) = Self.ring(in: size)
-            ZStack {
-                Circle()
-                    .fill(isFrameTarget ? Color.primary.opacity(0.08) : Color.primary.opacity(0.03))
-                    .frame(width: outer * 2, height: outer * 2)
-                Circle()
-                    .strokeBorder(
-                        isFrameTarget ? Color.primary.opacity(0.8) : Color.secondary.opacity(0.45),
-                        style: StrokeStyle(lineWidth: isFrameTarget ? 1.5 : 1, dash: [4, 4])
-                    )
-                    .frame(width: outer * 2, height: outer * 2)
-                ForEach(0..<(page?.layout ?? .nine).slotCount, id: \.self) { index in
+            let layout = page?.layout ?? .nine
+            ZStack(alignment: .topLeading) {
+                RoundedRectangle(cornerRadius: 14, style: .continuous)
+                    .fill(Color.primary.opacity(0.05))
+                RoundedRectangle(cornerRadius: 14, style: .continuous)
+                    .strokeBorder(Color.secondary.opacity(0.5), lineWidth: 1)
+                ForEach(0..<layout.slotCount, id: \.self) { index in
+                    let frame = Self.cellFrame(index, layout: layout, in: size)
                     key(index)
-                        .opacity(isFrameTarget ? 0.45 : 1)
-                        .position(Self.position(ofCell: index, layout: page?.layout ?? .nine, center: center, keyRadius: keyRadius))
+                        .frame(width: frame.width, height: frame.height)
+                        .opacity(isCloseTarget ? 0.45 : 1)
+                        .offset(x: frame.minX, y: frame.minY)
                 }
-                // 開き方: 強く押し込む（押し込んだ場所のポインタが真ん中になる）。輪の上の帯に置き、上の鍵の名前に重ねない
-                Image(systemName: "smallcircle.filled.circle")
-                    .font(.system(size: 11, weight: .bold))
-                    .foregroundStyle(.secondary)
-                    .position(x: center.x, y: Self.openArrowBand / 2)
-                if isFrameTarget {
-                    Text("輪の外で離す", bundle: .module)
+                if isCloseTarget {
+                    // 閉じ方: 4本の指を置いてすぐ離す
+                    ForEach(Array(SettingsOpenGestureFigure.fingers.enumerated()), id: \.offset) { _, finger in
+                        Circle()
+                            .fill(Color.primary)
+                            .frame(width: 16, height: 16)
+                            .position(x: size.width * finger.x, y: size.height * finger.y)
+                    }
+                    Text("4本指でタップ", bundle: .module)
                         .font(.system(size: 10, weight: .bold))
                         .padding(.horizontal, 6)
                         .padding(.vertical, 2)
                         .background(Capsule().fill(Color(nsColor: .controlBackgroundColor)))
-                        .position(x: center.x, y: size.height - 8)
+                        .position(x: size.width / 2, y: size.height - 18)
                 }
             }
-            .frame(width: size.width, height: size.height)
+            .frame(width: size.width, height: size.height, alignment: .topLeading)
         }
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(accessibilityLabel)
     }
 
-    /// 鍵の位置（HUD と同じ並び。中央のマスは真ん中）
-    static func position(ofCell index: Int, layout: PageLayout = .nine, center: CGPoint, keyRadius: CGFloat) -> CGPoint {
-        guard let position = RadialLayout.position(ofCell: index, layout: layout) else { return center }
-        let unit = keyRadius / RadialLayout.keyRadius
-        return CGPoint(x: center.x + position.x * unit, y: center.y + position.y * unit)
-    }
-
     private var accessibilityLabel: Text {
         if let currentTarget {
             Text(ShellText.practiceFigureLabel(currentTarget))
-        } else if isFrameTarget {
+        } else if isCloseTarget {
             Text(ShellText.practiceFigureCancelLabel)
         } else {
-            Text("HUD の図", bundle: .module)
+            Text("ボードの図", bundle: .module)
         }
     }
 
-    /// 1つの鍵: 印と名前（名前は鍵の下。上の段の鍵は上に出して、真ん中と重ねない）
+    /// 1つのボタン: 印と名前。目標のボタンは濃い枠で囲む
     private func key(_ index: Int) -> some View {
-        let title = page?.titles[index]
+        let title = page.flatMap { $0.titles.indices.contains(index) ? $0.titles[index] : nil }
         let isTarget = currentTarget?.index == index
         let isDone = doneIndices.contains(index)
         let isWrong = feedback == .wrongCell(index: index, title: Self.title(of: feedback))
-        // 上の側の鍵（9 は上の段）は名前を上に出す
-        let above = (RadialLayout.position(ofCell: index, layout: page?.layout ?? .nine)?.y ?? 0) < -1
+        let shape = RoundedRectangle(cornerRadius: 7, style: .continuous)
         return VStack(spacing: 2) {
-            if above { label(title, isTarget: isTarget, isDone: isDone) }
             marker(isTarget: isTarget, isDone: isDone, isWrong: isWrong, isEmpty: title == nil)
                 .frame(height: 20)
-            if !above { label(title, isTarget: isTarget, isDone: isDone) }
+            label(title, isTarget: isTarget, isDone: isDone)
         }
-        .frame(width: 88)
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
+        .background(shape.fill(Color.primary.opacity(title == nil ? 0 : (isTarget ? 0.12 : 0.05))))
+        .overlay(shape.strokeBorder(isTarget ? Color.primary.opacity(0.8) : Color.secondary.opacity(title == nil ? 0.2 : 0), lineWidth: isTarget ? 1.5 : 1))
     }
 
     @ViewBuilder
@@ -335,7 +332,7 @@ struct OnboardingTrackpadFigure: View {
         }
     }
 
-    /// 違うマスの知らせに入っている名前（位置だけを比べるため）
+    /// 違うボタンの知らせに入っている名前（位置だけを比べるため）
     private static func title(of feedback: OnboardingPracticeFeedback?) -> String {
         guard case .wrongCell(_, let title)? = feedback else { return "" }
         return title
@@ -360,7 +357,7 @@ struct OnboardingTrackpadFigure: View {
                 .strokeBorder(Color.secondary, style: StrokeStyle(lineWidth: 1.5, dash: [3, 3]))
                 .frame(width: 16, height: 16)
         } else if isEmpty {
-            // 空きマス: HUD と同じ小さな点
+            // 空きマス: 小さな点
             Circle()
                 .fill(Color.secondary.opacity(0.5))
                 .frame(width: 5, height: 5)

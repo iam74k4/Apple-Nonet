@@ -1095,7 +1095,7 @@ final class SettingsModel {
         updateCell(id: id) { cell in
             let wasTrash = FileAction.content(of: cell.action)?.operation == .trash
             cell = SettingsCellEditing.changingKind(of: cell, to: kind, remembered: remembered)
-            // 覚えていた「ゴミ箱に入れる」に戻ったら、選んだときと同じく少し長く止めてから実行にする（chooseFileOperation）
+            // 覚えていた「ゴミ箱に入れる」に戻ったら、選んだときと同じく、もう一度タップして実行にする（chooseFileOperation）
             if FileAction.content(of: cell.action)?.operation == .trash, !wasTrash {
                 cell.requiresHold = true
             }
@@ -1121,7 +1121,7 @@ final class SettingsModel {
         updateCell(id: id) { $0 = SettingsCellEditing.choosingApp(app, in: $0) }
     }
 
-    /// ファイルの操作を選ぶ。ゴミ箱に入れるは、押し間違えを防ぐため「少し長く止めてから実行」にする（あとで外せる）
+    /// ファイルの操作を選ぶ。ゴミ箱に入れるは、押し間違えを防ぐため「もう一度タップして実行」にする（あとで外せる）
     func chooseFileOperation(_ operation: FileOperation, forCell id: UUID) {
         updateCell(id: id) { cell in
             guard let updated = SettingsCellEditing.updatingContent(of: cell, as: FileAction.self, { $0.operation = operation }) else { return }

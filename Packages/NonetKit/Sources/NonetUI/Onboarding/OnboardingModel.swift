@@ -26,52 +26,53 @@ public enum OnboardingPurpose: Equatable, Sendable {
     case permission(remindsAtLaunch: Bool)
 }
 
-/// 練習の進み具合。マスで離して実行する → 外枠で離してやめる の順に進む
+/// 練習の進み具合。開いてボタンをタップする → 何も押さずに閉じる の順に進む
 enum OnboardingPracticeState: Equatable {
-    /// 1つ目: 強く押し込んで開き、目標のマスまで滑らせて離す
+    /// 1つ目: 4本指のタップで開き、目標のボタンと同じ場所をタップする
     case run
-    /// 2つ目: もう一度開き、外枠まで滑らせて離す（何も実行しない）
+    /// 2つ目: もう一度開き、何も押さずに4本指のタップで閉じる（何も実行しない）
     case cancel
     case succeeded
 }
 
 /// 練習でうまくいかなかったときの知らせ
 enum OnboardingPracticeFeedback: Equatable {
-    /// 違うマスを実行した（位置と、そのマスの名前）
+    /// 違うボタンを実行した（位置と、そのボタンの名前）
     case wrongCell(index: Int, title: String)
-    /// やめる課題で、マスを実行した
+    /// 閉じる課題で、ボタンを実行した
     case ranInsteadOfCancelling(title: String)
-    /// 開いて離したが、何も実行されなかった（理由別に、どうすればよいかを知らせる）。whileCancelling は、やめる課題の途中
-    case notRun(SessionCancellation, whileCancelling: Bool)
+    /// 開いたが、何も実行せずに閉じた（理由別に、どうすればよいかを知らせる）。whileCancelling は、閉じる課題の途中
+    case notRun(SessionEndReason, whileCancelling: Bool)
 }
 
-/// 練習で選んでもらうマス
+/// 練習で選んでもらうボタン
 struct OnboardingPracticeTarget: Equatable {
     var index: Int
     var title: String
-    /// 少し長く止めてから実行するマス。そればかりのページでは、これを練習に使うので、止める手順も案内する
+    /// もう一度タップして確かめるボタン。そればかりのページでは、これを練習に使うので、その押し方も案内する
     var requiresHold = false
     /// 練習に使うページのボタンの数（位置の呼び方）
     var layout: PageLayout = .nine
 
-    /// HUD の上の位置の呼び方（「右下」「2時の方向」）
+    /// ボードの上の位置の呼び方（「右下」「上の段の左から 2 番目」）
     var positionName: String { HUDAnnouncement.positionName(index, layout: layout) }
 }
 
 /// 練習に使うページ。練習の HUD に出るもの（前面のアプリのプロファイルの最初のページ）なので、本物のボタンの名前で案内できる
 struct OnboardingPracticePage: Equatable {
-    /// 選んでもらうマス。開くとポインタは真ん中にあり、手前へ滑らせるだけで届く下の鍵を最初に（トラックパッドの奥で押し込む人が多い）、
-    /// 斜め下・横・上の順。真ん中の鍵は、一度外へ出てから戻す必要があるので最後
-    static let runPreference = [7, 8, 6, 5, 3, 1, 2, 0, 4]
-
-    /// ボタンの数ごとの runPreference。9 以外は、下（6時の方向）に近い鍵から
+    /// 選んでもらうボタンの順。トラックパッドの真ん中に近いボタンから（端のボタンより、どこをタップすればよいかが分かりやすい）。
+    /// 同じ近さなら番号の若いほう
     static func runPreference(for layout: PageLayout) -> [Int] {
-        guard layout != .nine else { return runPreference }
-        let spacing = RadialLayout.keySpacing(for: layout)
-        return layout.ringCells.enumerated().sorted { a, b in
-            func away(_ slot: Int) -> Double { abs(180 - Double(slot) * spacing) }
-            return away(a.offset) < away(b.offset)
-        }.map(\.element)
+        let shape = layout.gridShape
+        func distance(_ index: Int) -> Double {
+            let dx = Double(index % shape.columns) - Double(shape.columns - 1) / 2
+            let dy = Double(index / shape.columns) - Double(shape.rows - 1) / 2
+            return dx * dx + dy * dy
+        }
+        return (0..<layout.slotCount).sorted { a, b in
+            let da = distance(a), db = distance(b)
+            return da == db ? a < b : da < db
+        }
     }
 
     var profileName: String
@@ -89,7 +90,7 @@ struct OnboardingPracticePage: Equatable {
             page.cells.indices.contains(index) ? page.cells[index].map(SettingsGrid.displayTitle(for:)) : nil
         }
         let occupied = Set(titles.indices.filter { titles[$0] != nil })
-        // 少し長く止めてから実行するマス（Cell.requiresHold）は、最初の練習には使わない（そればかりなら使う）
+        // もう一度タップして確かめるボタン（Cell.requiresHold）は、最初の練習には使わない（そればかりなら使う）
         let ordinary = occupied.filter { page.cells.indices.contains($0) && page.cells[$0]?.requiresHold != true }
         guard let run = Self.runPreference(for: page.layout).first(where: (ordinary.isEmpty ? occupied : ordinary).contains) else { return nil }
         profileName = page.profileName
@@ -113,7 +114,7 @@ enum OnboardingPracticeBlocker: Equatable {
     case secureInput
     /// いま使うページに中身のあるマスが無い
     case noButtons
-    /// 試用期間が終わっていて、9マスが開かない
+    /// 試用期間が終わっていて、ボードが開かない
     case licenseRequired
     /// 案内のウィンドウを使っていない（キーでない・隠れている）。練習モードにならず、開くとマスを本当に実行する
     /// （許可した後のシステム設定が前面のままのときなど）
@@ -326,13 +327,6 @@ final class OnboardingModel {
         return OnboardingPracticePage(pages.first)
     }
 
-    /// 下のページ（輪の下で止めて開く）の題名。練習を終えた後の一言で名前を出す。下のページが無ければ nil
-    var belowPageName: String? {
-        let global = controller.configuration.globalProfile
-        guard global.pages.count > 1, let index = global.pages.firstIndex(where: \.isBelow) else { return nil }
-        return SettingsText.pageTitle(index: index, name: global.pages[index].name)
-    }
-
     /// 練習できない理由。練習できるなら nil。自分で無効にしているなら、ほかの理由より先に出す
     var practiceBlocker: OnboardingPracticeBlocker? {
         if !controller.configuration.settings.isEnabled {
@@ -347,7 +341,7 @@ final class OnboardingModel {
         if practicePage == nil {
             return .noButtons
         }
-        // 試用期間が終わっていると9マスが開かない。ライセンスキーを登録すれば（@Observable なので）知らせは消える
+        // 試用期間が終わっているとボードが開かない。ライセンスキーを登録すれば（@Observable なので）知らせは消える
         if license?.canExecuteActions == false {
             return .licenseRequired
         }
@@ -530,7 +524,7 @@ final class OnboardingModel {
 
     /// controller.lastExecution が変わったら呼ぶ。練習を始めてからの記録だけを数える。
     /// 実行されなかったもの（Nonet のウィンドウで断られた など）は実行できたことにしない。
-    /// どのページでも、目標と同じ位置のマスなら実行できたことにする（2本指でページを替えてしまっても、やり方は合っている）
+    /// どのページでも、目標と同じ位置のボタンなら実行できたことにする（2本指でページを替えてしまっても、やり方は合っている）
     func handleExecution(_ record: ExecutionRecord?) {
         guard step == .practice, isWindowAttended, let record, let startedAt = practiceStartedAt,
               record != practiceBaseline, record.date >= startedAt else { return }
@@ -555,9 +549,9 @@ final class OnboardingModel {
         }
     }
 
-    /// controller.lastCancellation が変わったら呼ぶ。やめる課題で、外枠で指を離して閉じたらできたことにする
-    /// （止める時間が足りなかった・境界で離した などで実行しなかったものは、やめる操作とは数えない）。
-    /// できなかった離し方には、理由別に、どうすればよいかを知らせる（何も起きない練習は、壊れて見える）
+    /// controller.lastCancellation が変わったら呼ぶ。閉じる課題で、4本指のタップで閉じたらできたことにする
+    /// （キー・クリック・しばらく触れなかった で閉じたものは、できたことにしない）。
+    /// できなかった閉じ方には、理由別に、どうすればよいかを知らせる（何も起きない練習は、壊れて見える）
     func handleCancellation(_ record: CancellationRecord?) {
         guard step == .practice, isWindowAttended, let record, let startedAt = practiceStartedAt,
               record != cancellationBaseline, record.date >= startedAt else { return }
@@ -567,8 +561,7 @@ final class OnboardingModel {
             practiceFeedback = .notRun(record.reason, whileCancelling: false)
             announce(ShellText.practiceNotRun(record.reason, target: practicePage?.runTarget, whileCancelling: false))
         case .cancel:
-            // 開いてすぐ（ポインタを真ん中から出さずに）離したのは、外枠まで動かしてやめたことにしない
-            if record.reason == .liftedInFrame, !record.liftedBeforeMoving {
+            if record.reason == .dismissed {
                 practice = .succeeded
                 practiceFeedback = nil
                 announce(ShellText.practiceCancelDone)

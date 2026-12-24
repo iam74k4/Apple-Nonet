@@ -374,17 +374,9 @@ struct MenuBarCheatSheetContent: View {
                     .strokeBorder(Color(nsColor: .keyboardFocusIndicatorColor), lineWidth: 2)
                     .placed(in: ring)
             }
-            // 下のページ（輪の下で止めて開く）は、見出しに下向きの矢印を添える
-            HStack(spacing: 3) {
-                if sheet.isBelowPage {
-                    Image(systemName: "arrow.down")
-                        .font(.system(size: 10, weight: .semibold))
-                        .help(SettingsText.pageMapRowHelp(.down))
-                }
-                Text(sheet.title)
-                    .lineLimit(1)
-                    .truncationMode(.tail)
-            }
+            Text(sheet.title)
+                .lineLimit(1)
+                .truncationMode(.tail)
             .font(.system(size: 12, weight: .semibold))
             .foregroundStyle(increased ? Color.primary : Color.secondary)
             .frame(width: layout.titleFrame.width, height: layout.titleFrame.height, alignment: .leading)

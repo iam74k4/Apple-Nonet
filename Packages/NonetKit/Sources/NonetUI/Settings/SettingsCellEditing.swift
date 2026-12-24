@@ -70,7 +70,7 @@ enum SettingsCellEditing {
         case .shortcut: .shortcut(ShortcutAction(name: ""))
         case .menuItem: .menuItem(MenuItemAction(path: []))
         case .ai: .ai(AIAction(prompt: "", output: .showResult))
-        // 取り消しやすい複製から始める（ゴミ箱に入れるは、選んだときに「少し長く止めてから実行」が入る）
+        // 取り消しやすい複製から始める（ゴミ箱に入れるは、選んだときに「もう一度タップして実行」が入る）
         case .file: .file(FileAction(operation: .duplicate))
         case .placeWindow: .placeWindow(PlaceWindowAction(region: .maximize))
         case .screenshots: .screenshots(ScreenshotTrayAction())

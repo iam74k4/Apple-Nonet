@@ -11,8 +11,8 @@ struct SettingsGeneralView: View {
             Section {
                 Toggle(isOn: binding(\.isEnabled)) {
                     Text("Nonet を有効にする", bundle: .module)
-                    // この画面で最初に出す呼び方は「9つのアイコン（HUD）」、次からは「HUD」
-                    Text("オフにすると、トラックパッドを強く押し込んでも、9つのアイコン（HUD）が開きません（ふつうのクリックになります）", bundle: .module)
+                    // この画面で最初に出す呼び方は「ボード（HUD）」、次からは「ボード」
+                    Text("オフにすると、トラックパッドを4本指でタップしても、ボタンのボード（HUD）が開きません", bundle: .module)
                 }
                 LabeledContent {
                     SettingsOpenGestureFigure()
@@ -30,50 +30,6 @@ struct SettingsGeneralView: View {
                         .buttonStyle(.link)
                     }
                 }
-                Picker(selection: binding(\.openGesture)) {
-                    ForEach(OpenGesture.allCases, id: \.self) { gesture in
-                        Text(SettingsText.name(gesture)).tag(gesture)
-                    }
-                } label: {
-                    Text(SettingsText.openGestureChoiceTitle)
-                    Text(SettingsText.detail(model.settings.openGesture))
-                }
-                .pickerStyle(.segmented)
-                if model.settings.openGesture.usesForcePress, TrackpadForceClick.isOff() {
-                    LabeledContent {
-                        VStack(alignment: .trailing, spacing: 6) {
-                            Button {
-                                model.openURL(TrackpadForceClick.settingsURL)
-                            } label: {
-                                Text(SettingsText.openTrackpadSettings)
-                            }
-                            if model.settings.openGesture == .forcePress {
-                                Button {
-                                    model.setSetting(\.openGesture, .edgeSlide)
-                                } label: {
-                                    Text(SettingsText.useEdgeSlide)
-                                }
-                            }
-                        }
-                    } label: {
-                        Label {
-                            Text(SettingsText.forceClickOffTitle)
-                        } icon: {
-                            Image(systemName: "exclamationmark.triangle.fill")
-                                .foregroundStyle(.orange)
-                        }
-                        Text(SettingsText.forceClickOffDetail)
-                    }
-                }
-                Picker(selection: binding(\.openSensitivity)) {
-                    ForEach(OpenSensitivity.allCases, id: \.self) { sensitivity in
-                        Text(SettingsText.name(sensitivity)).tag(sensitivity)
-                    }
-                } label: {
-                    Text(SettingsText.openSensitivityTitle)
-                    Text(SettingsText.openSensitivityDetail(model.settings.openSensitivity, gesture: model.settings.openGesture))
-                }
-                .pickerStyle(.segmented)
                 // 前の版の「特大」は、大きく表示のオンとして見せる（オフにすると標準に戻る）
                 Toggle(isOn: Binding(get: { model.settings.hudScale != .standard }, set: { model.setSetting(\.hudScale, $0 ? .large : .standard) })) {
                     Text(SettingsText.hudLargeTitle)
@@ -85,7 +41,7 @@ struct SettingsGeneralView: View {
                     Text(SettingsText.hapticsDetail)
                 }
             } header: {
-                Text("開き方と HUD", bundle: .module)
+                Text("使い方とボード", bundle: .module)
             }
 
             // iTerm2 が入っているときだけ出す（選べるのがターミナルだけなら、選ぶものが無い）。
@@ -143,44 +99,30 @@ struct SettingsGeneralView: View {
     }
 }
 
-/// 「開き方とやめ方」の小さな図。トラックパッドと、その真ん中で強く押し込む指（指の点と、押し込みを表す2重の輪）。
+/// 「使い方」の小さな図。トラックパッドと、その上に並べて置いた4本の指。
 /// 説明は横の文が言うので、VoiceOver には読ませない
 struct SettingsOpenGestureFigure: View {
+    /// 指の場所（図の幅と高さに対する割合）。人差し指から小指までの、ゆるい弧
+    static let fingers: [CGPoint] = [
+        CGPoint(x: 0.26, y: 0.56), CGPoint(x: 0.42, y: 0.42), CGPoint(x: 0.58, y: 0.42), CGPoint(x: 0.74, y: 0.54),
+    ]
+
     var body: some View {
         GeometryReader { geometry in
             let size = geometry.size
-            let center = CGPoint(x: size.width / 2, y: size.height / 2)
             ZStack(alignment: .topLeading) {
                 RoundedRectangle(cornerRadius: SettingsMetrics.smallRadius, style: .continuous)
                     .fill(Color.primary.opacity(0.07))
                 RoundedRectangle(cornerRadius: SettingsMetrics.smallRadius, style: .continuous)
                     .strokeBorder(Color.secondary.opacity(0.6), lineWidth: 1)
-                // 強く押し込む指
-                Circle()
-                    .strokeBorder(Color.accentColor.opacity(0.4), lineWidth: 1.5)
-                    .frame(width: 34, height: 34)
-                    .position(center)
-                Circle()
-                    .strokeBorder(Color.accentColor, lineWidth: 2)
-                    .frame(width: 22, height: 22)
-                    .position(center)
-                Circle()
-                    .fill(Color.accentColor)
-                    .frame(width: 10, height: 10)
-                    .position(center)
+                ForEach(Array(Self.fingers.enumerated()), id: \.offset) { _, finger in
+                    Circle()
+                        .fill(Color.accentColor)
+                        .frame(width: 11, height: 11)
+                        .position(x: size.width * finger.x, y: size.height * finger.y)
+                }
             }
         }
         .accessibilityHidden(true)
-    }
-}
-
-/// macOS の「強めのクリックと触覚フィードバック」（グローバルの設定 com.apple.trackpad.forceClick）。
-/// オフだと強めのクリックの2段目が来ないので、強く押し込んでも開かない。値が無ければ（既定のまま）オン
-enum TrackpadForceClick {
-    static let key = "com.apple.trackpad.forceClick"
-    static let settingsURL = URL(string: "x-apple.systempreferences:com.apple.Trackpad-Settings.extension")!
-
-    static func isOff(defaults: UserDefaults = .standard) -> Bool {
-        (defaults.object(forKey: key) as? Bool) == false
     }
 }

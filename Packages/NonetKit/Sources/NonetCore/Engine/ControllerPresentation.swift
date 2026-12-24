@@ -5,7 +5,7 @@ import Foundation
 /// trialEndedBanner・trialReminderBanner とページの見出し・まとまりの分け方（tabs・layers・globalPagesStart・belowPageStart）を公開する（App の見た目の確認でも、実際と同じ文言と並びを出す）
 public enum ControllerPresentation {
     /// page は resolvedPages での位置。範囲外は端に寄せる
-    static func hudModel(
+    public static func hudModel(
         pages: [ResolvedPage],
         state: SessionHUDState,
         frontmostApp: AppReference? = nil,

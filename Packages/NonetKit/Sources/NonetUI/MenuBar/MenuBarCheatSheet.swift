@@ -1,5 +1,5 @@
 // 担当: ui-shell
-// メニューの先頭の早見表（前面のアプリで9マスを開いたときに出るマス）の中身と寸法。AppKit に触れない
+// メニューの先頭の早見表（前面のアプリでボードを開いたときに出るボタン）の中身と寸法。AppKit に触れない
 import CoreGraphics
 import Foundation
 import NonetCore
@@ -11,8 +11,8 @@ struct MenuBarCellLocation: Equatable, Sendable {
     var address: CellAddress
 }
 
-/// メニューの先頭の早見表。NonetController が9マスを開いたときと同じ決め方（NonetConfiguration.resolvedPages）で、
-/// 前面のアプリのページを並べる。HUD と同じく最初のページから見せ、‹ › でほかのページも見られる
+/// メニューの先頭の早見表。NonetController がボードを開いたときと同じ決め方（NonetConfiguration.resolvedPages）で、
+/// 前面のアプリのページを並べる。ボードと同じく最初のページから見せ、‹ › でほかのページも見られる
 struct MenuBarCheatSheet: Equatable {
     /// 前面のアプリで使うページ（resolvedPages の並び）。アプリのページの後ろにグローバルのページが続くこともある
     var pages: [ResolvedPage]
@@ -29,7 +29,7 @@ struct MenuBarCheatSheet: Equatable {
     }
 
     /// frontApp は Nonet を数えない前面のアプリ（分からなければ nil でグローバル）。
-    /// 「このアプリでは使わない」アプリでは9マスが開かないので、マスの代わりにそう言う
+    /// 「このアプリでは使わない」アプリではボードが開かないので、マスの代わりにそう言う
     init(frontApp: AppReference?, configuration: NonetConfiguration) {
         let globalID = configuration.globalProfile.id
         if let frontApp, configuration.isTurnedOff(forBundleID: frontApp.bundleID) {
@@ -64,22 +64,16 @@ struct MenuBarCheatSheet: Equatable {
         HUDAnnouncement.pageDescription(pageIndex: pageIndex, pageCount: max(pageCount, 1))
     }
 
-    /// 見ているページの台を紺に寄せる（HUD と同じ: アプリのページがあるときのグローバルのページと、下のページ）
+    /// 見ているページの台を紺に寄せる（アプリのページがあるときの、グローバルのページ）
     var usesGlobalPlate: Bool {
         guard !pages.isEmpty else { return false }
         let layer = ControllerPresentation.layers(of: pages, at: pageIndex).layer
         return layer == .global || layer == .below
     }
 
-    /// 見ているページが下のページ（輪の下で止めて開く）。見出しに下向きの矢印を添え、VoiceOver でも言う
-    var isBelowPage: Bool {
-        currentPage?.isBelow == true
-    }
-
-    /// 早見表のまとまりの VoiceOver の名前。ページが複数なら何ページ目かも言う。下のページならそう言い添える
+    /// 早見表のまとまりの VoiceOver の名前。ページが複数なら何ページ目かも言う
     var accessibilityLabel: String {
-        let label = pageCount > 1 ? String(localized: "\(title)、\(pageDescription)", bundle: .module) : title
-        return isBelowPage ? String(localized: "\(label)、\(SettingsText.belowPageMark)", bundle: .module) : label
+        pageCount > 1 ? String(localized: "\(title)、\(pageDescription)", bundle: .module) : title
     }
 
     /// マスの名前（表示名が空ならアクションの説明。設定のグリッドと同じ）。空きマスは nil
@@ -142,15 +136,10 @@ struct MenuBarCheatSheet: Equatable {
     mutating func showPreviousPage() { showPage(pageIndex - 1) }
     mutating func showNextPage() { showPage(pageIndex + 1) }
 
-    /// アプリのページの後ろにつなげたグローバルのページの、最初の位置（ページの点をそこで少し離す。HUD と同じ）。下のページは除く
+    /// アプリのページの後ろにつなげたグローバルのページの、最初の位置（ページの点をそこで少し離す。ボードの見出しと同じ）
     var globalPagesStart: Int? {
         guard let first = pages.first else { return nil }
-        return pages.firstIndex { $0.profileID != first.profileID && !$0.isBelow }
-    }
-
-    /// 下のページ（ResolvedPage.isBelow。いちばん後ろ）の位置。その前でもページの点を少し離す
-    var belowPageStart: Int? {
-        pages.firstIndex(where: \.isBelow).flatMap { $0 > 0 ? $0 : nil }
+        return pages.firstIndex { $0.profileID != first.profileID }
     }
 
     // MARK: - マス
@@ -173,8 +162,8 @@ struct MenuBarCheatSheet: Equatable {
     }
 }
 
-/// 早見表の寸法。メニューに収まる大きさの 3×3（左上のマスは左上。HUD の輪と同じ向き）。メニューでは名前を読むので、
-/// 行と列にそろえて目で追いやすくする。鍵は HUD と同じ暗い丸い台にアイコン。座標は左上が原点（ビューは isFlipped）
+/// 早見表の寸法。メニューに収まる大きさの升目（ボードと同じ並び: 左上のマスは、トラックパッドの左上）。
+/// マスは暗い丸い台にアイコンと名前。座標は左上が原点（ビューは isFlipped）
 struct MenuBarCheatSheetLayout: Equatable {
     /// 画面が低いときは、マスを低くしてメニューの下の項目（設定・ライセンス・終了）を押し出さない
     enum Density: Equatable, Sendable {
@@ -202,35 +191,33 @@ struct MenuBarCheatSheetLayout: Equatable {
     static let pageControlGap: CGFloat = 4
     /// 見出しとページの操作の間
     static let titleGap: CGFloat = 6
-    /// ページの点の寸法（HUD の点の 0.75 倍）
+    /// ページの点の寸法（HUDMetrics の点の 0.75 倍）
     static let dotMetrics = HUDMetrics(scale: 0.75)
 
     var width: CGFloat
     var density: Density
     var pageCount: Int
     var globalPagesStart: Int?
-    var belowPageStart: Int?
     /// 見ているページのボタンの数
     var pageLayout: PageLayout
-    /// 升目の一辺（3。12 のボタンのページがあれば 4）。どのページを見ても高さを変えない（メニューが伸び縮みしない）ように、全部のページで決める
-    var gridSide: Int
+    /// 升目の行の数の上限（どのページを見ても高さを変えない: メニューが伸び縮みしないように、全部のページで決める）。
+    /// 行の少ないページは、マスを高くして同じ高さを埋める
+    var gridRows: Int
 
     init(
         width: CGFloat = Self.preferredWidth,
         density: Density = .regular,
         pageCount: Int = 1,
         globalPagesStart: Int? = nil,
-        belowPageStart: Int? = nil,
         pageLayout: PageLayout = .nine,
-        gridSide: Int? = nil
+        gridRows: Int? = nil
     ) {
         self.width = max(width, Self.preferredWidth)
         self.density = density
         self.pageCount = max(pageCount, 1)
         self.globalPagesStart = globalPagesStart
-        self.belowPageStart = belowPageStart
         self.pageLayout = pageLayout
-        self.gridSide = max(gridSide ?? Self.placement(of: pageLayout).side, Self.placement(of: pageLayout).side)
+        self.gridRows = max(gridRows ?? pageLayout.gridShape.rows, pageLayout.gridShape.rows)
     }
 
     init(sheet: MenuBarCheatSheet, width: CGFloat = Self.preferredWidth, density: Density) {
@@ -239,22 +226,9 @@ struct MenuBarCheatSheetLayout: Equatable {
             density: density,
             pageCount: sheet.pageCount,
             globalPagesStart: sheet.globalPagesStart,
-            belowPageStart: sheet.belowPageStart,
             pageLayout: sheet.currentPage?.layout ?? .nine,
-            gridSide: sheet.pages.map { Self.placement(of: $0.layout).side }.max()
+            gridRows: sheet.pages.map(\.layout.gridShape.rows).max()
         )
-    }
-
-    /// ボタンの数ごとの、升目（一辺 side の正方形）の中のマスの置き場所（左上から右へ、上の行から数えた番号）。
-    /// 9 は 3×3 のまま、ほかは HUD の円と同じ向き（上から時計回り）に、升目の外周に並べる
-    static func placement(of layout: PageLayout) -> (side: Int, positions: [Int]) {
-        switch layout {
-        case .nine: (3, Array(0..<9))
-        case .four: (3, [1, 5, 7, 3])
-        case .six: (3, [1, 2, 8, 7, 6, 0])
-        case .eight: (3, [1, 2, 5, 8, 7, 6, 3, 0])
-        case .twelve: (4, [1, 2, 3, 7, 11, 15, 14, 13, 12, 8, 4, 0])
-        }
     }
 
     static func density(forVisibleScreenHeight height: CGFloat?) -> Density {
@@ -285,21 +259,21 @@ struct MenuBarCheatSheetLayout: Equatable {
             x: Self.horizontalInset,
             y: Self.topInset + Self.headerHeight + Self.headerGap,
             width: width - Self.horizontalInset * 2,
-            height: cellHeight * CGFloat(gridSide) + Self.cellSpacing * CGFloat(gridSide - 1)
+            height: cellHeight * CGFloat(gridRows) + Self.cellSpacing * CGFloat(gridRows - 1)
         )
     }
 
-    /// index 番目のマス（placement の置き場所）。見ているページのボタンの数の外は空の枠
+    /// index 番目のマス（ボードと同じ並び: 左上から右へ、上の行から）。見ているページのボタンの数の外は空の枠
     func cellFrame(_ index: Int) -> CGRect {
-        let placement = Self.placement(of: pageLayout)
-        guard placement.positions.indices.contains(index) else { return .zero }
+        guard (0..<pageLayout.slotCount).contains(index) else { return .zero }
+        let shape = pageLayout.gridShape
         let grid = gridFrame
-        let side = CGFloat(placement.side)
-        let cellWidth = (grid.width - Self.cellSpacing * (side - 1)) / side
-        let height = (grid.height - Self.cellSpacing * (side - 1)) / side
-        let position = placement.positions[index]
-        let row = CGFloat(position / placement.side)
-        let column = CGFloat(position % placement.side)
+        let columns = CGFloat(shape.columns)
+        let rows = CGFloat(shape.rows)
+        let cellWidth = (grid.width - Self.cellSpacing * (columns - 1)) / columns
+        let height = (grid.height - Self.cellSpacing * (rows - 1)) / rows
+        let row = CGFloat(index / shape.columns)
+        let column = CGFloat(index % shape.columns)
         return CGRect(
             x: grid.minX + column * (cellWidth + Self.cellSpacing),
             y: grid.minY + row * (height + Self.cellSpacing),
@@ -313,7 +287,7 @@ struct MenuBarCheatSheetLayout: Equatable {
     /// ページが1枚なら ‹ › と点は出さない
     var hasPageControls: Bool { pageCount > 1 }
 
-    /// 点の幅（HUD と同じく、グローバルの最初のページと下のページの前を少し空ける）
+    /// 点の幅（ボードの見出しと同じく、グローバルの最初のページの前を少し空ける）
     var dotsWidth: CGFloat {
         dotOffsets.last.map { $0 + Self.dotMetrics.dotSize } ?? 0
     }
@@ -325,7 +299,6 @@ struct MenuBarCheatSheetLayout: Equatable {
             x += HUDPageDots.leadingSpace(
                 before: page,
                 globalPagesStart: globalPagesStart,
-                belowPageStart: belowPageStart,
                 metrics: Self.dotMetrics
             )
             defer { x += Self.dotMetrics.dotSize }

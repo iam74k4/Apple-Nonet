@@ -1,6 +1,6 @@
 #if DEBUG
 // 販売ページ・ポートフォリオ用のデモ動画を撮るための組み立て（DEBUG ビルドだけ。--demo。一覧は App/DebugPreview.swift）。
-// 操作のロジック（EdgeSlideRecognizer・SessionEngine）・NonetController・HUD は本物。差し替えるのは次のものだけ:
+// 操作のロジック（MultiFingerTapRecognizer・SessionEngine）・NonetController・HUD は本物。差し替えるのは次のものだけ:
 // - 何も実行しない（performer）。ポインタを抑止せず、アクセシビリティの許可も要らない（keyboard・permissions）
 // - 前面のアプリを固定する（--demo-app）
 // - --demo-script のとき、実機の指の代わりに台本どおりの指の動きを入れる（内蔵の台本。--demo-script-file <JSON> ならその台本）。
@@ -38,9 +38,6 @@ final class DemoTouchSource: TouchSource {
     private var wasTouching = false
     var onFinished: (() -> Void)?
     var onFrame: ((TouchFrame) -> Void)?
-    /// 表示中の HUD の枠（円を囲む正方形。主画面の左上が原点）。台本の指の位置をこの枠に写してポインタを動かす
-    /// （本物はポインタでマスを選ぶため。写し方は DemoScript.pointer(for:in:)）
-    var mapFrame: (() -> CGRect?)?
 
     var isAvailable: Bool { script != nil || base.isAvailable }
 
@@ -86,17 +83,17 @@ final class DemoTouchSource: TouchSource {
         }
         let time = now - startedAt
         guard time >= 0 else { return }
-        if let point = script.sample(at: time) {
+        let points = script.sample(at: time)
+        if !points.isEmpty {
             wasTouching = true
-            if let map = mapFrame?() {
-                CGWarpMouseCursorPosition(DemoScript.pointer(for: point, in: map))
-            }
-            deliver(TouchFrame(timestamp: now, points: [TouchPoint(id: 1, x: point.x, y: point.y, isTouching: true, majorAxis: 12)]))
+            deliver(TouchFrame(timestamp: now, points: points.enumerated().map { index, point in
+                TouchPoint(id: index + 1, x: point.x, y: point.y, isTouching: true, majorAxis: 12)
+            }))
         } else if wasTouching {
             wasTouching = false
             deliver(TouchFrame(timestamp: now, points: []))
         }
-        // 終わりは、指を離すフレームを送ってから（台本の終わりの時刻まで触れていた指を、触れたままにしない。HUD が開いたまま残る）
+        // 終わりは、指を離すフレームを送ってから（台本の終わりの時刻まで触れていた指を、触れたままにしない）
         if time >= script.duration {
             timer?.invalidate()
             timer = nil
@@ -110,36 +107,24 @@ final class DemoTouchSource: TouchSource {
     }
 }
 
-/// ポインタを抑止せず、キーも見ない（デモの間、Mac のポインタとキーボードはそのまま使える）。
-/// ポインタの位置は本物を知らせる（DemoTouchSource が台本の指の位置へポインタを動かすので、本物と同じくポインタでマスを選ぶ）。
-/// 開いている間に動かしたポインタは、閉じたら元の位置に戻す
+/// ポインタを抑止せず、キーも見ない（デモの間、Mac のポインタとキーボードはそのまま使える）
 @MainActor
 final class DemoKeyboardMonitor: KeyboardMonitor {
     var cursorLock: CursorLockMethod = .none
-    var isSuppressingPointer = false {
-        didSet {
-            guard isSuppressingPointer != oldValue else { return }
-            if isSuppressingPointer {
-                movedFrom = pointerLocation
-            } else if let movedFrom {
-                CGWarpMouseCursorPosition(movedFrom)
-                self.movedFrom = nil
-            }
-        }
-    }
+    var isSuppressingPointer = false
     var onEvent: ((KeyboardEvent) -> Void)?
+    var isTrackpadTouched = false
+    var isMouseButtonDown: Bool { false }
+    var forcePressHold: TimeInterval?
     var isRunning = false
-    private var movedFrom: CGPoint?
 
     var pointerLocation: CGPoint? { CGEvent(source: nil)?.location }
 
     func start() throws { isRunning = true }
     func stop() { isRunning = false }
-
-    func movePointer(to point: CGPoint) {
-        guard isSuppressingPointer else { return }
-        CGWarpMouseCursorPosition(point)
-    }
+    func finishForcePress(opened: Bool) {}
+    func endPointerSuppression(dropsLateClicks: Bool) { isSuppressingPointer = false }
+    func movePointer(to point: CGPoint) {}
 }
 
 /// 何も実行しない。何を実行するところだったかだけを標準出力に書く
@@ -211,13 +196,10 @@ struct DemoTrackpadView: View {
     var body: some View {
         GeometryReader { proxy in
             let size = proxy.size
-            // マスはポインタで選ぶので、トラックパッドには何も描かない（上の縁の帯だけ: 開く場所）
+            // トラックパッドには升目を描かない（ボードがトラックパッドと同じ形なので、指の場所とボードを見比べれば分かる）
             ZStack(alignment: .topLeading) {
                 RoundedRectangle(cornerRadius: 26, style: .continuous).fill(Color.white.opacity(0.07))
                 RoundedRectangle(cornerRadius: 26, style: .continuous).strokeBorder(Color.white.opacity(0.22), lineWidth: 1.5)
-                Rectangle()
-                    .fill(Color.white.opacity(0.06))
-                    .frame(width: size.width, height: size.height * 0.09)
                 ForEach(model.trail) { mark in
                     let age = (model.trail.last?.time ?? mark.time) - mark.time
                     let strength = max(0, 1 - age / DemoTrackpadModel.trailDuration)
@@ -253,8 +235,6 @@ final class DemoSession {
     static let padSize = CGSize(width: 380, height: 253)
 
     let model = DemoTrackpadModel()
-    /// 表示中の HUD の地図の枠（AppDelegate が HUDWindowController.mapFrame につなぐ）
-    var mapFrame: (() -> CGRect?)?
     private let options: ShellLaunchOptions
     private var backdrop: NSWindow?
     private var overlay: NSWindow?
@@ -281,7 +261,6 @@ final class DemoSession {
             startFile: options.demoStartFile
         )
         source.onFinished = { [weak self] in self?.finish() }
-        source.mapFrame = { [weak self] in self?.mapFrame?() }
         services.touchSource = source
         services.keyboard = DemoKeyboardMonitor()
         services.performer = DemoPerformer()

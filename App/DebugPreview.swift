@@ -37,12 +37,10 @@ final class DebugPreview {
         LicenseManager(verifier: verifier, storage: MemoryLicenseStorage(trialStartDate: nil), now: { Date() })
     }
 
-    /// 前面アプリの最初のページの HUD を出したままにし、3秒ごとに状態を替える（--snapshot の各回で1つずつ写る）:
-    /// 1. 中央のマスで指を止めている 2. 指が外枠にある（離すとやめる） 3. 少し長く止めるマスを止めている途中 4. 止め終えた
-    /// 5. 指が右の外枠にあり、止めると次のページ（行き先の名前。ページが1つなら、外枠にあるだけ）
-    /// 6. 上の帯で止めてグローバルの層へ移った（押し出し・紺の台・層の名前） 7. 下の帯で止めてアプリの層へ戻った
-    /// （6・7 は前面のアプリにプロファイルがあるときだけ。無ければ 2 と同じ）
-    /// 8. 下の帯に止めている（行き先の下のページの名前。下のページが無ければ 2 と同じ）
+    /// 前面アプリの最初のページのボード（HUD）を出したままにし、3秒ごとに状態を替える（--snapshot の各回で1つずつ写る）:
+    /// 1. 開いたところ（指は触れていない） 2. ボタンに指を置いている（離すと押す） 3. 滑らせた指がボタンの上にある（離しても押さない）
+    /// 4. 置いた指が境目の線の上にある 5. 確かめるボタンを1回押して、もう一度のタップを待っている
+    /// 6. 2本指のスワイプで次のページへ送った（ページが1つなら、1 と同じ）
     func showHUD(bundleID: String? = nil, backdrop image: URL? = nil) {
         previewBundleID = bundleID
         if let image {
@@ -60,7 +58,7 @@ final class DebugPreview {
         RunLoop.main.add(timer, forMode: .common)
     }
 
-    private static let hudStateCount = 8
+    private static let hudStateCount = 6
     /// --preview-app で選んだアプリ。nil なら前面のアプリ
     private var previewBundleID: String?
 
@@ -79,74 +77,34 @@ final class DebugPreview {
         window.orderFrontRegardless()
         backdrop = window
     }
-    /// 少し長く止めるマスの例に使う位置（ページに少し長く止めるマスが無ければ、この位置のマスをそうみなす）
-    private static let previewHoldCell = 7
-
     private func showHUDState(_ state: Int) {
         let configuration = controller.configuration
-        let pages = configuration.resolvedPages(frontmostBundleID: previewBundleID ?? services.frontmostApp.current?.app.bundleID)
+        let app = services.frontmostApp.current?.app
+        let pages = configuration.resolvedPages(frontmostBundleID: previewBundleID ?? app?.bundleID)
         guard !pages.isEmpty else { return }
-        // 層の分け方（アプリ・グローバル・下のページ）は HUD と同じ ControllerPresentation.layers で決める
-        let globalStart = ControllerPresentation.globalPagesStart(pages)
-        let showsGlobal = state == 5 && globalStart != nil
-        let pageIndex = showsGlobal ? globalStart ?? 0 : 0
+        let turned = state == 5 && pages.count > 1
+        let pageIndex = turned ? 1 : 0
         let page = pages[pageIndex]
-        let layers = ControllerPresentation.layers(of: pages, at: pageIndex)
-        let layer = layers.layer
-        let layerPageCount = max(layers.range.count, 1)
-        let lastTurn: PageEdge? = globalStart == nil ? nil : (state == 5 ? .up : state == 6 ? .down : nil)
-        let holdIndex = page.cells.firstIndex { $0?.requiresHold == true } ?? Self.previewHoldCell
-        let cells = page.cells.enumerated().map { index, cell in
-            cell.map {
-                HUDCell(
-                    title: $0.title,
-                    icon: $0.icon,
-                    detail: Self.detail(for: $0.action),
-                    requiresHold: $0.requiresHold || index == holdIndex
-                )
-            }
+        let occupied = page.cells.indices.filter { page.cells[$0] != nil }
+        // 指を置くボタン（真ん中に近いもの）と、確かめを待つボタン（確かめるボタンが無ければ、最後のボタンをそうみなす）
+        let target = occupied.contains(4) ? 4 : occupied.first ?? 0
+        let armed = page.cells.firstIndex { $0?.requiresHold == true } ?? occupied.last ?? 0
+        let hudState: SessionHUDState = switch state {
+        case 1: SessionHUDState(page: pageIndex, highlightedCell: target, isPressed: true)
+        case 2: SessionHUDState(page: pageIndex, highlightedCell: target)
+        case 3: SessionHUDState(page: pageIndex, highlightedCell: target, isOnBoundary: true)
+        case 4: SessionHUDState(page: pageIndex, armedCell: armed)
+        case 5: SessionHUDState(page: pageIndex, lastTurn: turned ? .right : nil)
+        default: SessionHUDState(page: pageIndex)
         }
-        let since = ProcessInfo.processInfo.systemUptime
-        let edgePaging: HUDEdgePaging? = if state == 4, layerPageCount > 1 {
-            HUDEdgePaging(
-                edge: .right,
-                since: since,
-                duration: SessionConfiguration.defaultEdgePageDwell,
-                destinationTitle: ControllerPresentation.destinationTitle(of: .right, pages: pages, at: pageIndex, layer: nil)
-            )
-        } else if state == 7, ControllerPresentation.belowPageStart(pages) != nil {
-            HUDEdgePaging(
-                edge: .down,
-                since: since,
-                duration: SessionConfiguration.defaultEdgePageDwell,
-                destination: .below,
-                destinationTitle: ControllerPresentation.destinationTitle(of: .down, pages: pages, at: pageIndex, layer: .below)
-            )
-        } else {
-            nil
-        }
-        let (highlight, inFrame, hold): (Int?, Bool, HUDHold?) = switch state {
-        case 1, 4, 5, 6, 7: (nil, true, nil)
-        case 2: (holdIndex, false, HUDHold(cellIndex: holdIndex, since: since, duration: SessionConfiguration.defaultHoldDwell, isReady: false))
-        case 3: (holdIndex, false, HUDHold(cellIndex: holdIndex, since: since, duration: SessionConfiguration.defaultHoldDwell, isReady: true))
-        default: (4, false, nil)
-        }
-        let model = HUDModel(
-            title: page.title,
-            pageIndex: 0,
-            pageCount: layerPageCount,
-            cells: cells,
-            highlightedIndex: highlight,
-            isFingerInFrame: inFrame,
-            hold: hold,
-            edgePaging: edgePaging,
+        hud.show(ControllerPresentation.hudModel(
+            pages: pages,
+            state: hudState,
+            frontmostApp: app,
             isPractice: controller.isPracticeMode,
             banner: license.canExecuteActions ? nil : ControllerPresentation.trialEndedBanner,
-            layer: layer,
-            lastTurn: lastTurn,
             scale: configuration.settings.hudScale.factor
-        )
-        hud.show(model)
+        ))
     }
 
     /// 成功・案内・失敗のトーストを3秒ごとに順に出す
@@ -165,9 +123,9 @@ final class DebugPreview {
             text: String(localized: """
             この記事は、MacBook のトラックパッドを 3×3 のボタンとして使うアイデアを紹介しています。
 
-            ・トラックパッドのどこかを強く押し込んで少し止めると、トラックパッドが9つのボタンになる
-            ・指を滑らせて選び、マスで離すと実行し、外枠で離すと何もせずに閉じる
-            ・前面のアプリに合わせて9マスが切り替わり、1つのアプリに最大3ページまで置ける
+            ・トラックパッドを4本指でタップすると、画面の中央にボタンのボードが開く
+            ・ボードはトラックパッドと同じ形で、押したいボタンと同じ場所をタップすると実行する
+            ・前面のアプリに合わせてボタンが切り替わり、1つのアプリに最大3ページまで置ける
 
             設定は Mac の中だけに保存され、アカウントも要りません。
             """),
@@ -219,8 +177,7 @@ final class DebugPreview {
         return rep.representation(using: .png, properties: [:])
     }
 
-    /// 0.5・3.4・6.4・9.4 秒後に表示中のウィンドウを書き出し、終わったらアプリを終える（トーストと HUD の状態は3秒ごとに替わる。
-    /// HUD の3回目は、少し長く止めるマスを止め始めて 0.4 秒のところ）
+    /// 0.5・3.4・6.4・9.4 秒後に表示中のウィンドウを書き出し、終わったらアプリを終える（トーストと HUD の状態は3秒ごとに替わる）
     func snapshotWindowsAndQuit(to directory: URL) {
         let delays: [TimeInterval] = [0.5, 3.4, 6.4, 9.4]
         for (round, delay) in delays.enumerated() {
@@ -271,14 +228,6 @@ final class DebugPreview {
         ]
         hud.showToast(toasts[toastIndex % toasts.count])
         toastIndex += 1
-    }
-
-    private static func detail(for action: Action) -> String? {
-        switch action {
-        case .keystroke(let keys): keys.displayString
-        case .menuItem(let item): item.keyEquivalent?.displayString
-        default: nil
-        }
     }
 }
 

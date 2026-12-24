@@ -2,34 +2,30 @@
 import CoreGraphics
 import Foundation
 
-/// デモ動画で見せる指の動き。時刻（秒）と指の位置（x は左が 0、y は手前が 0。TouchPoint と同じ）の並びで、間は滑らかにつなぐ。
-/// 位置が nil の時刻からは、次の時刻まで指を離している。デモはこの位置を HUD の円に写してポインタを動かし
-/// （pointer(for:in:)）、本物と同じくポインタの向きと距離でマスを選ぶ。
+/// デモ動画で見せる指の動き。時刻（秒）と、そのとき触れている指の位置（x は左が 0、y は手前が 0。TouchPoint と同じ）の並びで、
+/// 間は滑らかにつなぐ（指の数が同じ行の間だけ。数が変わる行では、そこで指を置き直す）。指の無い行からは、次の行まで離している。
+/// デモはこの指をそのまま本物の操作のロジックに入れる（4本指のタップで開く・1本指のタップで押す・2本指の横スワイプでページを送る）。
 ///
-/// 内蔵の台本（builtIn）は、1つのアプリ（--demo-app。既定は Xcode）のまま4回開き、1回に1つずつ見せる:
-/// 1. 上の縁から開き、上のマスへ向けて止め、離して実行する
-/// 2. 開いて輪のすぐ上で止め、グローバルのページの層へ移る。左上の外を回って左のマスへ向けて離し、実行する
-/// 3. 開いてもう一度グローバルの層へ移り、輪の右で止めて次のページへ送る。右上のマスへ向けて離し、実行する
-/// 4. 上の縁の右寄りから開いて右上の隅へ出し、帯より遠く（どの側でもない。止めても何も切り替わらない）で止めて（鍵が薄くなる）、離してやめる
-///    （何も実行しない）。アプリの層の上の帯はグローバルの層へ、下の帯は下のページ（ユーティリティ）へ移り、右・左もページがあれば送るので、
-///    やめる場面は帯の外で止める。真ん中のマスを通らない: 前の台本は真ん中まで来てから下へ出ていて、
-///    真ん中の鍵が名前つきで光ってから閉じるので、そのマスを選んだように見えた（2026-11-11 のレビュー）
-/// どのマスが何をするかは設定しだい。初回の設定のままなら、Xcode の上は「実行」、グローバルの最初のページは「画面に置く」で
-/// 左は「左半分」、次のページはランチャー（並ぶアプリは Mac しだい）。
-/// グローバルの層で真ん中のマスへは向けない: 「画面に置く」の真ん中は「最大化」で、置く場所を示す枠が画面いっぱいに出て、何の枠か分からなくなる
-/// （前の台本はそうしていて、2026-11-11 に所有者が「全画面が紺になるのが変」と退けた。「左半分」なら枠だと分かる）。
-///
-/// 輪の外の帯で止める時間は、SessionConfiguration.defaultEdgePageDwell（0.5 秒）より長くしてある（1回止めて動くのは1つだけなので、
-/// 止めすぎても続けては切り替わらない）。帯を通りかかるだけの動きは、止める時間より短く通り過ぎる。
+/// 内蔵の台本（builtIn）は、1つのアプリ（--demo-app。既定は Xcode）のまま3回開き、1回に1つずつ見せる:
+/// 1. 4本指のタップで開き、ボードを読む間を置いて、上の段の真ん中のボタンをタップして実行する
+/// 2. 開いて、2本指を左へスワイプして次のページへ送り、左のボタンをタップして実行する
+/// 3. 開いて、何も押さずに、もう一度4本指のタップで閉じる（何も実行しない）
+/// どのボタンが何をするかは設定しだい。初回の設定のままなら、Xcode の上の段の真ん中は「実行」。
 /// 直すときは、ShellDemoScriptTests が本物の操作のロジックに通して確かめる
 public struct DemoScript: Equatable, Sendable {
     public struct Key: Equatable, Sendable {
         public var time: TimeInterval
-        public var point: CGPoint?
+        /// 触れている指（空なら離している）
+        public var points: [CGPoint]
 
-        public init(time: TimeInterval, point: CGPoint?) {
+        public init(time: TimeInterval, points: [CGPoint] = []) {
             self.time = time
-            self.point = point
+            self.points = points
+        }
+
+        /// 指1本（nil なら離している）
+        public init(time: TimeInterval, point: CGPoint?) {
+            self.init(time: time, points: point.map { [$0] } ?? [])
         }
     }
 
@@ -49,53 +45,39 @@ public struct DemoScript: Equatable, Sendable {
         self.keys = keys
     }
 
-    public static let builtIn = DemoScript(keys: [
-        // 1. 開いて、上のマスで止めて離す
-        Key(time: 0.0, point: nil),
-        Key(time: 0.6, point: CGPoint(x: 0.5, y: 0.975)),
-        Key(time: 0.85, point: CGPoint(x: 0.5, y: 0.975)),
-        Key(time: 1.2, point: CGPoint(x: 0.5, y: 0.86)),
-        Key(time: 1.5, point: CGPoint(x: 0.5, y: 0.81)),
-        Key(time: 2.8, point: CGPoint(x: 0.5, y: 0.81)),
-        Key(time: 2.8, point: nil),
-        // 2. 輪のすぐ上で止めて、グローバルの層へ。左上を回って左のマスへ行き、離す
-        Key(time: 4.0, point: CGPoint(x: 0.5, y: 0.975)),
-        Key(time: 4.25, point: CGPoint(x: 0.5, y: 0.975)),
-        Key(time: 4.6, point: CGPoint(x: 0.5, y: 0.86)),
-        Key(time: 5.0, point: CGPoint(x: 0.5, y: 0.95)),
-        Key(time: 5.65, point: CGPoint(x: 0.5, y: 0.95)),
-        Key(time: 5.9, point: CGPoint(x: 0.12, y: 0.88)),
-        Key(time: 6.1, point: CGPoint(x: 0.08, y: 0.58)),
-        Key(time: 6.3, point: CGPoint(x: 0.19, y: 0.5)),
-        Key(time: 7.6, point: CGPoint(x: 0.19, y: 0.5)),
-        Key(time: 7.6, point: nil),
-        // 3. もう一度グローバルの層へ。輪の右で止めて次のページへ送り、右上のマスで離す
-        Key(time: 8.8, point: CGPoint(x: 0.5, y: 0.975)),
-        Key(time: 9.05, point: CGPoint(x: 0.5, y: 0.975)),
-        Key(time: 9.4, point: CGPoint(x: 0.5, y: 0.86)),
-        Key(time: 9.8, point: CGPoint(x: 0.5, y: 0.95)),
-        Key(time: 10.45, point: CGPoint(x: 0.5, y: 0.95)),
-        Key(time: 10.75, point: CGPoint(x: 0.92, y: 0.9)),
-        Key(time: 11.0, point: CGPoint(x: 0.95, y: 0.5)),
-        Key(time: 11.65, point: CGPoint(x: 0.95, y: 0.5)),
-        Key(time: 11.9, point: CGPoint(x: 0.92, y: 0.82)),
-        Key(time: 12.15, point: CGPoint(x: 0.719, y: 0.719)),
-        Key(time: 13.3, point: CGPoint(x: 0.719, y: 0.719)),
-        Key(time: 13.3, point: nil),
-        // 4. 上の縁の右寄りから開き、右上の隅へ出して、帯より遠くで止めて（鍵が薄くなる）離し、やめる（どの側でもないので、止めても何も起きない）。
-        // 開いてから離すまで、ポインタは帯（輪の外 134〜210pt）に入らない。帯を通ると、そこで開くページの矢印と名前が一瞬出て、移るように見える
-        Key(time: 14.5, point: CGPoint(x: 0.9, y: 0.975)),
-        Key(time: 14.75, point: CGPoint(x: 0.9, y: 0.975)),
-        Key(time: 15.1, point: CGPoint(x: 0.96, y: 0.915)),
-        Key(time: 15.45, point: CGPoint(x: 0.97, y: 0.97)),
-        Key(time: 16.55, point: CGPoint(x: 0.97, y: 0.97)),
-        Key(time: 16.55, point: nil),
-        Key(time: 17.5, point: nil),
-    ])
+    /// 4本指のタップの指の位置（人差し指から小指までの、ゆるい弧）
+    public static let fourFingers: [CGPoint] = [
+        CGPoint(x: 0.3, y: 0.46), CGPoint(x: 0.43, y: 0.58), CGPoint(x: 0.56, y: 0.58), CGPoint(x: 0.69, y: 0.48),
+    ]
+
+    /// time 秒に points の指を置いて、duration 秒後に離す（タップ）
+    static func tap(at time: TimeInterval, _ points: [CGPoint], duration: TimeInterval = 0.12) -> [Key] {
+        [Key(time: time, points: points), Key(time: time + duration, points: points), Key(time: time + duration)]
+    }
+
+    public static let builtIn = DemoScript(keys:
+        [Key(time: 0)]
+        // 1. 開いて、読んで、上の段の真ん中のボタンをタップする
+        + tap(at: 0.8, fourFingers)
+        + tap(at: 2.6, [CGPoint(x: 0.5, y: 0.83)])
+        // 2. 開いて、2本指を左へスワイプして次のページへ。左のボタンをタップする
+        + tap(at: 4.2, fourFingers)
+        + [
+            Key(time: 5.4, points: [CGPoint(x: 0.62, y: 0.5), CGPoint(x: 0.74, y: 0.56)]),
+            Key(time: 5.75, points: [CGPoint(x: 0.34, y: 0.5), CGPoint(x: 0.46, y: 0.56)]),
+            Key(time: 5.75),
+        ]
+        + tap(at: 7.2, [CGPoint(x: 0.17, y: 0.5)])
+        // 3. 開いて、何も押さずに、もう一度4本指のタップで閉じる
+        + tap(at: 8.8, fourFingers)
+        + tap(at: 10.4, fourFingers)
+        + [Key(time: 11.4)]
+    )
 
     // MARK: - ファイルの台本
 
-    /// JSON の台本を読む（--demo-script-file。見本は scripts/demo/）。形は [[秒, x, y], [秒], …] で、x・y の無い行は指を離す。
+    /// JSON の台本を読む（--demo-script-file。見本は scripts/demo/）。形は [[秒, x, y], [秒, x1, y1, x2, y2], [秒], …] で、
+    /// x・y は指の数だけ並べる。x・y の無い行は指を離す。
     /// 読めない・検査（problem(in:)）に落ちたら、理由を投げる
     public init(json data: Data) throws {
         let rows: [[Double]]
@@ -106,11 +88,11 @@ public struct DemoScript: Equatable, Sendable {
         }
         var keys: [Key] = []
         for (index, row) in rows.enumerated() {
-            switch row.count {
-            case 1: keys.append(Key(time: row[0], point: nil))
-            case 3: keys.append(Key(time: row[0], point: CGPoint(x: row[1], y: row[2])))
-            default: throw Problem("\(index + 1) 行目: [秒, x, y] か [秒] で書く（数が \(row.count) 個あります）")
+            guard row.count % 2 == 1 else {
+                throw Problem("\(index + 1) 行目: [秒, x, y, …] か [秒] で書く（数が \(row.count) 個あります）")
             }
+            let points = stride(from: 1, to: row.count, by: 2).map { CGPoint(x: row[$0], y: row[$0 + 1]) }
+            keys.append(Key(time: row[0], points: points))
         }
         if let problem = Self.problem(in: keys) {
             throw Problem(problem)
@@ -138,10 +120,13 @@ public struct DemoScript: Equatable, Sendable {
         return "（\(row + 1) 行目）"
     }
 
+    /// 1つの行に置ける指の数の上限
+    static let maxFingers = 5
+
     /// 台本として流せない並びなら、その理由（最初に見つけた1つ）。流せるなら nil
     /// - 時刻は 0 以上で、前の行より戻らない（同じ時刻は並べてよい: 指を離す瞬間）
-    /// - x・y は 0〜1（トラックパッドの中）
-    /// - 指を置く行が1つはあり、最後の行は指を離している（触れたままで終わると、開いた HUD が閉じない）
+    /// - x・y は 0〜1（トラックパッドの中）。指は maxFingers 本まで
+    /// - 指を置く行が1つはあり、最後の行は指を離している（触れたままで終わると、台本の後も指が残る）
     static func problem(in keys: [Key]) -> String? {
         guard !keys.isEmpty else { return "行がありません" }
         var previous = 0.0
@@ -150,12 +135,13 @@ public struct DemoScript: Equatable, Sendable {
             guard key.time.isFinite, key.time >= 0 else { return "\(row): 時刻は 0 以上の秒で書く" }
             guard key.time >= previous else { return "\(row): 時刻（\(key.time) 秒）が前の行（\(previous) 秒）より戻っています" }
             previous = key.time
-            if let point = key.point, !(0...1).contains(point.x) || !(0...1).contains(point.y) {
+            guard key.points.count <= maxFingers else { return "\(row): 指は \(maxFingers) 本まで" }
+            if key.points.contains(where: { !(0...1).contains($0.x) || !(0...1).contains($0.y) }) {
                 return "\(row): x と y は 0〜1 で書く（x は左が 0、y は手前が 0）"
             }
         }
-        guard keys.contains(where: { $0.point != nil }) else { return "指を置く行（[秒, x, y]）がありません" }
-        guard keys.last?.point == nil else { return "最後の行は [秒] にして、指を離して終える" }
+        guard keys.contains(where: { !$0.points.isEmpty }) else { return "指を置く行（[秒, x, y]）がありません" }
+        guard keys.last?.points.isEmpty == true else { return "最後の行は [秒] にして、指を離して終える" }
         return nil
     }
 
@@ -163,34 +149,26 @@ public struct DemoScript: Equatable, Sendable {
 
     public var duration: TimeInterval { keys.last?.time ?? 0 }
 
-    /// time 秒の指の位置。離している間と、最初の行より前・最後の行から後は nil
-    public func sample(at time: TimeInterval) -> CGPoint? {
-        guard let first = keys.first, time >= first.time, time < duration else { return nil }
+    /// time 秒に触れている指の位置。離している間と、最初の行より前・最後の行から後は空
+    public func sample(at time: TimeInterval) -> [CGPoint] {
+        guard let first = keys.first, time >= first.time, time < duration else { return [] }
         // 同じ時刻の Key が並ぶとき（指を離す瞬間）は、後ろのものが次の区間の始まり
         var index = 0
         for (i, key) in keys.enumerated() where key.time <= time {
             index = i
         }
-        guard index + 1 < keys.count, let start = keys[index].point else { return nil }
+        guard index + 1 < keys.count else { return [] }
+        let start = keys[index].points
         let end = keys[index + 1]
-        guard let to = end.point else { return start }
+        // 指の数が変わる行へは、つながない（次の行の時刻まで、いまの指のまま）
+        guard !start.isEmpty, end.points.count == start.count else { return start }
         let span = end.time - keys[index].time
         guard span > 0 else { return start }
         let progress = (time - keys[index].time) / span
         // ゆっくり動き出して、ゆっくり止まる
         let eased = progress * progress * (3 - 2 * progress)
-        return CGPoint(x: start.x + (to.x - start.x) * eased, y: start.y + (to.y - start.y) * eased)
-    }
-
-    /// 台本の指の位置（トラックパッドの 0〜1）を HUD の枠に写すときの倍率。指がトラックパッドの端まで行けば、ポインタが円の外（外枠）に出るように
-    public static let pointerTravel: CGFloat = 1.3
-
-    /// 台本の指の位置を、ポインタの位置に写す。map は表示中の HUD の枠（円を囲む正方形。主画面の左上が原点で y が下向き）。
-    /// トラックパッドの真ん中が円の中心で、そこからの動きを倍率で広げる
-    public static func pointer(for point: CGPoint, in map: CGRect) -> CGPoint {
-        CGPoint(
-            x: map.midX + (point.x - 0.5) * map.width * pointerTravel,
-            y: map.midY + (0.5 - point.y) * map.height * pointerTravel
-        )
+        return zip(start, end.points).map { from, to in
+            CGPoint(x: from.x + (to.x - from.x) * eased, y: from.y + (to.y - from.y) * eased)
+        }
     }
 }

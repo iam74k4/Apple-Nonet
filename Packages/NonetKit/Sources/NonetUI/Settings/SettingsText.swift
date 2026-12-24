@@ -28,11 +28,10 @@ enum SettingsText {
         String(localized: "ボタン \(layout.slotCount)", bundle: .module)
     }
 
-    /// メニューの項目（「9（円に8つと真ん中）」「12（円に並べる）」）
+    /// メニューの項目（「9（横3 × 縦3）」「12（横4 × 縦3）」）
     static func pageLayoutChoice(_ layout: PageLayout) -> String {
-        layout.centerCell == nil
-            ? String(localized: "\(layout.slotCount)（円に並べる）", bundle: .module)
-            : String(localized: "\(layout.slotCount)（円に \(layout.ringCells.count) と真ん中）", bundle: .module)
+        let shape = layout.gridShape
+        return String(localized: "\(layout.slotCount)（横\(shape.columns) × 縦\(shape.rows)）", bundle: .module)
     }
 
     /// 入りきらないボタンを新しいページへ移したとき（page は移した先のページの番号の 0 始まり）
@@ -55,94 +54,17 @@ enum SettingsText {
         String(localized: "ボタンが入りきらない数は、先にボタンを空けるかページを減らすと選べます", bundle: .module)
     }
 
-    /// 9 以外のページの、真ん中の説明
-    static var ringCenterNote: String {
-        String(localized: "真ん中で離すとやめます", bundle: .module)
-    }
-
     // MARK: 一般
 
 
-    /// 「開き方」の説明（トラックパッドのどこかを強く押し込んで止める。止める時間は開きやすさ）
+    /// 「使い方」の見出し（開く・押す・ページを送る・閉じる）
     static var openGestureTitle: String {
-        String(localized: "開き方とやめ方", bundle: .module)
+        String(localized: "使い方", bundle: .module)
     }
 
-    /// 横の小さな図と並ぶので、要るところだけ（開く・実行する・やめる・ページを変える）。くわしくは利用ガイド
+    /// 横の小さな図と並ぶので、要るところだけ（開く・押す・ページを送る・閉じる）。くわしくは利用ガイド
     static var openGestureDetail: String {
-        String(localized: "トラックパッドのどこかを強く押し込んで少し止めると、ポインタの周りに HUD が開きます。力を抜いて指を滑らせ、アイコンで離すと実行し、輪の外で離すかキーを押すとやめます。輪のすぐ外の右か左で止めるとページが、下で止めるとユーティリティに、上で止めるとグローバルのページに変わります。", bundle: .module)
-    }
-
-    /// macOS の「強めのクリックと触覚フィードバック」がオフのときの知らせ（強めのクリックの2段目が来ないので、強く押し込んでも開かない）
-    static var forceClickOffTitle: String {
-        String(localized: "macOS の「強めのクリック」がオフです", bundle: .module)
-    }
-
-    static var forceClickOffDetail: String {
-        String(localized: "強く押し込んでも開きません。システム設定 › トラックパッド で「強めのクリックと触覚フィードバック」をオンにしてください", bundle: .module)
-    }
-
-    static var openTrackpadSettings: String {
-        String(localized: "トラックパッドの設定を開く", bundle: .module)
-    }
-
-    static var openGestureChoiceTitle: String {
-        String(localized: "開き方", bundle: .module)
-    }
-
-    static func name(_ gesture: OpenGesture) -> String {
-        switch gesture {
-        case .forcePress: String(localized: "強く押し込む", bundle: .module)
-        case .edgeSlide: String(localized: "上の縁から滑らせる", bundle: .module)
-        case .both: String(localized: "両方", bundle: .module)
-        }
-    }
-
-    static func detail(_ gesture: OpenGesture) -> String {
-        switch gesture {
-        case .forcePress:
-            String(localized: "トラックパッドのどこかを強く押し込んで止めます。押し込んでいる間のクリックは Nonet が預かります", bundle: .module)
-        case .edgeSlide:
-            String(localized: "トラックパッドの上の縁から指を下へ滑らせます。感圧タッチでないトラックパッドや、強く押すのがつらいときに。クリックは預かりません", bundle: .module)
-        case .both:
-            String(localized: "強く押し込んでも、上の縁から滑らせても開きます", bundle: .module)
-        }
-    }
-
-    /// 強めのクリックがオフのとき、上の縁から滑らせる開き方に切り替えるボタン
-    static var useEdgeSlide: String {
-        String(localized: "上の縁から滑らせる開き方にする", bundle: .module)
-    }
-
-    static func name(_ sensitivity: OpenSensitivity) -> String {
-        switch sensitivity {
-        case .low: String(localized: "控えめ", bundle: .module)
-        case .standard: String(localized: "標準", bundle: .module)
-        case .high: String(localized: "開きやすい", bundle: .module)
-        }
-    }
-
-    static var openSensitivityTitle: String {
-        String(localized: "開きやすさ", bundle: .module)
-    }
-
-    /// 今の段の決まり（強く押し込んでから止める時間。ForcePress.hold）
-    static func openSensitivityDetail(_ sensitivity: OpenSensitivity, gesture: OpenGesture = .forcePress) -> String {
-        if gesture == .edgeSlide {
-            return switch sensitivity {
-            case .low: String(localized: "奥の端から 6mm ほどに置いた指を、0.4秒のうちに 7mm ほど下へ。ふだんのポインタ操作で開いてしまうときに", bundle: .module)
-            case .standard: String(localized: "奥の端から 9mm ほどに置いた指を、0.6秒のうちに 5mm ほど下へ", bundle: .module)
-            case .high: String(localized: "奥の端から 13mm ほどに置いた指を、1秒のうちに 4mm ほど下へ。縁から滑らせても開かないことがあるときに", bundle: .module)
-            }
-        }
-        return switch sensitivity {
-        case .low:
-            String(localized: "強く押し込んでから 0.5秒ほど止めると開きます。強めにクリックする癖があって、思わず開いてしまうときに", bundle: .module)
-        case .standard:
-            String(localized: "強く押し込んでから 0.25秒ほど止めると開きます", bundle: .module)
-        case .high:
-            String(localized: "強く押し込んでから 0.1秒ほどで開きます。止めて待つのがもどかしいときに", bundle: .module)
-        }
+        String(localized: "トラックパッドを4本指で軽くタップすると、画面の中央にボタンのボードが開きます。ボードはトラックパッドと同じ形です。押したいボタンと同じ場所を1本指でタップすると実行します。2本指で横にスワイプするとページが変わり、もう一度4本指でタップするかキーを押すと閉じます。", bundle: .module)
     }
 
     static var hudLargeTitle: String {
@@ -150,11 +72,11 @@ enum SettingsText {
     }
 
     static var hudLargeDetail: String {
-        String(localized: "HUD と画面の下の通知を 1.25 倍にします", bundle: .module)
+        String(localized: "ボードと画面の下の通知を 1.25 倍にします", bundle: .module)
     }
 
     static var hapticsDetail: String {
-        String(localized: "開いたとき・隣のアイコンに移ったとき・実行したときに、トラックパッドが軽く振動します（感圧タッチのトラックパッドだけ）", bundle: .module)
+        String(localized: "開いたとき・ボタンに触れたとき・実行したときに、トラックパッドが軽く振動します（感圧タッチのトラックパッドだけ）", bundle: .module)
     }
 
     /// 「ターミナルで実行」のスクリプトを開くアプリ（GlobalSettings.terminalApp）
@@ -213,20 +135,6 @@ enum SettingsText {
     static func pageAccessibilityLabel(index: Int, name: String?) -> String {
         guard let name = Page.normalizedName(name) else { return String(localized: "ページ \(index + 1)", bundle: .module) }
         return String(localized: "ページ \(index + 1)、\(name)", bundle: .module)
-    }
-
-    /// 下のページ（Page.isBelow）の印の名前（早見表の VoiceOver）
-    static var belowPageMark: String {
-        String(localized: "下のページ", bundle: .module)
-    }
-
-    /// ページの並びの図の、段の向きの説明（向きの記号のヘルプと VoiceOver）
-    static func pageMapRowHelp(_ edge: PageEdge) -> String {
-        switch edge {
-        case .up: String(localized: "輪の上で止めると開くページ", bundle: .module)
-        case .down: String(localized: "輪の下で止めると開くページ", bundle: .module)
-        case .left, .right: String(localized: "輪の右・左で止めて送るページ", bundle: .module)
-        }
     }
 
     /// 隣のマスと入れ替える操作の名前（右クリック・VoiceOver）
@@ -595,12 +503,12 @@ enum SettingsText {
 
     /// Cell.requiresHold のチェックボックス。間違えて実行すると困るマス（送信・録画など）に付ける
     static var holdTitle: String {
-        String(localized: "少し長く止めてから実行", bundle: .module)
+        String(localized: "もう一度タップして実行", bundle: .module)
     }
 
-    /// 止める時間は SessionConfiguration.holdDwell（0.45秒）。HUD はこのマスに進み具合を出す
+    /// 1回目のタップは確かめを待つだけ（SessionConfiguration.confirmCells）。ボードはそのボタンの色を変える
     static var holdDetail: String {
-        String(localized: "このマスで指を少し長く止めてから離したときだけ実行します。HUD のマスの縁が一周したら、離すと実行します。", bundle: .module)
+        String(localized: "1回目のタップでは実行せず、ボタンの色が変わります。同じボタンをもう一度タップすると実行します。押し間違えると困るボタン（送信・ゴミ箱に入れるなど）に。", bundle: .module)
     }
 
     // MARK: テスト実行
@@ -656,7 +564,7 @@ struct SettingsStatusBanner: Equatable {
         case .disabled:
             symbol = "pause.circle"
             title = String(localized: "Nonet は無効になっています", bundle: .module)
-            message = String(localized: "トラックパッドを強く押し込んでも、9つのアイコン（HUD）は開きません", bundle: .module)
+            message = String(localized: "トラックパッドを4本指でタップしても、ボタンのボード（HUD）は開きません", bundle: .module)
             buttons = [Button(action: .enable, title: String(localized: "有効にする", bundle: .module))]
         }
     }

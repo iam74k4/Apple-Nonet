@@ -285,7 +285,14 @@ public final class EventTapKeyboardMonitor: KeyboardMonitor {
             updatePointerTap()
             return true
         }
-        let decision = suppressor.decide(info, suppressing: isSuppressingPointer, dropsMoves: activePlan?.dropsMoves ?? false, now: now())
+        let wasSuppressing = isSuppressingPointer
+        let decision = suppressor.decide(info, suppressing: wasSuppressing, dropsMoves: activePlan?.dropsMoves ?? false, now: now())
+        // 指を置いたままトラックパッドを押し込んだ（クリック）: 指の下のマスを押してもらう。クリックは前面アプリに渡さない。
+        // 捨てると決めてから知らせる（知らせた先でセッションが終わり、抑止をやめても、この押下と離すは捨てたまま）。
+        // タップでクリックは指が離れた後に届くので、ここには来ない（タップは指のフレームで押す）
+        if wasSuppressing, decision == .drop, type == PointerEventKind.leftMouseDown, contact.isTouched {
+            emit(.clicked)
+        }
         updatePointerTap()
         switch decision {
         case .pass:

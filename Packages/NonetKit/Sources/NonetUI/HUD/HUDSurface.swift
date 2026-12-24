@@ -1,5 +1,5 @@
 // 担当: ui-shell
-// トーストの面と色（HUD そのものは皿も輪も無く、アイコンだけ: HUDView・HUDInk）
+// トーストの面と色（ボードの面と色は HUDView の HUDBoardPalette）
 import NonetCore
 import SwiftUI
 

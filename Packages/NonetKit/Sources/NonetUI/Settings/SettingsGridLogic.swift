@@ -13,44 +13,21 @@ enum SettingsGridDirection: Hashable, Sendable {
 }
 
 enum SettingsGrid {
-    static let columns = 3
     /// 隣と入れ替えるメニュー・VoiceOver の並び
     static let swapDirections: [SettingsGridDirection] = [.up, .down, .left, .right]
 
-    /// 矢印キーで移る先。端では止まる。9 以外のページ（円に並ぶ）は、その向きにあるいちばん近いマス（無ければ止まる）
+    /// 矢印キーで移る先。升目（PageLayout.gridShape）の隣のマス。端では止まる
     static func neighbor(of index: Int, _ direction: SettingsGridDirection, layout: PageLayout = .nine) -> Int {
-        guard layout == .nine else { return ringNeighbor(of: index, direction, layout: layout) }
-        let index = min(max(index, 0), Page.cellCount - 1)
-        let row = index / columns
-        let column = index % columns
-        switch direction {
-        case .left: return row * columns + max(column - 1, 0)
-        case .right: return row * columns + min(column + 1, columns - 1)
-        case .up: return max(row - 1, 0) * columns + column
-        case .down: return min(row + 1, columns - 1) * columns + column
-        }
-    }
-
-    /// 円に並ぶページの、矢印キーで移る先: その向き（右・下が正）に、向きから 60° より外れずにあるマスのうち、向きに沿って近いもの
-    static func ringNeighbor(of index: Int, _ direction: SettingsGridDirection, layout: PageLayout) -> Int {
+        let shape = layout.gridShape
         let index = min(max(index, 0), layout.slotCount - 1)
-        guard let from = RadialLayout.position(ofCell: index, layout: layout) else { return index }
-        let (ux, uy): (Double, Double) = switch direction {
-        case .left: (-1, 0)
-        case .right: (1, 0)
-        case .up: (0, -1)
-        case .down: (0, 1)
+        let row = index / shape.columns
+        let column = index % shape.columns
+        switch direction {
+        case .left: return row * shape.columns + max(column - 1, 0)
+        case .right: return row * shape.columns + min(column + 1, shape.columns - 1)
+        case .up: return max(row - 1, 0) * shape.columns + column
+        case .down: return min(row + 1, shape.rows - 1) * shape.columns + column
         }
-        let candidates = (0..<layout.slotCount).compactMap { other -> (index: Int, score: Double)? in
-            guard other != index, let to = RadialLayout.position(ofCell: other, layout: layout) else { return nil }
-            let dx = to.x - from.x, dy = to.y - from.y
-            let along = dx * ux + dy * uy
-            let across = abs(dx * uy - dy * ux)
-            // 向きから 60° 以内（across ≤ along × √3）
-            guard along > 1, across <= along * 1.733 else { return nil }
-            return (other, along + across * 2)
-        }
-        return candidates.min { $0.score < $1.score }?.index ?? index
     }
 
     /// 複製の置き場所。同じページの次のマスから順に（折り返して）探し、無ければほかのページを前から探す
@@ -122,24 +99,14 @@ enum SettingsGrid {
         return profile.pages[address.page].cells[address.index]
     }
 
-    /// HUD の上の位置の名前。9 のページは 3×3、ほかは円の上の向き（HUDAnnouncement.positionName(_:layout:)）
+    /// ボードの上の位置の名前。9 のページは「左上」「中央」など、ほかは段と左からの番号（HUDAnnouncement.positionName(_:layout:)）
     static func positionName(_ index: Int, layout: PageLayout) -> String {
-        layout == .nine ? positionName(index) : HUDAnnouncement.positionName(index, layout: layout)
+        HUDAnnouncement.positionName(index, layout: layout)
     }
 
-    /// トラックパッド上の位置の名前
+    /// 3×3 のページの位置の名前
     static func positionName(_ index: Int) -> String {
-        switch index {
-        case 0: String(localized: "左上", bundle: .module)
-        case 1: String(localized: "上", bundle: .module)
-        case 2: String(localized: "右上", bundle: .module)
-        case 3: String(localized: "左", bundle: .module)
-        case 4: String(localized: "中央", bundle: .module)
-        case 5: String(localized: "右", bundle: .module)
-        case 6: String(localized: "左下", bundle: .module)
-        case 7: String(localized: "下", bundle: .module)
-        default: String(localized: "右下", bundle: .module)
-        }
+        HUDAnnouncement.positionName(min(max(index, 0), 8))
     }
 
     /// 「マス 5（中央）」

@@ -87,12 +87,12 @@ final class FakeCursor: CursorControlling {
         return monitor.handle(type: type, event: event, from: role)
     }
 
-    /// 9マスを開いた（コントローラーがエンジンの beginPointerSuppression で抑止を始める）
+    /// ボードを開いた（コントローラーがエンジンの beginPointerSuppression で抑止を始める）
     private func open() {
         monitor.isSuppressingPointer = true
     }
 
-    /// 指を離して閉じた（エンジンの endPointerSuppression）
+    /// 閉じた（エンジンの endPointerSuppression）
     private func close() {
         monitor.endPointerSuppression(dropsLateClicks: recorder.dropsLateClicks)
     }
@@ -326,8 +326,8 @@ final class FakeCursor: CursorControlling {
 
     // MARK: マウスとホイール
 
-    /// トラックパッドに触れていない間の押す・移動・ホイールはマウスのもの: セッションを終えてもらい、そのまま渡す（⌘クリックなど）
-    @Test(arguments: [CGEventType.leftMouseDown, .rightMouseDown, .mouseMoved, .leftMouseDragged])
+    /// トラックパッドに触れていない間の押す・ホイールはマウスのもの: セッションを終えてもらい、そのまま渡す（⌘クリックなど）
+    @Test(arguments: [CGEventType.leftMouseDown, .rightMouseDown])
     func aMouseEventWithoutATrackpadTouchEndsTheSessionAndPasses(_ type: CGEventType) throws {
         monitor.isTrackpadTouched = false
         clock.now += TrackpadContact.releaseGrace
@@ -351,15 +351,44 @@ final class FakeCursor: CursorControlling {
         #expect(recorder.events == [.interrupted])
     }
 
-    /// 指が触れている間は、トラックパッドのクリックは捨て、移動は通す（移動を捨てるとポインタが止まり、地図の上で選べない）。どちらも .interrupted にしない
-    @Test func pointerEventsWhileTheTrackpadIsTouchedAreStillDropped() throws {
-        monitor.isTrackpadTouched = true
+    /// 触れていない間の移動では閉じない（ボードは指を離したまま開いている。次に置いた指の動きが、指のフレームより先に届いても閉じない）
+    @Test(arguments: [CGEventType.mouseMoved, .leftMouseDragged])
+    func aMoveWithoutATrackpadTouchKeepsTheSession(_ type: CGEventType) throws {
+        monitor.isTrackpadTouched = false
+        clock.now += TrackpadContact.releaseGrace
         open()
-        #expect(!send(.leftMouseDown, try mouse(.leftMouseDown)))
-        #expect(send(.mouseMoved, try mouse(.mouseMoved)))
+        _ = send(type, try mouse(type))
         #expect(recorder.events.isEmpty)
         #expect(monitor.isSuppressingPointer)
+    }
+
+    /// 指が触れている間にトラックパッドを押し込んだら（クリック）、クリックは捨てて .clicked を知らせる（指の下のマスを押す）。
+    /// 右クリックや移動では知らせない。どれも .interrupted にしない
+    @Test func aClickWhileTheTrackpadIsTouchedPressesTheButton() throws {
+        monitor.isTrackpadTouched = true
+        open()
+        // 押したマスが空きだった（開いたまま）
+        monitor.onEvent = { [recorder] in recorder.events.append($0) }
+        #expect(!send(.leftMouseDown, try mouse(.leftMouseDown)))
+        #expect(recorder.events == [.clicked])
+        #expect(!send(.leftMouseUp, try mouse(.leftMouseUp)))
+        #expect(!send(.rightMouseDown, try mouse(.rightMouseDown, button: .right)))
+        #expect(send(.mouseMoved, try mouse(.mouseMoved)))
+        #expect(recorder.events == [.clicked])
+        #expect(monitor.isSuppressingPointer)
         #expect(cursor.warps.isEmpty)
+    }
+
+    /// .clicked を知らせた先でセッションが終わっても（押したマスを実行して閉じた）、その押下と離すは前面アプリに渡さない
+    @Test func aClickThatEndsTheSessionStaysDropped() throws {
+        monitor.isTrackpadTouched = true
+        open()
+        monitor.onEvent = { [monitor] event in
+            if event == .clicked { monitor.endPointerSuppression(dropsLateClicks: true) }
+        }
+        #expect(!send(.leftMouseDown, try mouse(.leftMouseDown)))
+        #expect(!monitor.isSuppressingPointer)
+        #expect(!send(.leftMouseUp, try mouse(.leftMouseUp)))
     }
 
     /// 指を離した直後に届く「タップでクリック」や慣性のスクロールは、トラックパッドのものとして捨てる
@@ -369,6 +398,8 @@ final class FakeCursor: CursorControlling {
         monitor.isTrackpadTouched = false
         clock.now += TrackpadContact.releaseGrace - 0.01
         #expect(!send(.leftMouseDown, try mouse(.leftMouseDown)))
+        // タップでクリックは指が離れた後に届く。押し込みとは数えない（タップは指のフレームで押す）
+        #expect(recorder.events.isEmpty)
         clock.now += 1
         // 慣性のスクロールは、離してから長く続いてもトラックパッドのもの
         #expect(!send(.scrollWheel, try scroll(phase: 0, momentum: 2)))
@@ -393,8 +424,10 @@ final class FakeCursor: CursorControlling {
         contact.update(isTouched: false, at: 12)
         #expect(!contact.isFromAnotherDevice(click, now: 12 + TrackpadContact.releaseGrace - 0.01))
         #expect(contact.isFromAnotherDevice(click, now: 12 + TrackpadContact.releaseGrace))
-        // 離すと、ジェスチャーは見分けない
+        // 離す・ジェスチャー・移動は見分けない（次に置いた指の動きで閉じないように）
         #expect(!contact.isFromAnotherDevice(PointerEventInfo(type: PointerEventKind.leftMouseUp), now: 20))
+        #expect(!contact.isFromAnotherDevice(PointerEventInfo(type: PointerEventKind.mouseMoved), now: 20))
+        #expect(!contact.isFromAnotherDevice(PointerEventInfo(type: PointerEventKind.leftMouseDragged), now: 20))
         #expect(!contact.isFromAnotherDevice(PointerEventInfo(type: 31), now: 20))
         #expect(contact.isFromAnotherDevice(PointerEventInfo(type: PointerEventKind.scrollWheel, scrollPhase: 1), now: 20))
         #expect(!contact.isFromAnotherDevice(PointerEventInfo(type: PointerEventKind.scrollWheel, momentumPhase: 1), now: 20))

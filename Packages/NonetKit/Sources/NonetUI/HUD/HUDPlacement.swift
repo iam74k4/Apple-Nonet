@@ -32,29 +32,10 @@ enum HUDPlacement {
         screenIndex(containing: point, in: screens).map { screens[$0] }
     }
 
-    /// HUD の見た目の枠（影の余白を含まない。円を囲む正方形）。円の中心が開いたときのポインタに来るように置く。
-    /// 画面の使える範囲（端の余白を除く）に収める（収まらなければ寄せ、NonetController がポインタを円の中心へ動かす）
-    static func hudFrame(size: CGSize, metrics: HUDMetrics, cursor: CGPoint, screen: HUDScreenGeometry) -> CGRect {
-        // AppKit の座標（y は上向き）: 枠の上端は円の中心から outerRadius 上
-        let top = cursor.y + metrics.outerRadius
-        return frame(size: size, centeredAt: CGPoint(x: cursor.x, y: top - size.height / 2), in: screen)
-    }
-
-    /// 帯（注意書き・「練習中」）を円の下に出せるか。枠の下に帯の分（隙間と高さ）が画面の使える範囲（端の余白を除く）に入らなければ、上に出す
-    static func pillFitsBelow(hudFrame: CGRect, metrics: HUDMetrics, screen: HUDScreenGeometry) -> Bool {
-        hudFrame.minY - metrics.pillGap - metrics.pillHeight >= screen.visibleFrame.minY + edgeMargin
-    }
-
-    /// 大きさが変わるとき: 円（枠の上側）を動かさないよう上端をそろえて下へ伸び縮みさせ、画面の使える範囲に収める
-    static func resized(_ frame: CGRect, to size: CGSize, in screen: HUDScreenGeometry) -> CGRect {
-        let rect = CGRect(x: frame.minX, y: frame.maxY - size.height, width: size.width, height: size.height)
-        return integral(clamp(rect, into: screen.visibleFrame.insetBy(dx: edgeMargin, dy: edgeMargin)))
-    }
-
-    /// HUD の枠（AppKit の座標）の中の、円を囲む正方形を、ポインタの座標（主画面の左上が原点、y が下向き）にする。
-    /// 円は枠の上側（帯はその下）。NonetController はこの正方形の中心からの向きと距離でマスを選ぶ
-    static func mapFrame(hudFrame: CGRect, metrics: HUDMetrics, primaryScreen: CGRect) -> CGRect {
-        CGRect(x: hudFrame.minX, y: primaryScreen.maxY - hudFrame.maxY, width: metrics.circleSide, height: metrics.circleSide)
+    /// ボードの見た目の枠（影の余白を含まない）。画面の使える範囲の中央に置く。
+    /// ポインタの場所には合わせない: 押すのはトラックパッドの上の場所で、ポインタは関わらない（どこにあっても同じ場所に出て、探さずに済む）
+    static func boardFrame(size: CGSize, screen: HUDScreenGeometry) -> CGRect {
+        frame(size: size, centeredAt: CGPoint(x: screen.visibleFrame.midX, y: screen.visibleFrame.midY), in: screen)
     }
 
     /// 設定の「HUD の大きさ」で画面の使える範囲（端の余白と影の余白を除く）からはみ出すなら、収まるところまで倍率を下げる

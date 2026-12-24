@@ -158,7 +158,7 @@ struct SettingsCellEditor: View {
 }
 
 extension SettingsModel {
-    /// 「少し長く止めてから実行」（Cell.requiresHold）。ほかのインスペクタの変更と同じく ⌘Z で戻せる
+    /// 「もう一度タップして実行」（Cell.requiresHold）。ほかのインスペクタの変更と同じく ⌘Z で戻せる
     func setRequiresHold(_ isOn: Bool, ofCell id: UUID) {
         updateCell(id: id) { $0.requiresHold = isOn }
     }
