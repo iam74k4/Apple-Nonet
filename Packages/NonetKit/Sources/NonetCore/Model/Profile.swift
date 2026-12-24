@@ -16,8 +16,8 @@ public struct Cell: Codable, Equatable, Identifiable, Sendable {
     public var title: String
     public var icon: CellIcon
     public var action: Action
-    /// 少し長く止めてから実行する（送信・録画など、押し間違えると困るマス）。このマスで指を離して実行するには、
-    /// ふつうより長く（SessionConfiguration.holdDwell）止める（SessionConfiguration.holdCells）。
+    /// 確かめてから実行する（送信・録画など、押し間違えると困るマス）。1回押すと確かめ待ちになり、
+    /// 同じマスをもう一度押すと実行する（SessionConfiguration.confirmCells）。
     /// 設定ファイルの名前は前の版と同じ requiresHUD で、true のときだけ書く
     public var requiresHold: Bool
 
@@ -38,8 +38,8 @@ extension Cell {
     }
 }
 
-/// 1ページに並べるボタンの数（HUD の円に並ぶ鍵の数）。9 は円に8つと真ん中に1つ、ほかは円に並べるだけで、
-/// 真ん中は空き（離すとやめる）。ページごとに選べる。設定ファイルには 9 以外のときだけ buttons として書く
+/// 1ページに並べるボタンの数。ボードはトラックパッドと同じ形の升目（gridShape）で、マスの番号は左上から右へ、上の行から。
+/// ページごとに選べる。設定ファイルには 9 以外のときだけ buttons として書く
 public enum PageLayout: Int, Codable, CaseIterable, Sendable {
     case four = 4
     case six = 6
@@ -50,23 +50,7 @@ public enum PageLayout: Int, Codable, CaseIterable, Sendable {
     /// ボタンの数
     public var slotCount: Int { rawValue }
 
-    /// 円の上の鍵の並び: 上から時計回りに、マスの番号。9 は設定画面の 3×3 と同じ向き（左上のマスは左上の鍵）、
-    /// ほかはマスの番号の順に上から時計回り
-    public var ringCells: [Int] {
-        self == .nine ? [1, 2, 5, 8, 7, 6, 3, 0] : Array(0..<slotCount)
-    }
-
-    /// 真ん中のマス。9 だけ（ほかは真ん中が空きで、離すとやめる）
-    public var centerCell: Int? {
-        self == .nine ? 4 : nil
-    }
-
-    /// 上から時計回りに並べたマスの番号（真ん中は最後）。数を変えるときは、この順に詰め直す（Page.resized(to:)）
-    public var clockwiseCells: [Int] {
-        ringCells + (centerCell.map { [$0] } ?? [])
-    }
-
-    /// トラックパッドの位置で選ぶとき（ポインタが読めないとき）と、エンジンが使う並び。マスの数と同じだけの升目
+    /// ボードの升目（列と行）。トラックパッドの上の場所と、同じ並び
     public var gridShape: GridShape {
         switch self {
         case .four: GridShape(columns: 2, rows: 2)
@@ -98,8 +82,8 @@ public struct Page: Codable, Equatable, Sendable {
     public var cells: [Cell?]
     /// ページの名前（「デバッグ」など）。無ければ nil で、画面では「ページ 2」と出す。HUD の題名にも添える（ResolvedPage.title）
     public var name: String?
-    /// 下のページ（初回の設定では、グローバルの「ユーティリティ」）。HUD で輪の下の外に止めると、どのアプリの前でもこのページへ移る
-    /// （NonetConfiguration.resolvedPages が層の最後に置く）。グローバルのページの1つだけ。アプリのページでは validated() が外す
+    /// 最後に置くページ（初回の設定では、グローバルの「ユーティリティ」）。どのアプリの前でも、ページの並びの最後に出る
+    /// （NonetConfiguration.resolvedPages が最後に置く）。グローバルのページの1つだけ。アプリのページでは validated() が外す
     public var isBelow: Bool
     /// ボタンの数
     public var layout: PageLayout
@@ -123,37 +107,40 @@ public struct Page: Codable, Equatable, Sendable {
     }
 
     /// 中身のあるマスが入りきらない数にするときの、残すページと、入りきらない分を並べたページ。
-    /// 中身のあるマスを上から時計回りの順に並べ、前から layout の数だけ残し、残りは今の数のページに同じ順で並べる。
-    /// 下のページの印（isBelow）は残すページが持ち、入りきらない分のページは持たない。
+    /// 中身のあるマスを番号の順（左上から右へ、上の行から）に並べ、前から layout の数だけ残し、残りは今の数のページに同じ順で並べる。
+    /// 最後に置くページの印（isBelow）は残すページが持ち、入りきらない分のページは持たない。
     /// 入りきるなら overflow は nil（resized(to:) と同じ）
     public func split(to layout: PageLayout) -> (page: Page, overflow: Page?) {
         guard !canResize(to: layout) else { return (resized(to: layout), nil) }
-        let filled = self.layout.clockwiseCells.compactMap { cells.indices.contains($0) ? cells[$0] : nil }
-        func placed(_ cells: ArraySlice<Cell>, in layout: PageLayout, name: String?, isBelow: Bool) -> Page {
-            var result = Array<Cell?>(repeating: nil, count: layout.slotCount)
-            for (position, cell) in zip(layout.clockwiseCells, cells) {
-                result[position] = cell
-            }
-            return Page(cells: result, name: name, layout: layout, isBelow: isBelow)
-        }
+        let filled = cells.compactMap { $0 }
         return (
-            placed(filled.prefix(layout.slotCount), in: layout, name: name, isBelow: isBelow),
-            placed(filled.dropFirst(layout.slotCount), in: self.layout, name: nil, isBelow: false)
+            Page(cells: Array(filled.prefix(layout.slotCount)), name: name, layout: layout, isBelow: isBelow),
+            Page(cells: Array(filled.dropFirst(layout.slotCount)), name: nil, layout: self.layout, isBelow: false)
         )
     }
 
-    /// ボタンの数を変えたページ。上から時計回りの順（PageLayout.clockwiseCells）を保って詰め直す:
-    /// 入りきらなければ、後ろの空きマスから減らす。中身のあるマスが入りきらなければ（canResize が false）、後ろのマスを切り捨てる
+    /// ボタンの数を変えたページ。ボードの上の場所（行と列）をできるだけ保つ: 新しい升目にも同じ行と列があるマスは、そこに置く。
+    /// 入らないマス（無くなった行や列のマス）は、空いている場所へ、番号の順に入れる。
+    /// 中身のあるマスが入りきらなければ（canResize が false）、後ろのマスを切り捨てる
     public func resized(to layout: PageLayout) -> Page {
         guard layout != self.layout else { return self }
-        var ordered = self.layout.clockwiseCells.map { cells.indices.contains($0) ? cells[$0] : nil }
-        while ordered.count > layout.slotCount, let index = ordered.lastIndex(where: { $0 == nil }) {
-            ordered.remove(at: index)
-        }
-        ordered = Array(ordered.prefix(layout.slotCount))
+        let from = self.layout.gridShape
+        let to = layout.gridShape
         var result = Array<Cell?>(repeating: nil, count: layout.slotCount)
-        for (position, cell) in zip(layout.clockwiseCells, ordered) {
-            result[position] = cell
+        var displaced: [Cell] = []
+        for (index, cell) in cells.enumerated() {
+            guard let cell else { continue }
+            let row = index / from.columns
+            let column = index % from.columns
+            if row < to.rows, column < to.columns {
+                result[row * to.columns + column] = cell
+            } else {
+                displaced.append(cell)
+            }
+        }
+        for cell in displaced {
+            guard let free = result.firstIndex(where: { $0 == nil }) else { break }
+            result[free] = cell
         }
         return Page(cells: result, name: name, layout: layout, isBelow: isBelow)
     }

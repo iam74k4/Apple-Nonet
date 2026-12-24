@@ -184,7 +184,7 @@ final class ControllerFakeTouchSource: TouchSource {
 @MainActor
 final class ControllerFakeKeyboard: KeyboardMonitor {
     var cursorLock: CursorLockMethod = .none
-    /// いまのポインタの位置（主画面の左上が原点）。nil なら、マスはトラックパッドの上の指の位置で選ぶ
+    /// いまのポインタの位置（主画面の左上が原点）
     var pointerLocation: CGPoint?
     /// movePointer で動かした先（順に）
     private(set) var movedPointers: [CGPoint] = []
@@ -201,11 +201,11 @@ final class ControllerFakeKeyboard: KeyboardMonitor {
         }
     }
     var onEvent: ((KeyboardEvent) -> Void)?
-    /// コントローラーが入れた、強く長押しで開くときの止める秒数（nil の間は、強く押し込んでも知らせない）
+    /// 強く押し込んで開く開き方は無いので、コントローラーは nil のままにする
     var forcePressHold: TimeInterval?
     /// finishForcePress の答え（順に）。true は開いた（クリックを捨てた）、false は前面アプリに返した
     private(set) var forcePressAnswers: [Bool] = []
-    /// マウスやトラックパッドのボタンを物理的に押し込んでいるか（テストで変える。上の縁から滑らせて開くときに見る）
+    /// マウスやトラックパッドのボタンを物理的に押し込んでいるか（テストで変える。呼ぶ合図で開くときに見る）
     var isMouseButtonDown = false
     /// コントローラーが知らせた、トラックパッドに触れているか（知らされた順）
     var isTrackpadTouched = false {
@@ -259,15 +259,6 @@ final class ControllerFakeKeyboard: KeyboardMonitor {
         forcePressAnswers.append(opened)
     }
 
-    /// トラックパッドを強く押し込んで止めた。本物と同じく、強く長押しで開けるとき（forcePressHold がある）だけ知らせる。知らせたら true
-    @discardableResult
-    func forcePress() -> Bool {
-        guard isRunning, forcePressHold != nil else { return false }
-        // send と違い suppressionAfterEvent には数えない（キーやマウスでの中断だけを数える）
-        onEvent?(.forcePressed)
-        return true
-    }
-
     /// 本物のモニターは動いている間だけイベントを渡す（キーは抑止している間だけ見る）
     func send(_ event: KeyboardEvent) {
         guard isRunning else { return }
@@ -275,10 +266,16 @@ final class ControllerFakeKeyboard: KeyboardMonitor {
         suppressionAfterEvent.append(isSuppressingPointer)
     }
 
-    /// キーが押された。本物と同じく、抑止している（9マスを開いている）間だけ .interrupted を送る
+    /// キーが押された。本物と同じく、抑止している（ボードを開いている）間だけ .interrupted を送る
     func pressKey() {
         guard isSuppressingPointer else { return }
         send(.interrupted)
+    }
+
+    /// 指を置いたままトラックパッドを押し込んだ。本物と同じく、抑止している間で、トラックパッドに触れているときだけ .clicked を送る
+    func click() {
+        guard isSuppressingPointer, isTrackpadTouched else { return }
+        send(.clicked)
     }
 }
 
@@ -454,25 +451,11 @@ final class ControllerFakeHUD: HUDPresenting {
         self.recorder = recorder
     }
 
-    /// show が返す地図の枠（主画面の左上が原点）。nil なら、マスはトラックパッドの上の指の位置で選ぶ
-    var mapFrame: CGRect?
-
     func showPlacementPreview(_ frame: CGRect) {
         guard placementPreview != frame else { return }
         placementPreview = frame
         placementPreviews.append(frame)
         recorder.log("hud:preview")
-    }
-
-    /// showPressProgress（秒）と hidePressProgress（nil）の順
-    private(set) var pressProgress: [TimeInterval?] = []
-
-    func showPressProgress(duration: TimeInterval) {
-        pressProgress.append(duration)
-    }
-
-    func hidePressProgress() {
-        pressProgress.append(nil)
     }
 
     func showScreenshotTray(_ options: ScreenshotTrayAction) {
@@ -486,19 +469,17 @@ final class ControllerFakeHUD: HUDPresenting {
         recorder.log("hud:preview-off")
     }
 
-    func show(_ model: HUDModel) -> CGRect? {
+    func show(_ model: HUDModel) {
         shown.append(model)
         current = model
         isVisible = true
         recorder.log("hud:show")
-        return mapFrame
     }
 
-    func update(_ model: HUDModel) -> CGRect? {
+    func update(_ model: HUDModel) {
         updates.append(model)
         current = model
         recorder.log("hud:update")
-        return nil
     }
 
     func hide() {

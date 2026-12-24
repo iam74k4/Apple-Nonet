@@ -17,9 +17,9 @@ import Testing
         return NonetConfiguration(settings: F.settings(transform), profiles: [global, safari]).validated()
     }
 
-    /// 開いて、cell で止めてから離して実行する
+    /// 開いて、cell をタップして実行する
     private func runFromTheHUD(_ h: ControllerHarness, cell: Int) {
-        h.run(cell, dwell: 0.4)
+        h.run(cell)
     }
 
     // MARK: 最近の実行
@@ -50,7 +50,7 @@ import Testing
         h.start()
         h.open()
         h.frontmost.isOwnWindowKey = true
-        h.choose(2)
+        h.run(2)
         await h.settle()
         #expect(h.controller.recentExecutions.map(\.succeeded) == [false])
     }
@@ -146,7 +146,7 @@ import Testing
         h.frontmost.isOwnWindowKey = true
         h.lift()
         await h.settle()
-        #expect(h.haptics.events == [.activation, .boundary, .rejected])
+        #expect(h.haptics.events == [.activation, .rejected])
         #expect(h.performer.calls.isEmpty)
     }
 
@@ -242,14 +242,14 @@ import Testing
         #expect(h.hud.shown.isEmpty)
     }
 
-    /// 開いている間に試用期間が終わった: 離したマスは実行せず、受け付けなかった触覚と、終わったことの記録を残す
+    /// 開いている間に試用期間が終わった: タップしたマスは実行せず、受け付けなかった触覚と、終わったことの記録を残す
     @Test func aTrialThatEndsWhileOpenRefusesTheButton() async throws {
         let h = try ControllerHarness(trialDaysUsed: Double(LicenseManager.trialDays) - 0.01)
         h.start()
         h.open()
         #expect(h.hud.shown.count == 1)
         h.clock.advance(days: 0.02)
-        h.choose(2)
+        h.run(2)
         await h.settle()
         #expect(h.performer.calls.isEmpty)
         #expect(h.haptics.events.contains(.rejected))

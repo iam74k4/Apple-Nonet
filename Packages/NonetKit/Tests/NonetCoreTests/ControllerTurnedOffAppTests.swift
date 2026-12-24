@@ -1,5 +1,5 @@
 // 担当: engine（ui-settings が足した確かめ）。「このアプリでは Nonet を使わない」（ProfileMode.off）のアプリが前面のとき、
-// 強く押し込んでも9マスを開かず（クリックも預からず）、ポインタも止めないか。既定: 前面は Safari
+// 呼ぶ合図（4本指のタップ）をしてもボードを開かず、ポインタも止めないか。既定: 前面は Safari
 import Foundation
 import Testing
 @testable import NonetCore
@@ -24,15 +24,13 @@ import Testing
         #expect(h.controller.lastExecution == nil)
     }
 
-    @Test func forcePressingDoesNothingInAnAppWhereNonetIsOff() async throws {
+    @Test func summoningDoesNothingInAnAppWhereNonetIsOff() async throws {
         let h = try harness()
         h.start()
         h.run(2)
-        h.open()
+        h.summon()
         h.advance(1)
-        h.touch(on: 4)
-        h.advance(0.2)
-        h.lift()
+        h.tap(4)
         await h.settle()
         expectNoSession(h)
     }
@@ -45,16 +43,16 @@ import Testing
         h.open()
         #expect(h.keyboard.isSuppressingPointer)
         #expect(h.hud.shown.count == 1)
-        h.liftAndClose()
+        h.closeIfOpen()
     }
 
     /// 試用期間が終わっていても、Nonet を使わないアプリでは何も知らせない（トーストも触覚も出さない）
     @Test func anEndedTrialSaysNothingInAnAppWhereNonetIsOff() async throws {
         let h = try harness(trialEnded: true)
         h.start()
-        h.open()
+        h.summon()
         h.advance(0.3)
-        h.lift()
+        h.tap(2)
         await h.settle()
         expectNoSession(h)
         #expect(h.hud.toasts.isEmpty)

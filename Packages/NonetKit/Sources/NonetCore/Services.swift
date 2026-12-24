@@ -59,20 +59,21 @@ public protocol TouchSource: AnyObject {
 // MARK: - キーボードとポインタ
 
 public enum KeyboardEvent: Equatable, Sendable {
-    /// 9マスを開いている（ポインタを抑止している）間に、キーや修飾キーが押された（そのキーは前面アプリに渡す）。
-    /// トラックパッドに触れていない間に届いたマウスやホイールのイベントも同じ
+    /// ボードを開いている（ポインタを抑止している）間に、キーや修飾キーが押された（そのキーは前面アプリに渡す）。
+    /// トラックパッドに触れていない間に届いた、マウスのクリックやホイールも同じ
     case interrupted
+    /// ボードを開いている間に、指を置いたままトラックパッドを押し込んだ（クリック。前面アプリには渡さない）。指の下のマスを押す
+    case clicked
     /// トラックパッドのどこかを強く押し込み（強めのクリックの2段目）、そのまま forcePressHold だけ止めた。
-    /// そのクリックはまだ前面アプリに渡していない（預かっている）。受け取ったら、9マスを開くかを決めて finishForcePress で答える
+    /// 強く押し込んで開く開き方は無くなったので、いまは届かない（forcePressHold を入れない）。届いたら finishForcePress(opened: false) で返す
     case forcePressed
-    /// 強めのクリックの2段目まで押し込んだ。hold 秒止めると .forcePressed が来る（その間、ポインタに輪を見せる）
+    /// 強めのクリックの2段目まで押し込んだ（forcePressHold を入れているときだけ）
     case forcePressStarted(hold: TimeInterval)
-    /// 押し込んだが、止め終える前に離した・動かした（輪を消す。クリックは前面アプリに返した）
+    /// 押し込んだが、止め終える前に離した・動かした
     case forcePressCancelled
 }
 
-/// キーボードとポインタのイベントタップ。9マスはトラックパッドを強く押し込んで開くので、キーボードは開いている間だけ見る。
-/// 強く長押しで開けるとき（forcePressHold が nil でない）は、トラックパッドで押した左クリックを、強く押し込んで止めたかが分かるまで預かる
+/// キーボードとポインタのイベントタップ。ボードは4本指のタップ（指のフレームで見分ける）で呼ぶので、キーボードとポインタは開いている間だけ見る
 @MainActor
 public protocol KeyboardMonitor: AnyObject {
     var cursorLock: CursorLockMethod { get set }
@@ -83,7 +84,7 @@ public protocol KeyboardMonitor: AnyObject {
     /// メインスレッドで呼ばれる
     var onEvent: ((KeyboardEvent) -> Void)? { get set }
     /// トラックパッドにいま指が触れているか（NonetController が指のフレームから知らせる）。
-    /// 抑止中に、トラックパッドに触れていない間（離してから少し経った後）に届いた押す・スクロール・移動は、
+    /// 抑止中に、トラックパッドに触れていない間（離してから少し経った後）に届いた押す・スクロールは、
     /// マウスやホイールのものとみなす。そのイベントは手を加えずに前面アプリに渡し、.interrupted を1回送る
     var isTrackpadTouched: Bool { get set }
     /// マウスやトラックパッドのボタンが、いま物理的に押されているか（どのボタンでも）
@@ -102,11 +103,9 @@ public protocol KeyboardMonitor: AnyObject {
     /// isSuppressingPointer を false にする。dropsLateClicks なら、その直後の短い間に届くクリックの「押す」も捨てる
     /// （終わる直前に離れた指の「タップでクリック」が、抑止の後に遅れて届くことがあるため）
     func endPointerSuppression(dropsLateClicks: Bool)
-    /// いまのポインタの位置（主画面の左上が原点、y が下向き）。分からなければ nil。
-    /// 9マスを開いている間、ポインタはふだんどおり動き（前面のアプリには渡さない）、HUD の地図の上でポインタが乗っているマスを選ぶ
+    /// いまのポインタの位置（主画面の左上が原点、y が下向き）。分からなければ nil
     var pointerLocation: CGPoint? { get }
-    /// 抑止中に、ポインタを point（主画面の左上が原点、y が下向き）へ動かす。開いたときに一度だけ、地図の奥の外枠の帯の中央へ置く
-    /// （画面の端で HUD の枠を寄せたとき）。抑止中でなければ何もしない
+    /// 抑止中に、ポインタを point（主画面の左上が原点、y が下向き）へ動かす。抑止中でなければ何もしない
     func movePointer(to point: CGPoint)
 }
 
@@ -125,7 +124,7 @@ extension KeyboardMonitor {
     /// クリックを預からない実装の既定
     public func finishForcePress(opened: Bool) {}
 
-    /// ポインタの位置を知らない実装の既定（マスはトラックパッドの上の指の位置で選ぶ）
+    /// ポインタの位置を知らない実装の既定
     public var pointerLocation: CGPoint? { nil }
 
     /// ポインタを動かさない実装の既定
@@ -144,19 +143,18 @@ extension KeyboardMonitor {
 // MARK: - 触覚
 
 public enum HapticEvent: Equatable, Sendable {
-    /// 指がマスの境界をまたいだ
+    /// 滑らせた指がマスの境界をまたいだ
     case boundary
     case pageChange
-    /// 上下の帯に止めて、アプリとグローバルの層を切り替えた（ページの2打と指で見分けられる、強めの1打）
+    /// いまは使わない（上下の層の切り替えは無くなった）。触覚の実装とテストのために残してある
     case layerChange
-    /// 少し長く止めるマスを止め終えた（いま離すと実行する）
+    /// 確かめるマスを1回押した（もう一度押すと実行する）
     case holdReady
     case execute
-    /// トラックパッドを強く押し込んで9マスを開いた（開いたことを指に知らせる）
+    /// ボードを開いた（開いたことを指に知らせる）
     case activation
-    /// 受け付けたが何もしなかった（外枠・境界の帯・空きマスで離した・止める時間が足りずに離した・2本以上の指で離した・
-    /// 試用期間の終了や Nonet のウィンドウで実行しなかった・切り替える先の無い向きへスワイプした）。
-    /// 「何も起きなかった」と「届かなかった」を指で見分けられるように
+    /// 受け付けたが何もしなかった（境界の線の上・空きマスを押した・試用期間の終了や Nonet のウィンドウで実行しなかった・
+    /// 送る先のページが無いのにスワイプした）。「何も起きなかった」と「届かなかった」を指で見分けられるように
     case rejected
 }
 
@@ -178,7 +176,7 @@ public struct RunningAppInfo: Equatable, Sendable {
 }
 
 public struct ActionContext: Sendable {
-    /// 9マスを開いたときに前面にあったアプリ
+    /// ボードを開いたときに前面にあったアプリ
     public var frontmostApp: RunningAppInfo?
     /// 長く掛かるアクションが、前面アプリの選択テキストや URL を読み終えた（⌘C も戻し終えた）ときに呼ぶ。
     /// そこで後の実行に順番を譲る（読み終える前に後のキー入力（⌘W など）が届かないように）
@@ -219,7 +217,7 @@ public protocol FrontmostAppObserving: AnyObject {
     /// current は Nonet を数えないので、別に聞く。Nonet が前面のアプリでも、キーのウィンドウが無ければ false
     var isOwnWindowKey: Bool { get }
     /// 前面のアプリがブラウザなら、前面のウインドウで見ているページのホスト名（サイトごとのボタン）。
-    /// 9マスを開くときに呼ぶ（読むのに少し掛かることがある）。ブラウザでない・読めなければ nil
+    /// ボードを開くときに呼ぶ（読むのに少し掛かることがある）。ブラウザでない・読めなければ nil
     func currentSiteHost() -> String?
 }
 
@@ -322,13 +320,10 @@ public protocol Scheduler: AnyObject {
 
 @MainActor
 public protocol HUDPresenting: AnyObject {
-    /// HUD を出す。開いたときのポインタのすぐ下に地図を置き、地図の枠（主画面の左上が原点、y が下向き）を返す。
-    /// 開いている間は、この枠の上でポインタが乗っているマスを選ぶ（ControllerPointerSelection）
-    @discardableResult
-    func show(_ model: HUDModel) -> CGRect?
-    /// 表示中の HUD を更新する（ハイライトやページ）。帯や行が増減して枠が変わったら、新しい地図の枠を返す（変わらなければ nil でもよい）
-    @discardableResult
-    func update(_ model: HUDModel) -> CGRect?
+    /// HUD（ボード）を、ポインタのある画面の中央に出す
+    func show(_ model: HUDModel)
+    /// 表示中の HUD を更新する（ハイライトやページ）
+    func update(_ model: HUDModel)
     func hide()
     func showToast(_ toast: ToastModel)
     /// AI の結果など、読んでコピーできる文を出す（閉じるまで残る）
@@ -341,9 +336,6 @@ public protocol HUDPresenting: AnyObject {
     /// 最近のスクリーンショットのトレイを、HUD を出していた場所（無ければポインタ）の近くに出す。
     /// 探す・並べる・コピーする・ドラッグさせる・閉じるは画面が受け持つ（ScreenshotFolder で探す）
     func showScreenshotTray(_ options: ScreenshotTrayAction)
-    /// 強く押し込んでから開くまでの間、ポインタの周りに duration で満ちる輪を出す（止め終えたら9マスが開く）
-    func showPressProgress(duration: TimeInterval)
-    func hidePressProgress()
 }
 
 extension HUDPresenting {
@@ -357,10 +349,6 @@ extension HUDPresenting {
     /// トレイを出さない実装の既定
     public func showScreenshotTray(_ options: ScreenshotTrayAction) {}
 
-    /// 輪を出さない実装の既定
-    public func showPressProgress(duration: TimeInterval) {}
-    public func hidePressProgress() {}
-
 }
 
 // MARK: - ウインドウを置く
@@ -373,7 +361,7 @@ public protocol WindowPlacing: AnyObject {
     func place(_ region: WindowRegion, app: RunningAppInfo?) async throws
     /// 置いたときの枠（HUD で光らせている間のプレビュー用）。ウインドウが無ければ nil
     func targetFrame(for region: WindowRegion, app: RunningAppInfo?) -> CGRect?
-    /// 9マスを開くたびに呼ぶ。下見のために覚えたウインドウの場所を忘れる（閉じている間にウインドウが動いたかもしれない）
+    /// ボードを開くたびに呼ぶ。下見のために覚えたウインドウの場所を忘れる（閉じている間にウインドウが動いたかもしれない）
     func resetPreview()
 }
 

@@ -75,9 +75,9 @@ import Testing
         let h = try harness(first: action)
         h.start()
         h.open()
-        h.choose(0)
+        h.run(0)
         await h.waitUntil { h.performer.calls.count == 1 }
-        h.choose(1)
+        h.run(1)
         // 始めに前面アプリの選択などを読むので、少しの間は後のキー入力を送らない
         await h.waitUntil { h.performer.calls.count > 1 }
         #expect(h.performer.actions == [action])
@@ -100,9 +100,9 @@ import Testing
         h.performer.readsContextFirst = true
         h.start()
         h.open()
-        h.choose(0)
+        h.run(0)
         await h.waitUntil { h.performer.calls.count == 1 }
-        h.choose(1)
+        h.run(1)
         await h.waitUntil { h.performer.calls.count > 1 }
         #expect(h.performer.actions == [action])
         h.advance(P.longRunningMinimumHold)
@@ -121,8 +121,8 @@ import Testing
         let h = try ControllerHarness(configuration: configuration(first: Self.build))
         h.start()
         h.open()
-        h.choose(0)
-        h.choose(1)
+        h.run(0)
+        h.run(1)
         await h.settle()
         #expect(h.performer.actions == [Self.build.action, F.newTab.action])
         #expect(h.scheduler.pending.allSatisfy { $0.delay != P.longRunningHold })

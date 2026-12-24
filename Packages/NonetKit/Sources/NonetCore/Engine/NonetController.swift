@@ -7,7 +7,7 @@ let controllerLogger = Logger(subsystem: "com.iam74k4.Nonet", category: "engine"
 
 public enum ControllerStatus: Equatable, Sendable {
     case stopped
-    /// 強く押し込んで止めるのを待っている
+    /// 呼ぶ合図（4本指のタップ）を待っている
     case running
     /// 設定で無効にしている
     case disabled
@@ -72,30 +72,26 @@ public struct RunningAction: Identifiable, Equatable, Sendable {
     }
 }
 
-/// 9マスを開いて、何も実行せずに指を離して閉じたときの記録。初回の案内の練習（外枠に出してやめる）で使う
+/// ボードを開いて、何も実行せずに閉じたときの記録。初回の案内の練習（開いて、閉じる）で使う
 public struct CancellationRecord: Equatable, Sendable {
-    public var reason: SessionCancellation
+    /// 閉じた理由（dismissed・interrupted・timeout。実行して閉じたときは記録しない）
+    public var reason: SessionEndReason
     public var date: Date
-    /// ポインタで選ぶとき、開いてからポインタを真ん中から出さずに離した（外枠扱いで閉じたが、外枠まで動かしてはいない）
-    public var liftedBeforeMoving: Bool
 
-    public init(reason: SessionCancellation, date: Date, liftedBeforeMoving: Bool = false) {
+    public init(reason: SessionEndReason, date: Date) {
         self.reason = reason
         self.date = date
-        self.liftedBeforeMoving = liftedBeforeMoving
     }
 }
 
-/// Nonet の本体。強く押し込んで止めると開く → 滑らせて選ぶ → 指を離して実行 の流れを動かし、設定を持つ。
-/// 仕様は docs/architecture.md の「操作の仕様」。強く押し込んだかは KeyboardMonitor（イベントタップ）、セッションの規則は SessionEngine が持ち、
+/// Nonet の本体。呼ぶ（4本指のタップでボードを開く）→ 読む（名前の付いたボタン）→ 押す（トラックパッドの同じ場所をタップ）の流れを動かし、設定を持つ。
+/// 仕様は docs/architecture.md の「操作の仕様」。呼ぶ合図は MultiFingerTapRecognizer、セッションの規則は SessionEngine が持ち、
 /// ここはトラックパッド・キーボード・タイマーをそれらに渡し、出力を HUD・触覚・実行につなぐ
 @MainActor
 @Observable
 public final class NonetController {
     /// 権限・トラックパッド・セキュア入力を確かめ直す間隔
     static let pollInterval: TimeInterval = 2
-    /// これより短い止める時間（開きやすい）では、押し込んでから開くまでの輪を出さない（出た瞬間に消えてちらつくだけ）
-    static let pressProgressMinimum: TimeInterval = 0.2
     /// テスト実行で、アプリを前面に出してから待つ時間
     static let activationDelay: TimeInterval = 0.4
     /// それでも前面にならないとき（起動に時間がかかるとき）に確かめ直す間隔と回数
@@ -124,12 +120,12 @@ public final class NonetController {
     /// メニューバーのアイコンがいま見えているか（ノッチの陰などに隠れていないか）。見えなければ、メニューバーを指すトーストの代わりに、
     /// アプリケーションフォルダから開き直す（設定が開く）よう言う。ui-shell が入れる（既定は見えている）
     @ObservationIgnored public var isMenuBarIconVisible: @MainActor () -> Bool = { true }
-    /// 最後に、9マスを開いて何も実行せずに指を離したとき（外枠で離した など）。練習モードでも記録する
+    /// 最後に、ボードを開いて何も実行せずに閉じたとき（もう一度4本指でタップした・キーを押した など）。練習モードでも記録する
     public private(set) var lastCancellation: CancellationRecord?
+    /// ボードを開いているか（初回の案内の練習で、開けたことを見せる）
+    public private(set) var isBoardOpen = false
     /// true の間はアクションを実行せず、lastExecution に記録だけする（初回起動の練習用）
-    public var isPracticeMode = false {
-        didSet { updateForcePressArming() }
-    }
+    public var isPracticeMode = false
     /// true の間はセッションを始めない（設定画面でキーを記録しているとき）
     public var isRecordingKeys = false {
         didSet {
@@ -137,7 +133,6 @@ public final class NonetController {
             if isRecordingKeys, !oldValue {
                 endSession()
             }
-            updateForcePressArming()
         }
     }
     /// 保存された設定が無かった（初回起動）
@@ -167,15 +162,8 @@ public final class NonetController {
     @ObservationIgnored private var isStarted = false
     @ObservationIgnored private var isTouchSourceRunning = false
     @ObservationIgnored private var isHUDVisible = false
-    /// 開いている間の、HUD の枠（円を囲む正方形。主画面の左上が原点、y が下向き。HUDPresenting.show が返す）。ポインタの位置をこの枠の中心からの向きと距離でマスに写す
-    @ObservationIgnored private var hudMapFrame: CGRect?
-    /// HUD を出した（ポインタを円の中心へ動かした）時刻。これより前に受け取ったフレームのポインタは、円の中心にいたことにする
-    @ObservationIgnored private var hudShownAt: TimeInterval?
-    /// ポインタの位置をマスに写す（ヒステリシスのために直前の場所を持つ）。開くたびに作り直す
-    @ObservationIgnored private var pointerSelection = ControllerPointerSelection()
-    /// 最後に HUD に渡したエンジンの状態。ポインタが中央から出た（HUDModel.isWaitingAtCenter が変わる）のに
-    /// エンジンの状態が変わらなかったときに、HUD だけを描き直すため
-    @ObservationIgnored private var lastHUDState: SessionHUDState?
+    /// 呼ぶ合図（4本指のタップ）を見分ける。フレームはセッションの外の分もすべて渡す
+    @ObservationIgnored private var summon = MultiFingerTapRecognizer()
     @ObservationIgnored private var tickTask: (any ScheduledTask)?
     @ObservationIgnored private var pollTask: (any ScheduledTask)?
     /// エンジンの出力を処理している間に来た入力（出力の処理からエンジンを呼び直さないように、順に処理する）
@@ -187,20 +175,11 @@ public final class NonetController {
     @ObservationIgnored private var saveFailureNotice: String?
     /// 開いたときに最後に license.refresh() を頼んだ時刻（Scheduler.now）
     @ObservationIgnored private var lastLicenseRefresh: TimeInterval?
-    /// もう1つの開き方（上の縁からの滑り込み。openGesture が edgeSlide か both のとき）。フレームはセッションの外の分もすべて渡す
-    @ObservationIgnored private var opener = EdgeSlideRecognizer()
-    /// 上の縁からの滑り込みを見分けてから、開くまで待っている（EdgeSlideRecognizer.entryConfirmDelay）
-    @ObservationIgnored private var pendingOpen: (any ScheduledTask)?
-    /// pendingOpen を決めた、上の縁から滑らせた指（同じフレームで指が入れ替わったら開かない）
-    @ObservationIgnored private var pendingOpenFingerID: Int?
-    /// 強く押し込んで（か、上の縁で触れ始めて）から、指を離すまでの ProcessInfo のアクティビティ。メニューバーのアプリはウィンドウが無いと App Nap で
-    /// タイマーがまとめて遅らされることがあるので、止めて切り替えるまでの時間・少し長く止めるマスを
-    /// 遅らせない。ふつうにポインタを動かすだけのタッチでは持たない（電力を使わない）
+    /// ボードを開いてから閉じるまでの ProcessInfo のアクティビティ。メニューバーのアプリはウィンドウが無いと App Nap で
+    /// タイマーがまとめて遅らされることがあるので、開いている間の時間切れと HUD の更新を遅らせない
     @ObservationIgnored private var latencyActivity: NSObjectProtocol?
     /// 閉じた後のライセンスの数え直し（止めるときは取り消す）
     @ObservationIgnored private var licenseRefreshTask: (any ScheduledTask)?
-    /// HUD を隠したとき、ポインタがまだ開いた直後の真ん中にいた（hideHUD で覚え、.sessionEnded で使って戻す）
-    @ObservationIgnored private var wasHiddenBeforeMoving = false
     /// 初回起動で、claude を調べ終えてからプリセットを作り直す（rebuildFirstPresetsWhenResolved）
     @ObservationIgnored private var firstPresetsRebuild: Task<Void, Never>?
     /// Nonet のウィンドウが前面で開かなかったことを、この起動で知らせた（知らせるのは1回だけ）
@@ -219,8 +198,6 @@ public final class NonetController {
     @ObservationIgnored private var nextRunningActionID = 0
     /// 開けない理由（許可なし・パスワードの入力中）ごとに、最後にトーストで知らせた時刻（Scheduler.now）
     @ObservationIgnored private var lastRefusalToasts: [ControllerStatus: TimeInterval] = [:]
-    /// 開いてすぐ指を離して閉じた回数（開きやすさの案内を出すため）
-    @ObservationIgnored private var accidentalOpens = AccidentalOpenTracker()
     /// 今の日時（記録の日時と、試用期間の知らせを1日に1回にするため。テストで差し替える）
     @ObservationIgnored var currentDate: () -> Date = { Date() }
 
@@ -259,7 +236,9 @@ public final class NonetController {
         services.keyboard.onEvent = { [weak self] event in
             self?.handleKeyboard(event)
         }
-        // セッションの外のフレームも渡す（開いたときに触れている指をエンジンが知っておくため）
+        // 開いている間は、ポインタをその場に止める（マスはトラックパッドの上の指の場所で押す）
+        services.keyboard.cursorLock = .automatic
+        // セッションの外のフレームも渡す（呼ぶ合図を見分け、開いたときに触れている指をエンジンが知っておくため）
         services.touchSource.onFrame = { [weak self] frame in
             self?.receiveTouches(frame)
         }
@@ -269,7 +248,6 @@ public final class NonetController {
         services.frontmostApp.start()
         refreshServices()
         updateActiveProfile()
-        updateForcePressArming()
         controllerLogger.info("開始しました（状態: \(String(describing: self.status), privacy: .public)）")
     }
 
@@ -288,8 +266,6 @@ public final class NonetController {
             pollTask = nil
             firstPresetsRebuild?.cancel()
             firstPresetsRebuild = nil
-            services.keyboard.forcePressHold = nil
-            cancelPendingOpen()
             services.keyboard.onEvent = nil
             services.touchSource.onFrame = nil
             services.frontmostApp.onChange = nil
@@ -302,7 +278,8 @@ public final class NonetController {
             }
             engine = SessionEngine()
             session = nil
-            opener = EdgeSlideRecognizer()
+            isBoardOpen = false
+            summon.reset()
             controllerLogger.info("停止しました")
         }
         saver.flush()
@@ -445,122 +422,53 @@ public final class NonetController {
 
     // MARK: - キーボード
 
-    /// .interrupted は開いている間だけ届く（キーボードモニターは、ポインタを抑止している間だけキーボードを見る）。
-    /// .forcePressed は強く長押しで開けるとき（forcePressHold を入れている間）だけ届く
+    /// .interrupted と .clicked は開いている間だけ届く（キーボードモニターは、ポインタを抑止している間だけキーボードとポインタを見る）
     private func handleKeyboard(_ event: KeyboardEvent) {
         switch event {
         case .interrupted:
             send(.interrupted(at: services.scheduler.now))
+        case .clicked:
+            send(.click(at: services.scheduler.now))
         case .forcePressed:
-            hud.hidePressProgress()
-            services.keyboard.finishForcePress(opened: openFromForcePress())
-        case .forcePressStarted(let hold):
-            // 押し込みを感じたら、止めておけば開くことを見せる（途中で離すとふつうのクリックになる）。すぐ開く段では出さない
-            if hold >= Self.pressProgressMinimum {
-                hud.showPressProgress(duration: hold)
-            }
-        case .forcePressCancelled:
-            hud.hidePressProgress()
+            // 強く押し込んで開く開き方は無い（クリックを預からないので届かない）。届いたら、クリックを前面アプリに返す
+            services.keyboard.finishForcePress(opened: false)
+        case .forcePressStarted, .forcePressCancelled:
+            break
         }
     }
 
     // MARK: - 開く
 
-    /// 開いている間に、フレームの指の位置にするポインタの位置。トラックパッドのスレッドで受け取ったときの位置（TouchFrame.pointer）を使う:
-    /// メインスレッドが止まってまとめて届いたとき、届いたときの位置を古いフレームにも使うと、ポインタがマスにいなかった間も
-    /// そこで止めていたことになり、少し長く止めるマスまで止めずに実行してしまう。
-    /// HUD を出す（ポインタを円の中心へ動かす）より前に受け取ったフレームは、円の中心（開いた直後と同じ）。位置が無ければ今の位置
-    private func sessionPointer(for frame: TouchFrame, map: CGRect) -> CGPoint? {
-        guard let captured = frame.pointer else { return services.keyboard.pointerLocation }
-        if let shownAt = hudShownAt, frame.timestamp < shownAt {
-            return ControllerPointerSelection.startPoint(in: map)
-        }
-        return captured
-    }
-
-    /// トラックパッドのフレーム。エンジンに渡す（開いたとき、エンジンはいま触れている指で選び始める）。
-    /// アクセシビリティの許可が無い間は、エンジンにもポインタにも触れない
+    /// トラックパッドのフレーム。エンジンに渡し（開いている間は、指の場所でマスを押す）、呼ぶ合図（4本指のタップ）を見分ける。
+    /// アクセシビリティの許可が無い間は、エンジンには渡さない（開けない）。呼ぶ合図は見て、開けない理由を知らせる
     private func receiveTouches(_ frame: TouchFrame) {
         let touching = !frame.touching.isEmpty
         if touching != isTrackpadTouched {
             isTrackpadTouched = touching
             services.keyboard.isTrackpadTouched = touching
-            if !touching, !engine.isInSession {
-                endLatencyActivity()
+        }
+        if status != .needsAccessibility {
+            // トラックパッドの続きが来なくなって離れたことにしたフレーム。置いていたマスを押したことにせず、何も実行せずに閉じる
+            if frame.isSynthesizedLift {
+                send(.interrupted(at: frame.timestamp))
             }
+            send(.touches(frame))
         }
-        let canOpen = status != .needsAccessibility
-        if canOpen {
-            passTouchesToEngine(frame)
-        }
-        guard configuration.settings.openGesture.usesEdgeSlide else { return }
-        // 待つ間に2本目の指が触れた・指が離れた・別の指に入れ替わったなら、開かない（2本指のスクロールを始めた・短くなぞっただけ・
-        // 滑らせた指を離したフレームで別の指が触れた。その指は縁から滑らせていない）
-        if frame.touching.count != 1 || frame.touching.first?.id != pendingOpenFingerID {
-            cancelPendingOpen()
-        }
-        // 開きやすさは設定からそのつど入れる（触れ始めた後に変えても、そのタッチは触れたときの決まりで見る）
-        let thresholds = EdgeSlideRecognizer.Thresholds(configuration.settings.openSensitivity)
-        if opener.thresholds != thresholds {
-            opener.thresholds = thresholds
-        }
-        switch opener.apply(frame, isSessionActive: engine.isInSession) {
-        case .none:
-            break
-        case .touchBeganInBand:
-            beginLatencyActivity()
-        case .slid:
-            scheduleOpen(fingerID: frame.touching.first?.id)
+        // エンジンに渡した後で見る（合図の指が離れたフレームを、エンジンが先に受け取っている）
+        if summon.apply(frame) {
+            toggleBoard()
         }
     }
 
-    /// 上の縁からの滑り込みを見分けた。entryConfirmDelay だけ待って、1本指のままなら開く（待つ間のフレームに頼らず、タイマーで待つ）
-    private func scheduleOpen(fingerID: Int?) {
-        cancelPendingOpen()
-        pendingOpenFingerID = fingerID
-        pendingOpen = services.scheduler.schedule(after: EdgeSlideRecognizer.entryConfirmDelay) { [weak self] in
-            guard let self else { return }
-            self.pendingOpen = nil
-            self.pendingOpenFingerID = nil
-            guard self.isTrackpadTouched else { return }
-            self.openFromEdge()
-        }
-    }
-
-    private func cancelPendingOpen() {
-        pendingOpen?.cancel()
-        pendingOpen = nil
-        pendingOpenFingerID = nil
-    }
-
-    /// 上の縁からの滑り込みで開く。ボタンを押し込んだまま（クリックしたままドラッグを始めるところ）なら開かない。
-    /// ほかの決まりは強く押し込んだときと同じ（openSession）。許可が無いときも、開けない理由を知らせる（滑り込みは指のフレームで見分けるので、
-    /// イベントタップが無くても届く）
-    private func openFromEdge() {
-        guard !services.keyboard.isMouseButtonDown else {
+    /// 呼ぶ合図（4本指のタップ）: 閉じていれば開き、開いていれば何もせずに閉じる。
+    /// ボタンを押し込んだまま（ドラッグの途中）なら開かない
+    private func toggleBoard() {
+        if engine.isInSession {
+            send(.close(at: services.scheduler.now))
+        } else if !services.keyboard.isMouseButtonDown {
+            openSession()
+        } else {
             controllerLogger.debug("ボタンが押されているため、開きません")
-            return
-        }
-        _ = openSession()
-    }
-
-    /// フレームをエンジンに渡す。開いている間は、ポインタの位置で選んだマスを指の位置にする
-    private func passTouchesToEngine(_ frame: TouchFrame) {
-        // トラックパッドの続きが来なくなって離れたことにしたフレーム。光っているマスで離したことにせず、何も実行せずに閉じる
-        if frame.isSynthesizedLift {
-            send(.interrupted(at: frame.timestamp))
-        }
-        // 開いている間は、HUD の中心からのポインタの向きと距離で決めたマスの位置を指の位置にする（HUD が無ければポインタは読まない）
-        let pointer = engine.isInSession ? hudMapFrame.flatMap { sessionPointer(for: frame, map: $0) } : nil
-        let wasWaitingAtCenter = pointerSelection.isWaitingAtCenter
-        // いまのページのボタンの数で、円の鍵の並びとエンジンの升目が変わる
-        let layout = session?.layout(ofPage: lastHUDState?.page ?? 0) ?? .nine
-        send(.touches(pointerSelection.frame(frame, pointer: pointer, map: hudMapFrame, layout: layout)))
-        // 中央から出たのにエンジンの状態が変わらなかった（外枠のまま）ときも、HUD の「開いた直後」の見た目を解く
-        if wasWaitingAtCenter, !pointerSelection.isWaitingAtCenter, isHUDVisible, let session, let state = lastHUDState {
-            if let map = hud.update(hudModel(session, state: state)) {
-                hudMapFrame = map
-            }
         }
     }
 
@@ -568,7 +476,7 @@ public final class NonetController {
         guard latencyActivity == nil else { return }
         latencyActivity = ProcessInfo.processInfo.beginActivity(
             options: [.userInitiatedAllowingIdleSystemSleep, .latencyCritical],
-            reason: "9マスを開いている"
+            reason: "ボードを開いている"
         )
     }
 
@@ -578,29 +486,22 @@ public final class NonetController {
         latencyActivity = nil
     }
 
-    /// トラックパッドを強く押し込んで止めた。開いてよければセッションを始める。開いた・開かずに試用期間の終わりを知らせたなら true
-    /// （そのクリックは前面アプリに渡さない）、開かなかったなら false（クリックを前面アプリに返す: ポインタの下でふつうに押したことになる）。
+    /// 開いてよければセッションを始める。開いた・開かずに試用期間の終わりを知らせたなら true。
     /// 始められない状態（無効・セキュア入力・キーの記録中・「このアプリでは Nonet を使わない」）・Nonet のウィンドウがキー（練習中を除く）なら、
-    /// 開かない。セキュア入力は、開かない理由をトーストと触覚で知らせる（explainWhyNotOpening）。
+    /// 開かない。許可が無い・セキュア入力は、開かない理由をトーストと触覚で知らせる（explainWhyNotOpening）。
     /// 試用期間が終わっていたら開かず、終わったことと次にすることをトースト1つと触覚で知らせる
-    /// （開く動きは1回の押し込みで1回なので、トーストも1回）
-    private func openFromForcePress() -> Bool {
-        openSession()
-    }
-
-    /// 開いてよければセッションを始める（強く押し込んだときと、上の縁から滑らせたとき）。返す値は openFromForcePress と同じ
+    @discardableResult
     private func openSession() -> Bool {
         guard !engine.isInSession else { return false }
         guard canBeginSession() else {
             explainWhyNotOpening()
             return false
         }
-        // Nonet のウィンドウ（設定など）がキーなら開かない。送るキーや読む選択範囲が Nonet のウィンドウのものになり、
-        // 設定でマスをドラッグするなど、トラックパッドを使っている最中でもある。初回の案内の練習は、案内のウィンドウの上で試す
+        // Nonet のウィンドウ（設定など）がキーなら開かない。送るキーや読む選択範囲が Nonet のウィンドウのものになる。
+        // 初回の案内の練習は、案内のウィンドウの上で試す
         guard isPracticeMode || !services.frontmostApp.isOwnWindowKey else {
             controllerLogger.debug("Nonet のウィンドウがキーなので、開きません")
             // 設定で説明を読んですぐ試した人が、反応が無くて壊れていると思わないよう、起動してから1回だけ知らせる
-            // （設定でマスをドラッグするたびに出ると邪魔なので、2回目からは知らせない）
             if !hasNotifiedOwnWindow {
                 hasNotifiedOwnWindow = true
                 showToast(ControllerPresentation.ownWindowToast)
@@ -628,26 +529,8 @@ public final class NonetController {
         beginLatencyActivity()
         let next = ControllerSession(configuration: configuration, frontmostApp: services.frontmostApp.current, host: host)
         // エンジンの beginPointerSuppression で、この呼び出しの中で isSuppressingPointer を true にする（直後のポインタイベントを取りこぼさない）
-        send(.open(at: services.scheduler.now, configuration: next.engineConfiguration), starting: next)
-        guard engine.isInSession else {
-            // 触れている指が無い（押し込みと指のフレームの行き違い）: クリックを返す
-            endLatencyActivity()
-            return false
-        }
+        send(.open(at: services.scheduler.now, configuration: next.engineConfiguration(isPractice: isPracticeMode)), starting: next)
         return true
-    }
-
-    /// 強く長押しで開けるかをキーボードモニターに知らせる（開けない間は、クリックを預からない）。
-    /// 止めている・無効・許可なし・トラックパッドなし・キーの記録中・「このアプリでは Nonet を使わない」アプリが前面（練習中を除く）なら預からない。
-    /// セキュア入力の間は預かる（開かずに理由を知らせ、クリックは返す）。止める時間は開きやすさから決める
-    private func updateForcePressArming() {
-        let canArm = isStarted && !isRecordingKeys && configuration.settings.openGesture.usesForcePress
-            && (status == .running || status == .secureInputActive)
-            && (isPracticeMode || !configuration.isTurnedOff(forBundleID: services.frontmostApp.current?.app.bundleID))
-        let hold = canArm ? ForcePress.hold(for: configuration.settings.openSensitivity) : nil
-        if services.keyboard.forcePressHold != hold {
-            services.keyboard.forcePressHold = hold
-        }
     }
 
     /// セッションを始められるか（開く前と、試用期間が終わっていて開かないときの知らせの前に確かめる）
@@ -689,7 +572,7 @@ public final class NonetController {
     }
 
     /// 表示用の entitlement を新しくする（日付が変わった後の残り日数など）。
-    /// 9マスを閉じた後に呼ぶ。保存先への書き込みがあるので、フレームの処理を返してから行い、licenseRefreshInterval に1回までにする。
+    /// ボードを閉じた後に呼ぶ。保存先への書き込みがあるので、フレームの処理を返してから行い、licenseRefreshInterval に1回までにする。
     /// ライセンスがあれば試用を数えなくてよいので呼ばない。実行してよいかは canExecuteActions がいつでも正しく答える
     private func refreshLicenseAfterSession() {
         if case .licensed = license.entitlement { return }
@@ -726,33 +609,21 @@ public final class NonetController {
             if let starting {
                 session = starting
             }
-            // ポインタを触れ始めた位置に戻して止め、キーボードを見始める（キーが押されたら閉じる）
+            // ポインタをその場に止め、キーボードを見始める（キーが押されたら閉じる）
             services.keyboard.isSuppressingPointer = true
+            isBoardOpen = true
         case .endPointerSuppression(let dropsLateClicks):
             services.keyboard.endPointerSuppression(dropsLateClicks: dropsLateClicks)
         case .showHUD(let state):
             prepareFirstHUD()
             guard let session else { return }
-            pointerSelection = ControllerPointerSelection()
             services.windowPlacer.resetPreview()
-            lastHUDState = state
-            hudMapFrame = hud.show(hudModel(session, state: state))
-            hudShownAt = services.scheduler.now
+            hud.show(hudModel(session, state: state))
             isHUDVisible = true
-            // 開いたときのポインタは HUD の円の中心。画面の端で枠を寄せてそこに来ていなければ、一度だけそこへ動かす
-            if let map = hudMapFrame, let pointer = services.keyboard.pointerLocation {
-                let start = ControllerPointerSelection.startPoint(in: map)
-                if hypot(pointer.x - start.x, pointer.y - start.y) > 0.5 {
-                    services.keyboard.movePointer(to: start)
-                }
-            }
             updatePlacementPreview(session, state: state)
         case .updateHUD(let state):
             guard let session, isHUDVisible else { return }
-            lastHUDState = state
-            if let map = hud.update(hudModel(session, state: state)) {
-                hudMapFrame = map
-            }
+            hud.update(hudModel(session, state: state))
             updatePlacementPreview(session, state: state)
         case .hideHUD:
             hideHUD()
@@ -764,9 +635,6 @@ public final class NonetController {
         case .requestTick(let time):
             scheduleTick(at: time)
         case .sessionEnded(let reason):
-            // 開いたまま真ん中から出ずに離したか（先に届く .hideHUD で覚えたもの。まだ隠していなければここで見る）
-            let liftedBeforeMoving = hudMapFrame != nil ? pointerSelection.isWaitingAtCenter : wasHiddenBeforeMoving
-            wasHiddenBeforeMoving = false
             tickTask?.cancel()
             tickTask = nil
             if services.keyboard.isSuppressingPointer {
@@ -774,29 +642,15 @@ public final class NonetController {
             }
             hideHUD()
             session = nil
-            if case .cancelled(let cancellation) = reason {
-                lastCancellation = CancellationRecord(reason: cancellation, date: currentDate(), liftedBeforeMoving: liftedBeforeMoving)
-                if liftedBeforeMoving {
-                    noteAccidentalOpen()
-                }
+            isBoardOpen = false
+            if reason != .executed {
+                lastCancellation = CancellationRecord(reason: reason, date: currentDate())
             }
-            if !isTrackpadTouched {
-                endLatencyActivity()
-            }
-            // 表示用のライセンスを新しくする（ファイルを読み書きするので、開いている間の最初のフレームではなく、閉じた後に）
+            endLatencyActivity()
+            // 表示用のライセンスを新しくする（ファイルを読み書きするので、開いている間ではなく、閉じた後に）
             refreshLicenseAfterSession()
             controllerLogger.debug("セッションが終わりました: \(String(describing: reason), privacy: .public)")
         }
-    }
-
-    /// 開いてすぐ、ポインタを真ん中から出さずに離して閉じた。続くようなら（AccidentalOpenTracker）、開きやすさを「控えめ」にする案内を1回だけ出す。
-    /// 練習中（初回の案内で、外枠に出してやめる）・もう「控えめ」・もう案内したなら数えない
-    private func noteAccidentalOpen() {
-        guard !isPracticeMode, !guidance.hasShownSensitivityHint, configuration.settings.openSensitivity != .low else { return }
-        guard accidentalOpens.record(at: services.scheduler.now) else { return }
-        guidance.hasShownSensitivityHint = true
-        controllerLogger.info("開いてすぐ閉じることが続いたので、開きやすさの案内を出します")
-        showToast(ControllerPresentation.sensitivityHintToast)
     }
 
     /// タイマーは常に1つ。新しい依頼は前の依頼を置き換える
@@ -819,12 +673,7 @@ public final class NonetController {
     // MARK: - HUD と触覚
 
     private func hudModel(_ session: ControllerSession, state: SessionHUDState) -> HUDModel {
-        session.hudModel(
-            state,
-            isPracticeMode: isPracticeMode,
-            isTrialEnded: !license.canExecuteActions,
-            isWaitingAtCenter: pointerSelection.isWaitingAtCenter
-        )
+        session.hudModel(state, isPracticeMode: isPracticeMode, isTrialEnded: !license.canExecuteActions)
     }
 
     /// セッションで最初に HUD を出すとき、試用期間の残り日数の帯（残り HUDGuidance.trialReminderDays 日から、1日に1回）を出すかを決めて記録する
@@ -849,22 +698,13 @@ public final class NonetController {
     }
 
     private func hideHUD() {
-        // セッションの終わりは .hideHUD の後に .sessionEnded が届くので、ポインタの選び方を捨てる前に、
-        // 開いたまま真ん中から出ずに閉じたかを覚えておく（CancellationRecord.liftedBeforeMoving）
-        if hudMapFrame != nil {
-            wasHiddenBeforeMoving = pointerSelection.isWaitingAtCenter
-        }
-        hudMapFrame = nil
-        hudShownAt = nil
-        lastHUDState = nil
-        pointerSelection = ControllerPointerSelection()
         guard isHUDVisible else { return }
         isHUDVisible = false
         hud.hidePlacementPreview()
         hud.hide()
     }
 
-    /// 「画面に置く」のマスを光らせている間（離せば置く状態のときだけ）、置く枠を画面に見せる
+    /// 「画面に置く」のマスを光らせている間、置く枠を画面に見せる
     private func updatePlacementPreview(_ session: ControllerSession, state: SessionHUDState) {
         guard let index = state.highlightedCell, !state.isOnBoundary, !session.pages.isEmpty else {
             hud.hidePlacementPreview()
@@ -887,7 +727,7 @@ public final class NonetController {
     // MARK: - 実行
 
     private func execute(page: Int, cell: Int, in session: ControllerSession) {
-        // 空きマスは何もしない（エンジンが中身を知らなかったとき）。受け付けなかったことを触覚で知らせる
+        // 空きマスは何もしない（エンジンが中身を知らなかったとき）。受け付けなかったことを触覚で知らせる（ボードはもう閉じている）
         guard let target = session.target(page: page, cell: cell) else {
             playHaptic(.rejected, strength: session.settings.haptics)
             return
@@ -1155,7 +995,6 @@ public final class NonetController {
         guard status != next else { return }
         controllerLogger.info("状態が変わりました: \(String(describing: self.status), privacy: .public) → \(String(describing: next), privacy: .public)")
         status = next
-        updateForcePressArming()
     }
 
     private func schedulePoll() {
@@ -1188,7 +1027,8 @@ public final class NonetController {
         guard isTouchSourceRunning else { return }
         services.touchSource.stop()
         isTouchSourceRunning = false
-        // 止めた後はフレームが来ないので、触れていた指は離れたことにする
+        // 止めた後はフレームが来ないので、触れていた指は離れたことにする（呼ぶ合図のタップとは数えない）
+        summon.reset()
         receiveTouches(TouchFrame(timestamp: services.scheduler.now, points: []))
     }
 
@@ -1202,8 +1042,8 @@ public final class NonetController {
             try keyboard.start()
             // マウスやホイールのイベントを見分けられるよう、トラックパッドに触れているかを先に知らせておく
             keyboard.isTrackpadTouched = isTrackpadTouched
+            // 強く押し込んで開く開き方は無い（クリックを預からない）
             keyboard.forcePressHold = nil
-            updateForcePressArming()
             serviceSucceeded("keyboard")
             controllerLogger.info("キーボードの監視を始めました")
         } catch {
@@ -1251,7 +1091,6 @@ public final class NonetController {
         if activeProfileName != name {
             activeProfileName = name
         }
-        updateForcePressArming()
     }
 
     // MARK: - 読み込みと保存

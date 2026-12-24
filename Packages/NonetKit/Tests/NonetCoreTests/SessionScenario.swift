@@ -4,8 +4,15 @@ import NonetCore
 
 /// トラックパッドの上の位置（x は左が 0、y は手前が 0）
 enum Pad {
-    /// マスの中央。9マスは外枠（GridInsets.cancelFrame）の内側に並ぶ
-    static func center(_ cell: Int, in frame: GridInsets = .cancelFrame) -> (x: Double, y: Double) {
+    /// マスの中央。ボードはトラックパッドの全面に重なり、升目（shape）の左上から右へ、上の行から並ぶ
+    static func center(_ cell: Int, in shape: GridShape = .nine) -> (x: Double, y: Double) {
+        let column = Double(cell % shape.columns)
+        let row = Double(cell / shape.columns)
+        return ((column + 0.5) / Double(shape.columns), 1 - (row + 0.5) / Double(shape.rows))
+    }
+
+    /// 外側を残した 3×3 の升目（GridMapper の計算を試すとき）の、マスの中央
+    static func center(_ cell: Int, in frame: GridInsets) -> (x: Double, y: Double) {
         let width = 1 - frame.left - frame.right
         let height = 1 - frame.bottom - frame.top
         let column = Double(cell % 3)
@@ -13,14 +20,8 @@ enum Pad {
         return (frame.left + width * (column + 0.5) / 3, 1 - frame.top - height * (row + 0.5) / 3)
     }
 
-    /// 外枠の中の点（上・下・左・右の帯の中ほど）
-    static let topFrame = (x: 0.5, y: 0.94)
-    static let bottomFrame = (x: 0.5, y: 0.04)
-    static let leftFrame = (x: 0.03, y: 0.5)
-    static let rightFrame = (x: 0.97, y: 0.5)
-    /// 奥の縁の近くで触れ始める点と、そこから少し下へ動かして開いた点（どちらも上の外枠）
-    static let edge = (x: 0.5, y: 0.98)
-    static let slid = (x: 0.5, y: 0.92)
+    /// 3×3 の、マス 0 と 1 の間の縦の線の上（境目の帯の中）
+    static let boundary = (x: 1.0 / 3, y: 0.8)
 }
 
 /// 時刻つきの操作を順にエンジンへ流す。各操作はその入力で出た出力を返す
@@ -47,18 +48,16 @@ struct SessionScenario {
         return effects
     }
 
-    /// 開く（コントローラーが開く動きを見分けた）
+    /// 開く（コントローラーが呼ぶ合図を見分けた）
     @discardableResult
     mutating func open(at time: TimeInterval) -> [SessionEffect] {
         send(.open(at: time, configuration: configuration))
     }
 
-    /// 奥の縁の近くで触れて少し動かし（time と time + 0.05）、開く。開いた後の指は上の外枠にいる
+    /// 呼ぶ合図をもう一度した
     @discardableResult
-    mutating func slideIn(_ id: Int = 1, at time: TimeInterval) -> [SessionEffect] {
-        touch(id, x: Pad.edge.x, y: Pad.edge.y, at: time)
-        touch(id, x: Pad.slid.x, y: Pad.slid.y, at: time + 0.05)
-        return open(at: time + 0.05)
+    mutating func close(at time: TimeInterval) -> [SessionEffect] {
+        send(.close(at: time))
     }
 
     @discardableResult
@@ -66,15 +65,37 @@ struct SessionScenario {
         send(.interrupted(at: time))
     }
 
+    /// トラックパッドを押し込んだ
+    @discardableResult
+    mutating func click(at time: TimeInterval) -> [SessionEffect] {
+        send(.click(at: time))
+    }
+
     @discardableResult
     mutating func tick(at time: TimeInterval) -> [SessionEffect] {
         send(.tick(at: time))
     }
 
+    /// マスをタップする（time に置き、0.08 秒後に離す）。置いたときと離したときの出力をまとめて返す
+    @discardableResult
+    mutating func tap(_ cell: Int, in shape: GridShape = .nine, at time: TimeInterval) -> [SessionEffect] {
+        touch(on: cell, in: shape, at: time) + lift(at: time + 0.08)
+    }
+
+    /// 2本指を横に滑らせて離す（dx が負なら左へ。time から 0.2 秒）
+    @discardableResult
+    mutating func swipe(dx: Double, dy: Double = 0, at time: TimeInterval) -> [SessionEffect] {
+        var effects = setFingers([(1, 0.4, 0.5), (2, 0.6, 0.5)], at: time)
+        effects += setFingers([(1, 0.4 + dx / 2, 0.5 + dy / 2), (2, 0.6 + dx / 2, 0.5 + dy / 2)], at: time + 0.05)
+        effects += setFingers([(1, 0.4 + dx, 0.5 + dy), (2, 0.6 + dx, 0.5 + dy)], at: time + 0.1)
+        effects += liftAll(at: time + 0.2)
+        return effects
+    }
+
     /// 指を置く・動かす（マスの中央へ）
     @discardableResult
-    mutating func touch(_ id: Int = 1, on cell: Int, at time: TimeInterval) -> [SessionEffect] {
-        let point = Pad.center(cell, in: configuration.frame)
+    mutating func touch(_ id: Int = 1, on cell: Int, in shape: GridShape = .nine, at time: TimeInterval) -> [SessionEffect] {
+        let point = Pad.center(cell, in: shape)
         return touch(id, x: point.x, y: point.y, at: time)
     }
 

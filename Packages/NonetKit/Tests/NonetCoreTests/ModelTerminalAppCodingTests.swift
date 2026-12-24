@@ -14,7 +14,7 @@ struct ModelTerminalAppCodingTests {
 
     @Test("すべての値が往復する", arguments: TerminalApp.allCases)
     func everyValueRoundTrips(_ app: TerminalApp) throws {
-        let settings = GlobalSettings(openSensitivity: .low, terminalApp: app)
+        let settings = GlobalSettings(hudScale: .large, terminalApp: app)
         #expect(try ModelFixtures.roundTrip(settings) == settings)
     }
 

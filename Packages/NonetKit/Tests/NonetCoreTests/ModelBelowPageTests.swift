@@ -135,34 +135,38 @@ struct ModelBelowPageTests {
         #expect(ControllerPresentation.globalPagesStart(withApp) == 2)
     }
 
-    // MARK: HUD に渡す層
+    // MARK: HUD に渡すページ
 
-    /// 下のページは1ページの層（above）。グローバルの層は下のページの手前まで。セッションの設定にも同じ位置を渡す
-    @Test func theBelowPageIsItsOwnLayer() {
+    /// 最後に置くページは、どの並びでも最後。ボードの見出しにも、ほかのページと同じように並ぶ（2本指のスワイプで送って届く）
+    @Test func theLastPageIsReachedByTurningPages() {
         let configuration = Self.configuration()
         let withApp = configuration.resolvedPages(frontmostBundleID: ModelFixtures.xcode.bundleID)
         #expect(ControllerPresentation.globalPagesStart(withApp) == 2)
         #expect(ControllerPresentation.belowPageStart(withApp) == 4)
+        #expect(ControllerPresentation.tabs(for: withApp).map(\.isGlobal) == [false, false, true, true, true])
+
+        let globalOnly = configuration.resolvedPages(frontmostBundleID: nil)
+        let model = ControllerPresentation.hudModel(pages: globalOnly, state: SessionHUDState(page: 2, lastTurn: .right), banner: nil)
+        #expect(model.pageCount == 3)
+        #expect(model.pageIndex == 2)
+        #expect(model.tabs.count == 3)
+
+        let session = ControllerSession(configuration: configuration, frontmostApp: RunningAppInfo(app: ModelFixtures.xcode, processID: 1))
+        #expect(session.engineConfiguration().pageCount == 5)
+    }
+
+    /// メニューバーの早見表のための層（アプリ・グローバル・最後のページ）は、前と同じに分ける
+    @Test func theCheatSheetLayers() {
+        let configuration = Self.configuration()
+        let withApp = configuration.resolvedPages(frontmostBundleID: ModelFixtures.xcode.bundleID)
         #expect(ControllerPresentation.layers(of: withApp, at: 3).layer == .global)
         #expect(ControllerPresentation.layers(of: withApp, at: 3).range == 2..<4)
         #expect(ControllerPresentation.layers(of: withApp, at: 4).layer == .below)
         #expect(ControllerPresentation.layers(of: withApp, at: 4).range == 4..<5)
-
         let globalOnly = configuration.resolvedPages(frontmostBundleID: nil)
         #expect(ControllerPresentation.layers(of: globalOnly, at: 1).layer == nil)
         #expect(ControllerPresentation.layers(of: globalOnly, at: 1).range == 0..<2)
-        let model = ControllerPresentation.hudModel(pages: globalOnly, state: SessionHUDState(page: 2, highlightedCell: nil, lastTurn: .up), banner: nil)
-        #expect(model.layer == .below)
-        #expect(model.pageCount == 1)
-        #expect(model.pageIndex == 0)
 
-        let session = ControllerSession(configuration: configuration, frontmostApp: RunningAppInfo(app: ModelFixtures.xcode, processID: 1))
-        #expect(session.engineConfiguration.layerStart == 2)
-        #expect(session.engineConfiguration.belowStart == 4)
-    }
-
-    /// アプリのページと下のページだけ（グローバルの層が無い）並びでも、真ん中はアプリの層。下のページから戻る先はアプリのページ
-    @Test func anAppLayerWithoutGlobalPagesIsStillTheAppLayer() {
         let app = UUID(), global = UUID()
         let pages = [
             ResolvedPage(profileID: app, profileName: "Xcode", pageIndex: 0, cells: []),
@@ -173,43 +177,5 @@ struct ModelBelowPageTests {
         #expect(ControllerPresentation.globalPagesStart(pages) == nil)
         #expect(ControllerPresentation.layers(of: pages, at: 1).layer == .app)
         #expect(ControllerPresentation.layers(of: pages, at: 1).range == 0..<2)
-        let state = SessionHUDState(page: 2, highlightedCell: nil, isInFrame: true, edgePaging: SessionEdgePaging(edge: .up, since: 0, duration: 0.5))
-        let model = ControllerPresentation.hudModel(pages: pages, state: state, banner: nil)
-        #expect(model.edgePaging?.destination == .app)
-        #expect(model.edgePaging?.destinationTitle == "Xcode")
-    }
-
-    /// 止めているときの行き先の名前: 左右は隣のページの名前（無ければ「ページ N」）、下は下のページの名前、上はグローバル
-    @Test func destinationTitlesAreShortNames() {
-        var configuration = Self.configuration()
-        let xcodeID = configuration.appProfile(forBundleID: ModelFixtures.xcode.bundleID)!.id
-        configuration.renamePage(at: 1, profileID: xcodeID, to: "デバッグ")
-        configuration.renamePage(at: 2, profileID: configuration.globalProfile.id, to: "ユーティリティ")
-        let pages = configuration.resolvedPages(frontmostBundleID: ModelFixtures.xcode.bundleID)
-        #expect(ControllerPresentation.destinationTitle(of: .right, pages: pages, at: 0, layer: nil) == "デバッグ")
-        #expect(ControllerPresentation.destinationTitle(of: .left, pages: pages, at: 1, layer: nil) == ModelFixtures.text("ページ \(1)"))
-        #expect(ControllerPresentation.destinationTitle(of: .down, pages: pages, at: 0, layer: .below) == "ユーティリティ")
-        #expect(ControllerPresentation.destinationTitle(of: .up, pages: pages, at: 0, layer: .global) == ModelFixtures.globalName)
-        // ページが1つの層の左右は無い
-        let globalOnly = configuration.resolvedPages(frontmostBundleID: nil)
-        #expect(ControllerPresentation.destinationTitle(of: .right, pages: [globalOnly[2]], at: 0, layer: nil) == nil)
-    }
-
-    /// 上下の帯に止めている間の行き先の層。エンジンの3段と同じ（上がグローバルの層、下が下のページ）
-    @Test func destinationsFollowTheThreeRows() {
-        #expect(ControllerPresentation.destination(of: .down, from: .app, hasAppLayer: true) == .below)
-        #expect(ControllerPresentation.destination(of: .up, from: .app, hasAppLayer: true) == .global)
-        #expect(ControllerPresentation.destination(of: .down, from: .global, hasAppLayer: true) == .app)
-        #expect(ControllerPresentation.destination(of: .up, from: .below, hasAppLayer: true) == .app)
-        #expect(ControllerPresentation.destination(of: .down, from: nil, hasAppLayer: false) == .below)
-        #expect(ControllerPresentation.destination(of: .up, from: .below, hasAppLayer: false) == .global)
-        #expect(ControllerPresentation.destination(of: .left, from: .app, hasAppLayer: true) == nil)
-
-        let pages = Self.configuration().resolvedPages(frontmostBundleID: nil)
-        let state = SessionHUDState(page: 0, highlightedCell: nil, isInFrame: true, edgePaging: SessionEdgePaging(edge: .down, since: 0, duration: 0.5))
-        let model = ControllerPresentation.hudModel(pages: pages, state: state, banner: nil)
-        #expect(model.edgePaging?.destination == .below)
-        // 名前の無い下のページは、プロファイルの名前
-        #expect(model.edgePaging?.destinationTitle == ModelFixtures.globalName)
     }
 }

@@ -65,7 +65,7 @@ final class ControllerHarness {
 
     /// configuration を保存してから組み立てる（nil なら設定ファイルの無い初回起動）。
     /// trialEnded なら試用期間が終わっている。trialDaysUsed は試用を使った日数（残り日数の知らせを試す）。
-    /// licensed ならライセンスを登録済み。frontmost は9マスを開くときの前面アプリ
+    /// licensed ならライセンスを登録済み。frontmost はボードを開くときの前面アプリ
     init(
         configuration: NonetConfiguration? = ControllerFixtures.configuration(),
         trialEnded: Bool = false,
@@ -134,60 +134,85 @@ final class ControllerHarness {
         keyboard.pressKey()
     }
 
-    /// 開くときに指を置く高さ（上の外枠の中。開いた直後は、指がどこにあっても外枠にいることになる）
-    static let pressY = 0.92
+    /// 呼ぶ合図の4本の指を置く場所
+    static let summonFingers: [Int: (x: Double, y: Double)] = [91: (0.2, 0.5), 92: (0.4, 0.55), 93: (0.6, 0.55), 94: (0.8, 0.5)]
 
-    /// 指を置き、強く押し込んで止めて9マスを開く（キーボードモニターが .forcePressed を送る）。開いた後の指は上の外枠にいる
-    func open(_ id: Int = 1, x: Double = 0.5) {
-        touch(id, x: x, y: Self.pressY)
-        advance(0.05)
-        forcePress()
+    /// 呼ぶ合図（4本指のタップ）。閉じていれば開き、開いていれば閉じる
+    func summon() {
+        let resting = fingers
+        fingers = resting.merging(Self.summonFingers) { current, _ in current }
+        sendFrame()
+        advance(0.08)
+        fingers = resting
+        sendFrame()
+        advance(0.02)
     }
 
-    /// 上の縁から指を下へ滑り込ませる（触れて 0.05 秒で 0.06 下へ。EdgeSlideRecognizer）。見分けてから entryConfirmDelay 待つ。
-    /// 開き方が上の縁から滑らせる（か両方）のときだけ開く
-    func slideOpen(_ id: Int = 1, x: Double = 0.5) {
-        touch(id, x: x, y: 0.98)
-        advance(0.05)
-        touch(id, x: x, y: Self.pressY)
-        advance(EdgeSlideRecognizer.entryConfirmDelay)
+    /// 閉じていれば、呼ぶ合図で開く
+    func open() {
+        guard !controller.isBoardOpen else { return }
+        summon()
     }
 
-    /// 触れている指で強く押し込んで止めた（強く長押しで開けないときは何も起きない）
-    @discardableResult
-    func forcePress() -> Bool {
-        keyboard.forcePress()
-    }
-
-    /// 開いて、マスまで滑らせ、dwell だけ止めてから離す（ふつうのマスは 0.15 秒止めれば実行する）
-    func run(_ cell: Int, dwell: TimeInterval = 0.2) {
+    /// マスをタップする（開いていなければ、開いてから）。押せば実行して閉じる
+    func run(_ cell: Int, in shape: GridShape = .nine) {
         open()
-        choose(cell, dwell: dwell)
+        tap(cell, in: shape)
     }
 
-    /// 開いていれば（指が触れていれば）マスまで滑らせ、dwell だけ止めてから離す。閉じていれば開いてから
-    func choose(_ cell: Int, dwell: TimeInterval = 0.2) {
-        if fingers.isEmpty {
-            open()
-        }
-        advance(0.05)
-        touch(on: cell)
-        advance(dwell)
+    /// 開いているボードのマスをタップする（置いて、動かさずに離す）
+    func tap(_ cell: Int, in shape: GridShape = .nine) {
+        let point = Pad.center(cell, in: shape)
+        tap(x: point.x, y: point.y)
+    }
+
+    func tap(x: Double, y: Double) {
+        touch(x: x, y: y)
+        advance(0.08)
         lift()
-        advance(0.05)
+        advance(0.02)
     }
 
-    /// 開いていれば、いまの場所で指を離して閉じる
+    /// 指を置いたまま、トラックパッドを押し込む（クリック）
+    func click() {
+        keyboard.click()
+    }
+
+    /// 2本指を横に滑らせて離す（dx が負なら左へ＝次のページ）
+    func swipe(dx: Double) {
+        fingers = [81: (0.4, 0.5), 82: (0.6, 0.5)]
+        sendFrame()
+        advance(0.05)
+        fingers = [81: (0.4 + dx, 0.5), 82: (0.6 + dx, 0.5)]
+        sendFrame()
+        advance(0.05)
+        fingers = [:]
+        sendFrame()
+        advance(0.02)
+    }
+
+    /// 次のページへ送る
+    func nextPage() {
+        swipe(dx: -0.2)
+    }
+
+    /// 前のページへ送る
+    func previousPage() {
+        swipe(dx: 0.2)
+    }
+
+    /// 開いていれば、何も実行せずに呼ぶ合図で閉じる。置いたままの指は、滑らせてから離す（押したことにしない）
     func closeIfOpen() {
-        guard !fingers.isEmpty else { return }
-        lift()
-        advance(0.05)
-    }
-
-    /// 開いたまま、いまの場所で指を離す（開いた直後なら上の外枠なので、何もせずに閉じる）
-    func liftAndClose() {
-        lift()
-        advance(0.05)
+        if !fingers.isEmpty {
+            fingers = fingers.mapValues { (x: $0.x < 0.5 ? $0.x + 0.2 : $0.x - 0.2, y: $0.y) }
+            sendFrame()
+            advance(0.02)
+            fingers.removeAll()
+            sendFrame()
+            advance(0.02)
+        }
+        guard controller.isBoardOpen else { return }
+        summon()
     }
 
     func advance(_ seconds: TimeInterval) {
@@ -195,8 +220,8 @@ final class ControllerHarness {
     }
 
     /// 指を置く・動かす（マスの中央へ）
-    func touch(_ id: Int = 1, on cell: Int) {
-        fingers[id] = Pad.center(cell)
+    func touch(_ id: Int = 1, on cell: Int, in shape: GridShape = .nine) {
+        fingers[id] = Pad.center(cell, in: shape)
         sendFrame()
     }
 

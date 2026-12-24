@@ -117,7 +117,7 @@ import Testing
         #expect(h.touchSource.isRunning)
         // 離したフレームも届いているので、次に置いた指は新しいタッチ（押し込めば開ける）
         h.open()
-        h.choose(2)
+        h.run(2)
         h.closeIfOpen()
         await h.settle()
         #expect(h.performer.actions == [F.closeTab.action])
@@ -235,23 +235,21 @@ import Testing
     @Test func openingNoticesSecureInputThatBeganSinceTheLastPoll() async throws {
         let h = try ControllerHarness()
         h.start()
-        // パスワード欄に入ってすぐ（次の確かめ直しより前に）強く押し込む
+        // パスワード欄に入ってすぐ（次の確かめ直しより前に）呼ぶ
         h.permissions.isSecureInputActive = true
         h.advance(NonetController.pollInterval / 4)
         #expect(h.controller.status == .running)
-        h.open()
+        h.summon()
 
         #expect(h.controller.status == .secureInputActive)
         #expect(h.keyboard.suppressionChanges.isEmpty)
-        h.choose(2)
+        h.tap(2)
         h.advance(1)
-        h.touch(on: 0)
-        h.advance(1)
-        h.closeIfOpen()
+        h.tap(0)
         await h.settle()
         #expect(h.hud.shown.isEmpty)
         #expect(h.performer.calls.isEmpty)
-        // 開かなかったことは、トーストと rejected の触覚で知らせる（開く動きは1回なので1回）
+        // 開かなかったことは、トーストと rejected の触覚で知らせる（呼ぶ合図は1回なので1回）
         #expect(h.haptics.events == [.rejected])
         #expect(h.hud.toasts == [ControllerPresentation.secureInputToast])
         #expect(h.controller.lastExecution == nil)
@@ -336,10 +334,11 @@ import Testing
         h.touch(on: 2)
         h.controller.update { $0.settings.isEnabled = false }
         h.controller.update { $0.settings.isEnabled = true }
-        // 止めている間に指は離れたかもしれない。次に置いた指は新しいタッチ（押し込めば開ける）
-        h.open()
-        h.choose(2)
-        h.closeIfOpen()
+        // 止めている間に指は離れたかもしれない（触れていた指は離れたことにする）。離れたフレームが後から届いても、呼ぶ合図とは数えず、
+        // 次に置いた指は新しいタッチ
+        h.lift()
+        #expect(h.hud.shown.isEmpty)
+        h.run(2)
         await h.settle()
         #expect(h.performer.actions == [F.closeTab.action])
     }
@@ -355,7 +354,7 @@ import Testing
         h.controller.update { $0.settings.haptics = .strong }
         #expect(h.hud.isVisible)
         h.advance(0.4)
-        h.closeIfOpen()
+        h.lift()
         await h.settle()
         #expect(h.performer.actions == [F.summarize.action])
     }

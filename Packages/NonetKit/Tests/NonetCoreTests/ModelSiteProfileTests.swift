@@ -106,12 +106,12 @@ import Testing
         h.start()
         h.open()
         #expect(h.hud.current?.title == "youtube.com")
-        h.choose(2)
+        h.run(2)
         await h.settle()
         #expect(h.performer.actions == [F.reload.action])
     }
 
-    @Test func aTurnedOffSiteGivesTheClickBack() throws {
+    @Test func aTurnedOffSiteKeepsItClosed() throws {
         var configuration = F.configuration()
         let added = configuration.addSiteProfile(host: "youtube.com")
         let id = try #require(added)
@@ -121,6 +121,7 @@ import Testing
         h.start()
         h.open()
         #expect(h.hud.shown.isEmpty)
-        #expect(h.keyboard.forcePressAnswers == [false])
+        #expect(!h.keyboard.isSuppressingPointer)
+        #expect(h.haptics.plays.isEmpty)
     }
 }

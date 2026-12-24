@@ -1,392 +1,534 @@
-// 担当: engine。SessionEngine の操作の仕様（docs/architecture.md §5）を、台本のように確かめる
+// 担当: engine。操作の仕様（docs/architecture.md の 5.）を、台本のように確かめる
 import Foundation
 import NonetCore
 import Testing
 
-@Suite struct SessionEngineOpenTests {
-    /// 開くと、ポインタの抑止を始め、HUD をすぐに出し（指は上の外枠なので「離すとやめる」）、軽い触覚で知らせる
-    @Test func openingSuppressesThePointerShowsTheHUDAndBuzzes() {
+@Suite("操作の決まり: 呼ぶ・読む・押す")
+struct SessionEngineRuleTests {
+    // MARK: 開く・閉じる
+
+    @Test("開くと、ポインタを止め、HUD を出し、触覚で知らせる。指が触れていなくても開く")
+    func openingShowsTheBoard() {
         var s = SessionScenario()
-        let effects = s.slideIn(at: 10)
+        let effects = s.open(at: 1)
         #expect(effects.visible == [
             .beginPointerSuppression,
-            .showHUD(SessionHUDState(page: 0, highlightedCell: nil, isInFrame: true)),
+            .showHUD(SessionHUDState(page: 0)),
             .haptic(.activation),
         ])
-        // 時間切れのための tick だけを頼む
-        #expect(effects.tickRequests == [10.05 + SessionConfiguration.defaultMaxDuration])
         #expect(s.engine.isInSession)
-        #expect(s.engine.hud == SessionHUDState(page: 0, highlightedCell: nil, isInFrame: true))
-    }
-
-    /// 開く動きの直後の指が、もう上の段のマスに入っていても（開きやすい・速く滑らせた）、開いた瞬間は外枠。
-    /// 止めて離せば何もせずに閉じ、そこから openTravel より滑らせてから初めてマスを選ぶ
-    @Test func theGridOpensInTheFrameEvenIfTheFingerIsAlreadyOnAButton() {
-        var s = SessionScenario()
-        let top = Pad.center(1)
-        s.touch(x: Pad.edge.x, y: Pad.edge.y, at: 0)
-        s.touch(x: top.x, y: top.y, at: 0.05)
-        let opened = s.open(at: 0.09)
-        #expect(opened.visible.contains(.showHUD(SessionHUDState(page: 0, highlightedCell: nil, isInFrame: true))))
-        // 同じ場所で止めたまま（揺れても openTravel の内）
-        s.touch(x: top.x, y: top.y - SessionConfiguration.openTravel / 2, at: 0.2)
-        #expect(s.engine.hud?.isInFrame == true)
-        #expect(s.lift(at: 0.4).visible.contains(.sessionEnded(.cancelled(.liftedInFrame))))
-
-        // 滑らせ続ければ、いつもどおり選んで実行する
-        var moving = SessionScenario()
-        moving.touch(x: Pad.edge.x, y: Pad.edge.y, at: 0)
-        moving.touch(x: top.x, y: top.y, at: 0.05)
-        moving.open(at: 0.09)
-        moving.touch(on: 4, at: 0.15)
-        #expect(moving.engine.hud?.highlightedCell == 4)
-        #expect(moving.lift(at: 0.4).executions == [.execute(page: 0, cell: 4)])
-    }
-
-    /// 開く前のフレームでは何も出さない（エンジンは指を覚えておくだけ）
-    @Test func framesOutsideASessionDoNothing() {
-        var s = SessionScenario()
-        #expect(s.touch(x: 0.5, y: 0.98, at: 0).isEmpty)
-        #expect(s.touch(on: 4, at: 0.1).isEmpty)
-        #expect(s.lift(at: 0.2).isEmpty)
-        #expect(!s.engine.isInSession)
-    }
-
-    /// 指がもう離れていたら開かない（何も出さない）
-    @Test func openingWithoutAFingerDoesNothing() {
-        var s = SessionScenario()
-        #expect(s.open(at: 1).isEmpty)
-        #expect(!s.engine.isInSession)
-    }
-
-    /// 開いている間にもう一度開いたら、前のセッションを何も実行せずに終えてから開く
-    @Test func openingAgainInterruptsTheCurrentSession() {
-        var s = SessionScenario()
-        s.slideIn(at: 0)
-        let effects = s.open(at: 1)
-        #expect(effects.visible.prefix(3) == [.hideHUD, .endPointerSuppression(dropsLateClicks: false), .sessionEnded(.interrupted)])
-        #expect(effects.visible.dropFirst(3).first == .beginPointerSuppression)
-        #expect(effects.executions.isEmpty)
-    }
-}
-
-@Suite struct SessionEngineSelectionTests {
-    /// 外枠から9マスに入ると、そのマスが光る。マスとマス・マスと外枠の境目をまたぐたびに境界の触覚
-    @Test func theHighlightFollowsTheFingerAndEveryEdgeTicks() {
-        var s = SessionScenario()
-        s.slideIn(at: 0)
-        let intoGrid = s.touch(on: 1, at: 0.1)
-        #expect(intoGrid.hudStates == [SessionHUDState(page: 0, highlightedCell: 1)])
-        #expect(intoGrid.hapticEvents == [.boundary])
-        let nextCell = s.touch(on: 4, at: 0.2)
-        #expect(nextCell.hudStates == [SessionHUDState(page: 0, highlightedCell: 4)])
-        #expect(nextCell.hapticEvents == [.boundary])
-        // 同じマスの中で動いても何も出さない
-        #expect(s.touch(x: 0.52, y: 0.47, at: 0.3).visible.isEmpty)
-        let out = s.touch(x: Pad.rightFrame.x, y: Pad.rightFrame.y, at: 0.4)
-        #expect(out.hudStates == [SessionHUDState(page: 0, highlightedCell: nil, isInFrame: true)])
-        #expect(out.hapticEvents == [.boundary])
-    }
-
-    /// マスの境界のヒステリシス（0.03）で、境界の上で震える指でもハイライトがちらつかない
-    @Test func theCellBoundaryHasHysteresis() {
-        var s = SessionScenario()
-        s.slideIn(at: 0)
-        s.touch(on: 3, at: 0.1)
-        let line = GridInsets.cancelFrame.left + (1 - GridInsets.cancelFrame.left - GridInsets.cancelFrame.right) / 3
-        // 境界の上で震えても、光るマスは 3 のまま（境目の線の上なので、離しても実行しないことだけを知らせる）
-        #expect(s.touch(x: line + 0.01, y: 0.5, at: 0.2).hudStates == [SessionHUDState(page: 0, highlightedCell: 3, isOnBoundary: true)])
-        #expect(s.touch(x: line - 0.005, y: 0.5, at: 0.25).visible.isEmpty)
-        #expect(s.touch(x: line + 0.05, y: 0.5, at: 0.3).hudStates == [SessionHUDState(page: 0, highlightedCell: 4)])
-    }
-}
-
-@Suite struct SessionEngineLiftTests {
-    /// 光っているマスに liftDwell（0.15 秒）以上留まって離すと、HUD を閉じてそのマスを実行する
-    @Test func liftingOnACellAfterTheDwellRunsIt() {
-        var s = SessionScenario()
-        s.slideIn(at: 0)
-        s.touch(on: 8, at: 0.1)
-        let effects = s.lift(at: 0.1 + SessionConfiguration.defaultLiftDwell + 0.001)
-        #expect(effects.visible == [
-            .hideHUD,
-            .execute(page: 0, cell: 8),
-            .endPointerSuppression(dropsLateClicks: true),
-            .sessionEnded(.released),
-        ])
-        // execute の触覚は controller が鳴らす
-        #expect(effects.hapticEvents.isEmpty)
-        #expect(!s.engine.isInSession)
-    }
-
-    /// 留まる時間が足りないうちに離した（滑らせながら離した）ら、実行せずに rejected の触覚
-    @Test func liftingBeforeTheDwellCancels() {
-        var s = SessionScenario()
-        s.slideIn(at: 0)
-        s.touch(on: 8, at: 0.1)
-        let effects = s.lift(at: 0.1 + SessionConfiguration.defaultLiftDwell - 0.01)
-        #expect(effects.executions.isEmpty)
-        #expect(effects.hapticEvents == [.rejected])
-        #expect(effects.endReason == .cancelled(.liftedTooSoon))
-    }
-
-    /// 留まる時間はそのマスになった時刻から数える（前のマスにいた時間は数えない）
-    @Test func theDwellRestartsOnEveryNewCell() {
-        var s = SessionScenario()
-        s.slideIn(at: 0)
-        s.touch(on: 7, at: 0.1)
-        s.touch(on: 8, at: 1.0)
-        #expect(s.lift(at: 1.0 + SessionConfiguration.defaultLiftDwell - 0.01).endReason == .cancelled(.liftedTooSoon))
-    }
-
-    /// 外枠で離すのが、やめる操作。何も実行せず、rejected の触覚
-    @Test(arguments: 0..<4)
-    func liftingInTheFrameCancels(side: Int) {
-        let point = [Pad.topFrame, Pad.bottomFrame, Pad.leftFrame, Pad.rightFrame][side]
-        var s = SessionScenario()
-        s.slideIn(at: 0)
-        s.touch(on: 4, at: 0.1)
-        s.touch(x: point.x, y: point.y, at: 0.3)
-        // 止め終える前に離す（上下の帯に止め終えると、層が1つなので案内を出す: restingUpOrDownWithOneLayerShowsTheHint）
-        let effects = s.lift(at: 0.5)
-        #expect(effects.executions.isEmpty)
-        #expect(effects.visible == [
-            .haptic(.rejected),
-            .hideHUD,
-            .endPointerSuppression(dropsLateClicks: true),
-            .sessionEnded(.cancelled(.liftedInFrame)),
-        ])
-    }
-
-    /// 開いたまま（上の外枠で）すぐに離しても、やめる
-    @Test func liftingRightAfterOpeningCancels() {
-        var s = SessionScenario()
-        s.slideIn(at: 0)
-        #expect(s.lift(at: 0.1).endReason == .cancelled(.liftedInFrame))
-    }
-
-    /// マスの境界の帯の上で離したら、どちらのマスを狙ったか分からないので実行しない
-    @Test func liftingOnTheBoundaryBandCancels() {
-        var s = SessionScenario()
-        s.slideIn(at: 0)
-        s.touch(on: 3, at: 0.1)
-        let line = GridInsets.cancelFrame.left + (1 - GridInsets.cancelFrame.left - GridInsets.cancelFrame.right) / 3
-        // ヒステリシスで、まだマス 3 が光っているが、離しても実行しないことを HUD に知らせる（塗らずに枠だけ）
-        #expect(s.touch(x: line - 0.01, y: 0.5, at: 0.2).visible == [
-            .updateHUD(SessionHUDState(page: 0, highlightedCell: 3, isOnBoundary: true)),
-        ])
-        // 線から離れれば、また離すと実行する
-        #expect(s.touch(x: line - 0.03, y: 0.5, at: 0.3).visible == [.updateHUD(SessionHUDState(page: 0, highlightedCell: 3))])
-        s.touch(x: line - 0.01, y: 0.5, at: 0.4)
-        let effects = s.lift(at: 1)
-        #expect(effects.executions.isEmpty)
-        #expect(effects.hapticEvents == [.rejected])
-        #expect(effects.endReason == .cancelled(.liftedOnBoundary))
-    }
-
-    /// 空きマスで離しても何も実行しない
-    @Test func liftingOnAnEmptyCellCancels() {
-        var s = SessionScenario(SessionConfiguration(occupiedCells: [[0, 8]]))
-        s.slideIn(at: 0)
-        s.touch(on: 4, at: 0.1)
-        let effects = s.lift(at: 1)
-        #expect(effects.executions.isEmpty)
-        #expect(effects.hapticEvents == [.rejected])
-        #expect(effects.endReason == .cancelled(.liftedOnEmptyCell))
-        // 中身が分からないマスは controller に任せる
-        var unknown = SessionScenario(SessionConfiguration(pageCount: 2, occupiedCells: [[0]]))
-        unknown.slideIn(at: 0)
-        unknown.touch(x: Pad.rightFrame.x, y: Pad.rightFrame.y, at: 0.1)
-        unknown.tick(at: 0.1 + SessionConfiguration.defaultEdgePageDwell)
-        unknown.touch(on: 4, at: 0.8)
-        #expect(unknown.lift(at: 1).executions == [.execute(page: 1, cell: 4)])
-    }
-}
-
-@Suite struct SessionEngineHoldTests {
-    /// 少し長く止めるマス: 止め終えるまで（holdDwell 0.45 秒）は、離しても実行しない
-    @Test func aHoldCellNeedsTheLongerDwell() {
-        var s = SessionScenario(SessionConfiguration(holdCells: [[8]]))
-        s.slideIn(at: 0)
-        let onCell = s.touch(on: 8, at: 0.1)
-        #expect(onCell.hudStates == [SessionHUDState(page: 0, highlightedCell: 8, hold: SessionHold(cell: 8, since: 0.1, duration: 0.45, isReady: false))])
-        // 止め終える時刻に tick を頼む
-        #expect(onCell.tickRequests == [0.1 + SessionConfiguration.defaultHoldDwell])
-        let early = s.lift(at: 0.5)
-        #expect(early.executions.isEmpty)
-        #expect(early.hapticEvents == [.rejected])
-        #expect(early.endReason == .cancelled(.liftedTooSoon))
-    }
-
-    /// 止め終えたら HUD と触覚（holdReady）で知らせ（離すと実行する）、その後に離すと実行する
-    @Test func aHoldCellRunsAfterTheHUDShowsItIsReady() {
-        var s = SessionScenario(SessionConfiguration(holdCells: [[8]]))
-        s.slideIn(at: 0)
-        s.touch(on: 8, at: 0.1)
-        #expect(s.tick(at: 0.54).visible.isEmpty)
-        let ready = s.tick(at: 0.55)
-        #expect(ready.hudStates == [SessionHUDState(page: 0, highlightedCell: 8, hold: SessionHold(cell: 8, since: 0.1, duration: 0.45, isReady: true))])
-        #expect(ready.hapticEvents == [.holdReady])
-        #expect(s.lift(at: 0.65).executions == [.execute(page: 0, cell: 8)])
-    }
-
-    /// 止め終えたと知らせた後なら、境目の線の近く（帯の中）で離しても実行する。知らせる前の帯の中では、これまでどおりやめる
-    @Test func aReadyHoldCellRunsEvenNearALine() {
-        var s = SessionScenario(SessionConfiguration(holdCells: [[5]]))
-        s.slideIn(at: 0)
-        // マス 5 の内側、中央のマスとの境目の線（x = 0.63）から 0.01
-        s.touch(x: 0.64, y: 0.5, at: 0.2)
-        let early = s.lift(at: 0.3)
-        #expect(early.executions.isEmpty)
-        #expect(early.endReason == .cancelled(.liftedOnBoundary))
-
-        var ready = SessionScenario(SessionConfiguration(holdCells: [[5]]))
-        ready.slideIn(at: 0)
-        ready.touch(x: 0.64, y: 0.5, at: 0.2)
-        #expect(ready.tick(at: 0.2 + SessionConfiguration.defaultHoldDwell).hapticEvents == [.holdReady])
-        let lift = ready.lift(at: 0.2 + SessionConfiguration.defaultHoldDwell + 0.05)
-        #expect(lift.executions == [.execute(page: 0, cell: 5)])
-    }
-
-    /// tick が遅れても、届いたフレームの時刻で止め終えたとみなす
-    @Test func aLateTickDoesNotLoseTheHold() {
-        var s = SessionScenario(SessionConfiguration(holdCells: [[8]]))
-        s.slideIn(at: 0)
-        s.touch(on: 8, at: 0.1)
-        let effects = s.lift(at: 0.75)
-        #expect(effects.hudStates.last?.hold?.isReady == true)
-        #expect(effects.executions == [.execute(page: 0, cell: 8)])
-    }
-
-    /// 少し長く止めるマスから出たら、進み具合は最初から（ふつうのマスは 0.15 秒で実行できる）
-    @Test func leavingAHoldCellResetsItsProgress() {
-        var s = SessionScenario(SessionConfiguration(holdCells: [[8]]))
-        s.slideIn(at: 0)
-        s.touch(on: 8, at: 0.1)
-        let away = s.touch(on: 7, at: 0.4)
-        #expect(away.hudStates == [SessionHUDState(page: 0, highlightedCell: 7)])
-        s.touch(on: 8, at: 0.5)
-        #expect(s.lift(at: 0.9).endReason == .cancelled(.liftedTooSoon))
-        // ふつうのマス
-        var plain = SessionScenario(SessionConfiguration(holdCells: [[8]]))
-        plain.slideIn(at: 0)
-        plain.touch(on: 7, at: 0.1)
-        #expect(plain.lift(at: 0.3).executions == [.execute(page: 0, cell: 7)])
-    }
-}
-
-@Suite struct SessionEnginePageTests {
-    /// 2本指で動かしても、ページは変わらない（ページを動かすのは、輪の外で止めることだけ）。2本の間はハイライトしない
-    @Test func aTwoFingerSwipeDoesNotTurnThePage() {
-        var s = SessionScenario(pageCount: 3)
-        s.slideIn(at: 0)
-        s.touch(on: 4, at: 0.1)
-        let second = s.setFingers([(1, 0.5, 0.5), (2, 0.7, 0.5)], at: 0.2)
-        #expect(second.hudStates == [SessionHUDState(page: 0, highlightedCell: nil)])
-        let swipe = s.setFingers([(1, 0.25, 0.5), (2, 0.45, 0.5)], at: 0.3)
-        #expect(swipe.visible.isEmpty)
-        let vertical = s.setFingers([(1, 0.25, 0.8), (2, 0.45, 0.8)], at: 0.4)
-        #expect(vertical.visible.isEmpty)
         #expect(s.engine.pageIndex == 0)
     }
 
-    /// 2本指の後に1本指に戻ったら、残った指でまた選べる。選ぶには滑らせ直す（2本の指は同時に離れにくい）
-    @Test func aTwoFingerPhaseResetsTheSelection() {
-        var s = SessionScenario(pageCount: 2)
-        s.slideIn(at: 0)
-        s.touch(on: 4, at: 0.1)
-        s.setFingers([(1, 0.5, 0.5), (2, 0.7, 0.5)], at: 0.2)
-        s.setFingers([(1, 0.25, 0.5), (2, 0.45, 0.5)], at: 0.3)
-        let back = s.lift(2, at: 0.4)
-        // 滑らせ直すまでは、離しても実行しないので、マスを光らせない（2本指の間と同じ表示のまま）。境界の触覚も鳴らさない
-        #expect(back.hudStates.isEmpty)
-        #expect(s.engine.hud?.highlightedCell == nil)
-        #expect(back.hapticEvents.isEmpty)
-        // 滑らせ直したら（reselectTravel を超えたら）、いまのマスを光らせる
-        var slid = s
-        let moved = slid.touch(x: 0.25, y: 0.5 + SessionConfiguration.reselectTravel + 0.01, at: 0.45)
-        #expect(moved.hudStates.last?.highlightedCell == 3)
-        // 滑らせずに離すとやめる（止めていても）
-        var still = s
-        #expect(still.lift(at: 1.5).endReason == .cancelled(.liftedWithoutSliding))
-        // 滑らせて選び、止めてから離すと実行する（2本指で動かしてもページは変わっていない）
-        s.touch(on: 4, at: 0.5)
-        #expect(s.lift(at: 0.7).executions == [.execute(page: 0, cell: 4)])
-    }
-
-    /// 2本以上の指が触れたまま離したら実行しない（何も実行せずに閉じたことを知らせる）
-    @Test func liftingSeveralFingersAtOnceCancels() {
-        var s = SessionScenario(pageCount: 2)
-        s.slideIn(at: 0)
-        s.setFingers([(1, 0.5, 0.5), (2, 0.7, 0.5)], at: 0.1)
-        s.setFingers([(1, 0.35, 0.5), (2, 0.55, 0.5)], at: 0.2)
-        let effects = s.liftAll(at: 0.3)
-        #expect(effects.executions.isEmpty)
-        #expect(effects.hapticEvents == [.rejected])
-        #expect(effects.endReason == .cancelled(.liftedWithSeveralFingers))
-    }
-}
-
-@Suite struct SessionEngineEndTests {
-    /// キーが押されたら（マウスを使ったら）何も実行せずに閉じる。触覚も鳴らさない
-    @Test func aKeyCancelsWithoutRunning() {
+    @Test("セッションの外のフレームでは、何も出さない")
+    func framesOutsideASessionDoNothing() {
         var s = SessionScenario()
-        s.slideIn(at: 0)
-        s.touch(on: 4, at: 0.1)
-        let effects = s.interrupt(at: 1)
-        #expect(effects.visible == [.hideHUD, .endPointerSuppression(dropsLateClicks: false), .sessionEnded(.interrupted)])
-        // 閉じた後に指を離しても何もしない
-        #expect(s.lift(at: 1.1).isEmpty)
-        #expect(s.interrupt(at: 2).isEmpty)
+        #expect(s.tap(4, at: 1).isEmpty)
+        #expect(s.swipe(dx: -0.2, at: 2).isEmpty)
+        #expect(s.close(at: 3).isEmpty)
+        #expect(s.click(at: 4).isEmpty)
+        #expect(!s.engine.isInSession)
     }
 
-    /// 開いてすぐ（触れてから 0.5 秒のうち）に閉じたら、その指の「タップでクリック」を捨ててもらう
-    @Test func closingSoonAfterTheTouchDropsLateClicks() {
+    @Test("呼ぶ合図をもう一度すると、何もせずに閉じる")
+    func closingDismisses() {
         var s = SessionScenario()
-        s.slideIn(at: 0)
-        #expect(s.interrupt(at: 0.3).contains(.endPointerSuppression(dropsLateClicks: true)))
-    }
-
-    /// 開いている間に置き足した指・一部だけ離した指も、0.5 秒のうちならタップになりうる（2本指のタップは副ボタンのクリック）
-    @Test func closingSoonAfterAnotherFingerTouchedOrLiftedDropsLateClicks() {
-        var placed = SessionScenario()
-        placed.slideIn(at: 0)
-        placed.touch(on: 4, at: 0.1)
-        placed.setFingers([(1, 0.5, 0.5), (2, 0.7, 0.5)], at: 1.0)
-        #expect(placed.interrupt(at: 1.2).contains(.endPointerSuppression(dropsLateClicks: true)))
-
-        var lifted = SessionScenario()
-        lifted.slideIn(at: 0)
-        lifted.setFingers([(1, 0.5, 0.5), (2, 0.7, 0.5)], at: 0.1)
-        lifted.setFingers([(1, 0.5, 0.5)], at: 1.0)
-        #expect(lifted.interrupt(at: 1.3).contains(.endPointerSuppression(dropsLateClicks: true)))
-
-        // しばらく前なら捨てない
-        var settled = SessionScenario()
-        settled.slideIn(at: 0)
-        settled.setFingers([(1, 0.5, 0.5), (2, 0.7, 0.5)], at: 0.1)
-        settled.setFingers([(1, 0.5, 0.5)], at: 0.2)
-        #expect(settled.interrupt(at: 1.0).contains(.endPointerSuppression(dropsLateClicks: false)))
-    }
-
-    /// maxDuration（20 秒）を超えたら閉じる（指が離れたフレームを取りこぼしたときの安全装置）
-    @Test func aSessionTimesOut() {
-        var s = SessionScenario()
-        s.slideIn(at: 0)
-        s.touch(on: 4, at: 0.1)
-        #expect(s.tick(at: 20.04).visible.isEmpty)
-        let effects = s.tick(at: 20.06)
-        #expect(effects.endReason == .timeout)
+        s.open(at: 1)
+        let effects = s.close(at: 3)
+        #expect(effects.visible == [.hideHUD, .endPointerSuppression(dropsLateClicks: false), .sessionEnded(.dismissed)])
         #expect(effects.executions.isEmpty)
         #expect(!s.engine.isInSession)
     }
 
-    /// 時刻が戻った入力は、それまでの最新の時刻に起きたものとして扱う
-    @Test func timeNeverGoesBackwards() {
+    @Test("キーやマウスで、何もせずに閉じる")
+    func interruptingCloses() {
         var s = SessionScenario()
-        s.slideIn(at: 10)
-        s.touch(on: 4, at: 10.1)
-        // 遅れて届いた古い時刻のフレームで離しても、留まった時間は最新の時刻から数える
-        #expect(s.lift(at: 9).endReason == .cancelled(.liftedTooSoon))
+        s.open(at: 1)
+        s.touch(on: 4, at: 2)
+        let effects = s.interrupt(at: 4)
+        #expect(effects.endReason == .interrupted)
+        #expect(effects.executions.isEmpty)
+        // 触れたままの指を後で離しても、もう何も起きない
+        #expect(s.lift(at: 5).isEmpty)
+    }
+
+    @Test("開いている間にもう一度開くと、前のセッションを終えてから開く")
+    func reopeningEndsThePreviousSession() {
+        var s = SessionScenario(pageCount: 2)
+        s.open(at: 1)
+        s.swipe(dx: -0.2, at: 2)
+        let effects = s.open(at: 3)
+        #expect(effects.endReason == .interrupted)
+        #expect(effects.showsHUD)
+        #expect(s.engine.pageIndex == 0)
+    }
+
+    // MARK: 押す
+
+    @Test("指を置くと、その下のマスが光る。動かさずに離すと、そのマスを実行して閉じる")
+    func tappingACellExecutesIt() {
+        var s = SessionScenario()
+        s.open(at: 1)
+        let down = s.touch(on: 5, at: 2)
+        #expect(down.visible == [.updateHUD(SessionHUDState(page: 0, highlightedCell: 5, isPressed: true))])
+        let up = s.lift(at: 2.1)
+        #expect(up.visible == [
+            .hideHUD,
+            .execute(page: 0, cell: 5),
+            .endPointerSuppression(dropsLateClicks: true),
+            .sessionEnded(.executed),
+        ])
+        #expect(!s.engine.isInSession)
+    }
+
+    @Test("トラックパッドの場所とマスが同じ並び（左上が 0、右下が 8）", arguments: 0..<9)
+    func everyCellMapsToItsPlace(cell: Int) {
+        var s = SessionScenario()
+        s.open(at: 1)
+        #expect(s.tap(cell, at: 2).executions == [.execute(page: 0, cell: cell)])
+    }
+
+    @Test("置いたまま長く止めてから離しても、動かしていなければ実行する（時間では決めない）")
+    func aLongRestStillExecutes() {
+        var s = SessionScenario()
+        s.open(at: 1)
+        s.touch(on: 2, at: 2)
+        s.sendFrame(at: 6)
+        #expect(s.lift(at: 9).executions == [.execute(page: 0, cell: 2)])
+    }
+
+    @Test("タップの小さな揺れ（tapTravel まで）は、動かしたうちに入らない")
+    func aSmallWobbleIsStillATap() {
+        var s = SessionScenario()
+        s.open(at: 1)
+        let center = Pad.center(4)
+        s.touch(x: center.x, y: center.y, at: 2)
+        s.touch(x: center.x + 0.03, y: center.y - 0.03, at: 2.05)
+        #expect(s.lift(at: 2.1).executions == [.execute(page: 0, cell: 4)])
+    }
+
+    @Test("揺れて隣のマスに入っても、置いたマスを実行する")
+    func aWobbleAcrossALineExecutesTheLandingCell() {
+        var s = SessionScenario()
+        s.open(at: 1)
+        // マス 0 の右寄り（境目の帯の外）に置き、線を越えてマス 1 へ 0.04 揺れる
+        s.touch(x: 0.31, y: 0.8, at: 2)
+        s.touch(x: 0.35, y: 0.8, at: 2.05)
+        #expect(s.lift(at: 2.1).executions == [.execute(page: 0, cell: 0)])
+    }
+
+    @Test("滑らせると、光るマスがついてくるが、離しても実行しない（開いたまま）")
+    func slidingMovesTheHighlightButDoesNotExecute() {
+        var s = SessionScenario()
+        s.open(at: 1)
+        s.touch(on: 3, at: 2)
+        let slid = s.touch(on: 4, at: 2.2)
+        #expect(slid.visible == [
+            .updateHUD(SessionHUDState(page: 0, highlightedCell: 4, isPressed: false)),
+            .haptic(.boundary),
+        ])
+        let up = s.lift(at: 2.4)
+        #expect(up.visible == [.updateHUD(SessionHUDState(page: 0))])
+        #expect(s.engine.isInSession)
+        // 離してからタップすれば実行する
+        #expect(s.tap(4, at: 3).executions == [.execute(page: 0, cell: 4)])
+    }
+
+    @Test("滑らせて元のマスに戻っても、離して実行はしない")
+    func slidingBackDoesNotExecute() {
+        var s = SessionScenario()
+        s.open(at: 1)
+        s.touch(on: 3, at: 2)
+        s.touch(on: 4, at: 2.2)
+        s.touch(on: 3, at: 2.4)
+        #expect(s.lift(at: 2.6).executions.isEmpty)
+        #expect(s.engine.isInSession)
+    }
+
+    @Test("同じマスの中でも、tapTravel より動かしたら、離しても実行しない")
+    func slidingInsideACellDoesNotExecute() {
+        var s = SessionScenario()
+        s.open(at: 1)
+        let center = Pad.center(4)
+        s.touch(x: center.x - 0.05, y: center.y, at: 2)
+        let slid = s.touch(x: center.x + 0.05, y: center.y, at: 2.2)
+        #expect(slid.visible == [.updateHUD(SessionHUDState(page: 0, highlightedCell: 4, isPressed: false))])
+        #expect(s.lift(at: 2.4).executions.isEmpty)
+    }
+
+    @Test("滑らせた後でも、押し込めば（クリック）指の下のマスを実行する")
+    func clickingAfterSlidingExecutes() {
+        var s = SessionScenario()
+        s.open(at: 1)
+        s.touch(on: 3, at: 2)
+        s.touch(on: 7, at: 2.2)
+        let effects = s.click(at: 2.5)
+        #expect(effects.executions == [.execute(page: 0, cell: 7)])
+        #expect(effects.endReason == .executed)
+    }
+
+    @Test("置いてすぐ押し込んでも実行する。その指を離しても、もう一度は実行しない")
+    func clickingExecutesOnce() {
+        var s = SessionScenario()
+        s.open(at: 1)
+        s.touch(on: 1, at: 2)
+        #expect(s.click(at: 2.1).executions == [.execute(page: 0, cell: 1)])
+        #expect(s.lift(at: 2.3).isEmpty)
+    }
+
+    @Test("指が触れていないときの押し込みは、何もしない")
+    func clickingWithoutAFingerDoesNothing() {
+        var s = SessionScenario()
+        s.open(at: 1)
+        #expect(s.click(at: 2).visible.isEmpty)
+        #expect(s.engine.isInSession)
+    }
+
+    @Test("境目の線の上に置いた指は、離しても実行しない（どちらを狙ったか分からない）")
+    func tappingOnALineIsRejected() {
+        var s = SessionScenario()
+        s.open(at: 1)
+        let down = s.touch(x: Pad.boundary.x, y: Pad.boundary.y, at: 2)
+        #expect(down.hudStates.last?.isOnBoundary == true)
+        #expect(down.hudStates.last?.isPressed == false)
+        let up = s.lift(at: 2.1)
+        #expect(up.executions.isEmpty)
+        #expect(up.hapticEvents == [.rejected])
+        #expect(s.engine.isInSession)
+    }
+
+    @Test("空きマスをタップしても実行しない（開いたまま、受け付けなかった触覚）")
+    func tappingAnEmptyCellIsRejected() {
+        var s = SessionScenario(SessionConfiguration(occupiedCells: [[0, 4]]))
+        s.open(at: 1)
+        let effects = s.tap(1, at: 2)
+        #expect(effects.executions.isEmpty)
+        #expect(effects.hapticEvents == [.rejected])
+        #expect(s.engine.isInSession)
+        #expect(s.tap(4, at: 3).executions == [.execute(page: 0, cell: 4)])
+    }
+
+    @Test("開いたときにもう触れていた指は、いったん離れるまで数えない")
+    func aFingerAlreadyDownWhenOpeningIsIgnored() {
+        var s = SessionScenario()
+        s.touch(on: 4, at: 0.5)
+        let opened = s.open(at: 1)
+        #expect(opened.hudStates == [SessionHUDState(page: 0)])
+        #expect(s.touch(on: 5, at: 1.5).visible.isEmpty)
+        #expect(s.lift(at: 2).visible.isEmpty)
+        #expect(s.engine.isInSession)
+        #expect(s.tap(4, at: 3).executions == [.execute(page: 0, cell: 4)])
+    }
+
+    // MARK: 確かめるマス
+
+    @Test("確かめるマスは、1回目のタップで確かめ待ちになり、もう一度タップすると実行する")
+    func confirmCellsNeedASecondTap() {
+        var s = SessionScenario(SessionConfiguration(confirmCells: [[8]]))
+        s.open(at: 1)
+        let first = s.tap(8, at: 2)
+        #expect(first.executions.isEmpty)
+        #expect(first.hapticEvents == [.holdReady])
+        #expect(first.hudStates.last == SessionHUDState(page: 0, armedCell: 8))
+        #expect(s.engine.isInSession)
+        let second = s.tap(8, at: 3)
+        #expect(second.executions == [.execute(page: 0, cell: 8)])
+        #expect(second.endReason == .executed)
+    }
+
+    @Test("確かめ待ちの間に、ふつうのマスをタップすれば、そちらを実行する")
+    func anotherCellCanBeTappedWhileArmed() {
+        var s = SessionScenario(SessionConfiguration(confirmCells: [[8]]))
+        s.open(at: 1)
+        s.tap(8, at: 2)
+        #expect(s.tap(0, at: 3).executions == [.execute(page: 0, cell: 0)])
+    }
+
+    @Test("確かめ待ちは、空きマスのタップとページを送ることで解ける")
+    func armingIsClearedByARejectedTapOrATurn() {
+        var s = SessionScenario(SessionConfiguration(pageCount: 2, occupiedCells: [[8], [8]], confirmCells: [[8], []]))
+        s.open(at: 1)
+        s.tap(8, at: 2)
+        #expect(s.tap(0, at: 3).hudStates.last?.armedCell == nil)
+        // 解けたので、また1回目から
+        #expect(s.tap(8, at: 4).executions.isEmpty)
+        s.swipe(dx: -0.2, at: 5)
+        #expect(s.engine.hud?.armedCell == nil)
+        s.swipe(dx: 0.2, at: 6)
+        #expect(s.tap(8, at: 7).executions.isEmpty)
+        #expect(s.tap(8, at: 8).executions == [.execute(page: 0, cell: 8)])
+    }
+
+    @Test("確かめるマスを押し込んでも、1回目は確かめ待ち")
+    func clickingAConfirmCellArmsIt() {
+        var s = SessionScenario(SessionConfiguration(confirmCells: [[8]]))
+        s.open(at: 1)
+        s.touch(on: 8, at: 2)
+        #expect(s.click(at: 2.1).executions.isEmpty)
+        #expect(s.lift(at: 2.3).executions.isEmpty)
+        #expect(s.engine.hud?.armedCell == 8)
+        #expect(s.tap(8, at: 3).executions == [.execute(page: 0, cell: 8)])
+    }
+
+    // MARK: ページ
+
+    @Test("2本指を左へ滑らせると次のページ、右へ滑らせると前のページ")
+    func twoFingerSwipesTurnPages() {
+        var s = SessionScenario(pageCount: 3)
+        s.open(at: 1)
+        let next = s.swipe(dx: -0.2, at: 2)
+        #expect(next.hapticEvents == [.pageChange])
+        #expect(next.hudStates.last == SessionHUDState(page: 1, lastTurn: .right))
+        #expect(next.executions.isEmpty)
+        let back = s.swipe(dx: 0.2, at: 3)
+        #expect(back.hudStates.last == SessionHUDState(page: 0, lastTurn: .left))
+        #expect(s.engine.isInSession)
+    }
+
+    @Test("ページは1つの輪（最後の次は最初、最初の前は最後）")
+    func pagesWrapAround() {
+        var s = SessionScenario(pageCount: 3)
+        s.open(at: 1)
+        s.swipe(dx: 0.2, at: 2)
+        #expect(s.engine.pageIndex == 2)
+        s.swipe(dx: -0.2, at: 3)
+        #expect(s.engine.pageIndex == 0)
+    }
+
+    @Test("1回のスワイプで送るのは1ページ（長く滑らせても）")
+    func oneSwipeTurnsOnePage() {
+        var s = SessionScenario(pageCount: 4)
+        s.open(at: 1)
+        s.swipe(dx: -0.35, at: 2)
+        #expect(s.engine.pageIndex == 1)
+    }
+
+    @Test("ページが1つなら送れない（受け付けなかった触覚）")
+    func aSinglePageCannotTurn() {
+        var s = SessionScenario()
+        s.open(at: 1)
+        let effects = s.swipe(dx: -0.2, at: 2)
+        #expect(effects.hapticEvents == [.rejected])
+        #expect(s.engine.pageIndex == 0)
+    }
+
+    @Test("短いスワイプ・縦や斜めのスワイプでは送らない")
+    func shortOrDiagonalSwipesDoNotTurn() {
+        var s = SessionScenario(pageCount: 2)
+        s.open(at: 1)
+        #expect(s.swipe(dx: -0.08, at: 2).hapticEvents.isEmpty)
+        #expect(s.swipe(dx: 0, dy: 0.3, at: 3).hapticEvents.isEmpty)
+        #expect(s.swipe(dx: -0.2, dy: 0.2, at: 4).hapticEvents.isEmpty)
+        #expect(s.engine.pageIndex == 0)
+    }
+
+    @Test("2本指が触れたタッチでは、どのマスも実行しない（1本が残って離れても）")
+    func twoFingerTouchesNeverExecute() {
+        var s = SessionScenario()
+        s.open(at: 1)
+        s.touch(1, on: 4, at: 2)
+        let second = s.touch(2, on: 5, at: 2.05)
+        #expect(second.hudStates.last?.highlightedCell == nil)
+        s.lift(2, at: 2.1)
+        #expect(s.lift(1, at: 2.2).executions.isEmpty)
+        #expect(s.engine.isInSession)
+    }
+
+    @Test("送った先のページの升目で、マスを押す")
+    func theGridFollowsThePage() {
+        let four = GridShape(columns: 2, rows: 2)
+        var s = SessionScenario(SessionConfiguration(pageCount: 2, pageShapes: [.nine, four]))
+        s.open(at: 1)
+        s.swipe(dx: -0.2, at: 2)
+        #expect(s.tap(3, in: four, at: 3).executions == [.execute(page: 1, cell: 3)])
+    }
+
+    @Test("3本以上の指（呼ぶ合図など）は数えない")
+    func threeOrMoreFingersAreIgnored() {
+        var s = SessionScenario(pageCount: 2)
+        s.open(at: 1)
+        s.touch(1, on: 4, at: 2)
+        s.setFingers([(1, 0.2, 0.5), (2, 0.4, 0.5), (3, 0.6, 0.5), (4, 0.8, 0.5)], at: 2.05)
+        s.setFingers([(1, 0.0, 0.5), (2, 0.2, 0.5), (3, 0.4, 0.5), (4, 0.6, 0.5)], at: 2.1)
+        s.setFingers([(1, 0.0, 0.5)], at: 2.15)
+        let up = s.liftAll(at: 2.2)
+        #expect(up.executions.isEmpty)
+        #expect(s.log.hapticEvents == [.activation])
+        #expect(s.engine.pageIndex == 0)
+        #expect(s.engine.isInSession)
+    }
+
+    // MARK: 時間
+
+    @Test("触れないまま idleTimeout が過ぎると、何もせずに閉じる")
+    func idlingCloses() {
+        var s = SessionScenario(SessionConfiguration(idleTimeout: 10))
+        let opened = s.open(at: 1)
+        #expect(opened.tickRequests == [11])
+        #expect(s.tick(at: 10.9).visible.isEmpty)
+        let effects = s.tick(at: 11)
+        #expect(effects.endReason == .timeout)
+        #expect(effects.executions.isEmpty)
+    }
+
+    @Test("触れている間は数えず、離したところから数え直す")
+    func touchingRestartsTheIdleClock() {
+        var s = SessionScenario(SessionConfiguration(idleTimeout: 10, occupiedCells: [[]]))
+        s.open(at: 1)
+        s.touch(on: 4, at: 9)
+        #expect(s.tick(at: 15).endReason == nil)
+        let up = s.lift(at: 16)
+        #expect(up.tickRequests == [26])
+        #expect(s.tick(at: 25.9).endReason == nil)
+        #expect(s.tick(at: 26).endReason == .timeout)
+    }
+
+    @Test("maxDuration を超えたら、触れていても閉じる（指が離れたフレームを取りこぼしたときの安全装置）")
+    func theSessionNeverOutlivesMaxDuration() {
+        var s = SessionScenario(SessionConfiguration(idleTimeout: 10, maxDuration: 30))
+        s.open(at: 1)
+        s.touch(on: 4, at: 2)
+        let effects = s.tick(at: 31)
+        #expect(effects.endReason == .timeout)
+        #expect(effects.executions.isEmpty)
+    }
+
+    @Test("期限を過ぎてから届いた入力は、閉じた後のものとして扱う")
+    func lateInputsArriveAfterTheTimeout() {
+        var s = SessionScenario(SessionConfiguration(idleTimeout: 10))
+        s.open(at: 1)
+        let effects = s.touch(on: 4, at: 20)
+        #expect(effects.endReason == .timeout)
+        #expect(s.lift(at: 20.1).isEmpty)
+    }
+
+    // MARK: 遅れて届くクリック
+
+    @Test("長く触れていない後に閉じたら、遅れて届くクリックを捨ててもらわない")
+    func noLateClicksAfterALongRest() {
+        var t = SessionScenario(SessionConfiguration(occupiedCells: [[]]))
+        t.open(at: 1)
+        t.tap(4, at: 2)
+        #expect(t.close(at: 5).visible.contains(.endPointerSuppression(dropsLateClicks: false)))
+    }
+
+    @Test("指が離れた直後に閉じたら、遅れて届くクリックを捨ててもらう")
+    func lateClicksAreDroppedRightAfterALift() {
+        var s = SessionScenario(SessionConfiguration(occupiedCells: [[]]))
+        s.open(at: 1)
+        s.tap(4, at: 2)
+        #expect(s.close(at: 2.2).visible.contains(.endPointerSuppression(dropsLateClicks: true)))
+    }
+
+    // MARK: 設定
+
+    @Test("範囲外の設定は直す")
+    func configurationIsSanitized() {
+        let odd = SessionConfiguration(pageCount: 0, hysteresis: .nan, idleTimeout: -1, maxDuration: .infinity, tapTravel: 0, swipeTravel: .nan)
+        let fixed = odd.sanitized
+        #expect(fixed.pageCount == 1)
+        #expect(fixed.hysteresis == GridMapper.defaultHysteresis)
+        #expect(fixed.idleTimeout == SessionConfiguration.defaultIdleTimeout)
+        #expect(fixed.maxDuration == SessionConfiguration.defaultMaxDuration)
+        #expect(fixed.tapTravel == SessionConfiguration.defaultTapTravel)
+        #expect(fixed.swipeTravel == SessionConfiguration.defaultSwipeTravel)
+    }
+
+    @Test("ページごとの升目。分からないページは 3×3")
+    func shapesPerPage() {
+        let four = GridShape(columns: 2, rows: 2)
+        let configuration = SessionConfiguration(pageCount: 3, pageShapes: [.nine, four])
+        #expect(configuration.shape(forPage: 1) == four)
+        #expect(configuration.shape(forPage: 2) == .nine)
+    }
+}
+
+@Suite("呼ぶ合図: 4本指のタップ")
+struct MultiFingerTapRecognizerTests {
+    static func frame(_ time: TimeInterval, _ points: [(Int, Double, Double)], synthesized: Bool = false) -> TouchFrame {
+        TouchFrame(timestamp: time, points: points.map { TouchPoint(id: $0.0, x: $0.1, y: $0.2) }, isSynthesizedLift: synthesized)
+    }
+
+    static let four: [(Int, Double, Double)] = [(1, 0.2, 0.5), (2, 0.4, 0.55), (3, 0.6, 0.55), (4, 0.8, 0.5)]
+
+    /// フレームを順に渡し、タップと答えたフレームの番号を返す
+    static func tapIndices(_ frames: [TouchFrame], recognizer: MultiFingerTapRecognizer = MultiFingerTapRecognizer()) -> [Int] {
+        var recognizer = recognizer
+        return frames.indices.filter { recognizer.apply(frames[$0]) }
+    }
+
+    @Test("4本の指が少しずつずれて触れ、ずれて離れても、すべて離れたときにタップ")
+    func aStaggeredFourFingerTap() {
+        let frames = [
+            Self.frame(1.00, Array(Self.four.prefix(1))),
+            Self.frame(1.03, Array(Self.four.prefix(3))),
+            Self.frame(1.06, Self.four),
+            Self.frame(1.15, Self.four),
+            Self.frame(1.20, Array(Self.four.suffix(2))),
+            Self.frame(1.24, []),
+        ]
+        #expect(Self.tapIndices(frames) == [5])
+    }
+
+    @Test("親指も触れた5本でも受け付ける")
+    func fiveFingersCount() {
+        let five = Self.four + [(5, 0.1, 0.2)]
+        #expect(Self.tapIndices([Self.frame(1, five), Self.frame(1.2, [])]) == [1])
+    }
+
+    @Test("1〜3本のタップは合図ではない", arguments: 1...3)
+    func fewerFingersDoNotCount(count: Int) {
+        #expect(Self.tapIndices([Self.frame(1, Array(Self.four.prefix(count))), Self.frame(1.1, [])]).isEmpty)
+    }
+
+    @Test("長く置いた手は合図ではない")
+    func aRestingHandDoesNotCount() {
+        #expect(Self.tapIndices([Self.frame(1, Self.four), Self.frame(1.3, Self.four), Self.frame(1.6, [])]).isEmpty)
+    }
+
+    @Test("4本指のスワイプ（Mission Control など）は合図ではない")
+    func aSwipeDoesNotCount() {
+        let moved = Self.four.map { ($0.0, $0.1, $0.2 + 0.2) }
+        #expect(Self.tapIndices([Self.frame(1, Self.four), Self.frame(1.1, moved), Self.frame(1.2, [])]).isEmpty)
+    }
+
+    @Test("タップの小さな滑り（maxTravel まで）は受け付ける")
+    func aSmallDriftCounts() {
+        let drifted = Self.four.map { ($0.0, $0.1 + 0.03, $0.2 - 0.03) }
+        #expect(Self.tapIndices([Self.frame(1, Self.four), Self.frame(1.1, drifted), Self.frame(1.2, [])]) == [2])
+    }
+
+    @Test("トラックパッドの続きが来なくなって離れたことにしたフレームは、タップに数えない")
+    func aSynthesizedLiftDoesNotCount() {
+        #expect(Self.tapIndices([Self.frame(1, Self.four), Self.frame(1.2, [], synthesized: true)]).isEmpty)
+    }
+
+    @Test("続けて2回タップすれば、2回")
+    func twoTapsInARow() {
+        let frames = [Self.frame(1, Self.four), Self.frame(1.1, []), Self.frame(1.5, Self.four), Self.frame(1.6, [])]
+        #expect(Self.tapIndices(frames) == [1, 3])
+    }
+
+    @Test("だめになったタッチの後も、次のタップは受け付ける")
+    func aSpoiledTouchDoesNotSpoilTheNext() {
+        let frames = [Self.frame(1, Self.four), Self.frame(2, []), Self.frame(3, Self.four), Self.frame(3.1, [])]
+        #expect(Self.tapIndices(frames) == [3])
+    }
+
+    @Test("忘れた（reset）後に離れても、タップに数えない")
+    func resetForgetsTheTouch() {
+        var recognizer = MultiFingerTapRecognizer()
+        let down = recognizer.apply(Self.frame(1, Self.four))
+        recognizer.reset()
+        let up = recognizer.apply(Self.frame(1.1, []))
+        #expect(!down)
+        #expect(!up)
+    }
+
+    @Test("3本の合図にしたら、3本だけ（4本は別）")
+    func threeFingerVariant() {
+        let recognizer = MultiFingerTapRecognizer(thresholds: .init(fingers: 3))
+        #expect(Self.tapIndices([Self.frame(1, Array(Self.four.prefix(3))), Self.frame(1.1, [])], recognizer: recognizer) == [1])
+        #expect(Self.tapIndices([Self.frame(1, Self.four), Self.frame(1.1, [])], recognizer: recognizer).isEmpty)
     }
 }

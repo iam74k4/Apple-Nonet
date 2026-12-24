@@ -3,8 +3,8 @@ import NonetCore
 import Testing
 
 @Suite struct GridMapperFrameTests {
-    let grid = GridMapper(insets: .cancelFrame)
-    let frame = GridInsets.cancelFrame
+    let grid = GridMapper(insets: GridInsets(left: 0.11, right: 0.11, bottom: 0.15, top: 0.17))
+    let frame = GridInsets(left: 0.11, right: 0.11, bottom: 0.15, top: 0.17)
 
     @Test func theFrameSurroundsTheGrid() {
         #expect(grid.zone(x: 0.5, y: 0.94) == .frame)
@@ -63,7 +63,7 @@ import Testing
         #expect(!grid.isInBoundaryBand(x: line + GridMapper.defaultBoundaryBand + 0.002, y: 0.5))
         // マスの中央は帯の外
         for cell in 0..<9 {
-            let center = Pad.center(cell)
+            let center = Pad.center(cell, in: frame)
             #expect(!grid.isInBoundaryBand(x: center.x, y: center.y), "cell \(cell)")
             #expect(grid.zone(x: center.x, y: center.y) == .cell(cell), "cell \(cell)")
         }

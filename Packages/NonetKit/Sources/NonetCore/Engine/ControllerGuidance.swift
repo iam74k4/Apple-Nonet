@@ -1,14 +1,12 @@
 // 担当: engine
-// 試用期間の残り日数の知らせと、開きやすさの案内を、いつ出すか
+// 試用期間の残り日数の知らせを、いつ出すか
 import Foundation
 
-/// 試用期間の知らせと開きやすさの案内をいつ出したかと、1回だけ行う設定の手直しを済ませたかの記録。アプリでは UserDefaults に置き、テストでは差し替える
+/// 試用期間の知らせをいつ出したかと、1回だけ行う設定の手直しを済ませたかの記録。アプリでは UserDefaults に置き、テストでは差し替える
 @MainActor
 public protocol HUDGuidanceStoring: AnyObject {
     /// 試用期間の残り日数の帯を最後に出した時刻
     var lastTrialReminder: Date? { get set }
-    /// 開きやすさを「控えめ」にする案内（AccidentalOpenTracker）を出した（出すのは1回だけ）
-    var hasShownSensitivityHint: Bool { get set }
     /// 下のページの無い設定の「ユーティリティ」を下のページにする手直し（NonetConfiguration.markUtilityPageBelow）を済ませた。
     /// 1回だけ行う（利用者が後で下のページを外しても、付け直さない）
     var hasMarkedUtilityPageBelow: Bool { get set }
@@ -18,7 +16,6 @@ public protocol HUDGuidanceStoring: AnyObject {
 @MainActor
 public final class UserDefaultsHUDGuidanceStore: HUDGuidanceStoring {
     static let lastTrialReminderKey = "com.iam74k4.Nonet.guidance.lastTrialReminder"
-    static let sensitivityHintKey = "com.iam74k4.Nonet.guidance.sensitivityHintShown"
     static let utilityPageAboveKey = "com.iam74k4.Nonet.migration.utilityPageAbove"
 
     private let defaults: UserDefaults
@@ -32,11 +29,6 @@ public final class UserDefaultsHUDGuidanceStore: HUDGuidanceStoring {
         set { defaults.set(newValue, forKey: Self.lastTrialReminderKey) }
     }
 
-    public var hasShownSensitivityHint: Bool {
-        get { defaults.bool(forKey: Self.sensitivityHintKey) }
-        set { defaults.set(newValue, forKey: Self.sensitivityHintKey) }
-    }
-
     public var hasMarkedUtilityPageBelow: Bool {
         get { defaults.bool(forKey: Self.utilityPageAboveKey) }
         set { defaults.set(newValue, forKey: Self.utilityPageAboveKey) }
@@ -47,33 +39,11 @@ public final class UserDefaultsHUDGuidanceStore: HUDGuidanceStoring {
 @MainActor
 public final class MemoryHUDGuidanceStore: HUDGuidanceStoring {
     public var lastTrialReminder: Date?
-    public var hasShownSensitivityHint: Bool
     public var hasMarkedUtilityPageBelow: Bool
 
-    public init(lastTrialReminder: Date? = nil, hasShownSensitivityHint: Bool = false, hasMarkedUtilityPageBelow: Bool = false) {
+    public init(lastTrialReminder: Date? = nil, hasMarkedUtilityPageBelow: Bool = false) {
         self.lastTrialReminder = lastTrialReminder
-        self.hasShownSensitivityHint = hasShownSensitivityHint
         self.hasMarkedUtilityPageBelow = hasMarkedUtilityPageBelow
-    }
-}
-
-/// 開くつもりがないのに開いたらしい回数を数える。開いてすぐ、ポインタを真ん中から出さずに指を離して閉じた
-/// （CancellationRecord.liftedBeforeMoving）のが、window の間に threshold 回になったら、開きやすさを下げる案内を出す
-struct AccidentalOpenTracker {
-    static let threshold = 3
-    static let window: TimeInterval = 10 * 60
-
-    /// 数えている閉じ方の時刻（Scheduler.now。古い順）
-    private(set) var times: [TimeInterval] = []
-
-    /// 開いてすぐ離して閉じた。window の中で threshold 回目になったら true（数え直す）
-    mutating func record(at now: TimeInterval) -> Bool {
-        // 時計が戻ったときの値（now より後）も捨てる
-        times = times.filter { $0 <= now && now - $0 < Self.window }
-        times.append(now)
-        guard times.count >= Self.threshold else { return false }
-        times.removeAll()
-        return true
     }
 }
 

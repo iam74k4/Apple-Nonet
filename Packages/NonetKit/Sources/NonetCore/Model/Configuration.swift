@@ -254,7 +254,7 @@ extension NonetConfiguration {
         self = validated()
     }
 
-    /// ページのボタンの数を変える（Page.resized(to:)。上から時計回りの順を保って詰め直す）。
+    /// ページのボタンの数を変える（Page.resized(to:)。ボードの上の場所をできるだけ保つ）。
     /// 中身のあるマスが入りきらないとき、movingOverflow ならページを足せる限り、入りきらない分をすぐ後ろの新しいページへ移す
     /// （Page.split(to:)）。できなければ何もしないで false
     @discardableResult

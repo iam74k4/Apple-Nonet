@@ -5,29 +5,7 @@ public enum HapticStrength: String, Codable, CaseIterable, Sendable {
     case off, light, medium, strong
 }
 
-/// 9マスの開き方
-public enum OpenGesture: String, Codable, CaseIterable, Sendable {
-    /// トラックパッドのどこかを強く押し込んで止める（感圧タッチのトラックパッドと、macOS の強めのクリックが要る）
-    case forcePress
-    /// トラックパッドの上の縁から指を下へ滑らせる（感圧タッチでないトラックパッドや、強く押すのがつらい人向け。クリックを預からない）
-    case edgeSlide
-    /// どちらでも開く
-    case both
-
-    public var usesForcePress: Bool { self != .edgeSlide }
-    public var usesEdgeSlide: Bool { self != .forcePress }
-}
-
-/// 開きやすさ。強く押し込んでから、どれだけ止めると開くか（ForcePress.hold）と、上の縁から滑らせる動きの受け付け方（EdgeSlideRecognizer.Thresholds）
-public enum OpenSensitivity: String, Codable, CaseIterable, Sendable {
-    /// はっきり止めたときだけ（強く押す癖があって、思わず開いてしまう人向け）
-    case low
-    case standard
-    /// 押し込んだらほぼすぐ（待つのがもどかしい人向け）
-    case high
-}
-
-/// 9マスを開いている間のポインタの扱い（KeyboardMonitor の設定。利用者には見せず、none だけを使う: ポインタはふだんどおり動き、地図の上でマスを選ぶ）
+/// ボードを開いている間のポインタの扱い（KeyboardMonitor の設定。利用者には見せず、automatic だけを使う: ポインタはその場に止め、マスはトラックパッドの上の指の場所で押す）
 public enum CursorLockMethod: String, Codable, CaseIterable, Sendable {
     /// 移動イベントを捨て、それでもずれたら元の位置に戻す
     case automatic
@@ -76,10 +54,6 @@ public struct GlobalSettings: Codable, Equatable, Sendable {
     public var haptics: HapticStrength
     /// HUD とトーストの大きさ。既定は標準
     public var hudScale: HUDScale
-    /// 開きやすさ。既定は標準
-    public var openSensitivity: OpenSensitivity
-    /// 開き方。既定は強く押し込む
-    public var openGesture: OpenGesture
     /// 「ターミナルで実行」のスクリプトを開くアプリ。既定はターミナル
     public var terminalApp: TerminalApp
     /// 撮ったスクリーンショットと画面の収録を、画面の右下のトレイに残す（消すまで出したまま）。
@@ -90,16 +64,12 @@ public struct GlobalSettings: Codable, Equatable, Sendable {
         isEnabled: Bool = true,
         haptics: HapticStrength = .medium,
         hudScale: HUDScale = .standard,
-        openSensitivity: OpenSensitivity = .standard,
-        openGesture: OpenGesture = .forcePress,
         terminalApp: TerminalApp = .terminal,
         screenshotShelf: Bool = false
     ) {
         self.isEnabled = isEnabled
         self.haptics = haptics
         self.hudScale = hudScale
-        self.openSensitivity = openSensitivity
-        self.openGesture = openGesture
         self.terminalApp = terminalApp
         self.screenshotShelf = screenshotShelf
     }
@@ -108,7 +78,7 @@ public struct GlobalSettings: Codable, Equatable, Sendable {
 // MARK: - Codable
 // 無い項目や知らない値は既定値にする（版の違う Nonet で書いた設定も読めるように）。
 // 前の版の項目（トリガーキーで開いていた版の trigger・fireMode・hudDelay・passTriggerToApps・touchActivation と、
-// 設定から外した autoSwitchProfiles・appendGlobalPages・showExecutionToast・cursorLock・hudPosition・adaptiveHUDInk）は、書いてあっても読み飛ばし、
+// 設定から外した autoSwitchProfiles・appendGlobalPages・showExecutionToast・cursorLock・hudPosition・adaptiveHUDInk・openGesture・openSensitivity）は、書いてあっても読み飛ばし、
 // もう書かない（前の版はそれらが無ければ既定値で読む）
 
 extension GlobalSettings {
@@ -120,6 +90,8 @@ extension GlobalSettings {
         "hudPosition",
         // アイコンを暗い台に白で載せるようになり、下の画面に合わせて色を変える（画面収録の許可で下を撮る）設定が要らなくなった
         "adaptiveHUDInk",
+        // ボードは4本指のタップで呼ぶだけになり、開き方（強く押し込む・上の縁から滑らせる）と開きやすさの設定が無くなった
+        "openGesture", "openSensitivity",
     ]
 
     /// 設定ファイル（JSONSerialization で読んだもの）から、settings の retiredKeys を除いたもの。
@@ -131,7 +103,7 @@ extension GlobalSettings {
     }
 
     private enum CodingKeys: String, CodingKey {
-        case isEnabled, haptics, hudScale, openSensitivity, openGesture, terminalApp, screenshotShelf
+        case isEnabled, haptics, hudScale, terminalApp, screenshotShelf
     }
 
     public init(from decoder: any Decoder) throws {
@@ -141,8 +113,6 @@ extension GlobalSettings {
             isEnabled: container.decodeLossy(Bool.self, forKey: .isEnabled, default: defaults.isEnabled),
             haptics: container.decodeLossy(HapticStrength.self, forKey: .haptics, default: defaults.haptics),
             hudScale: container.decodeLossy(HUDScale.self, forKey: .hudScale, default: defaults.hudScale),
-            openSensitivity: container.decodeLossy(OpenSensitivity.self, forKey: .openSensitivity, default: defaults.openSensitivity),
-            openGesture: container.decodeLossy(OpenGesture.self, forKey: .openGesture, default: defaults.openGesture),
             terminalApp: container.decodeLossy(TerminalApp.self, forKey: .terminalApp, default: defaults.terminalApp),
             screenshotShelf: container.decodeLossy(Bool.self, forKey: .screenshotShelf, default: defaults.screenshotShelf)
         )
@@ -155,12 +125,6 @@ extension GlobalSettings {
         // 標準（既定）なら書かない。この設定より前の版と同じ書式のままにする（無ければ標準として読む）
         if hudScale != .standard {
             try container.encode(hudScale, forKey: .hudScale)
-        }
-        if openSensitivity != .standard {
-            try container.encode(openSensitivity, forKey: .openSensitivity)
-        }
-        if openGesture != .forcePress {
-            try container.encode(openGesture, forKey: .openGesture)
         }
         if terminalApp != .terminal {
             try container.encode(terminalApp, forKey: .terminalApp)

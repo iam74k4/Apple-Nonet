@@ -15,20 +15,22 @@ import Testing
         let pages = pages(frontmost: F.safari)
         let model = ControllerPresentation.hudModel(pages: pages, state: SessionHUDState(page: 1, highlightedCell: 0), banner: "帯")
         #expect(model.title == "Safari")
-        // ページの番号と数は、いまの層（Safari の 2 ページ）の中で数える
+        // ページの番号と数は、すべてのページ（Safari の 2 ページと、グローバルの 1 ページ）の中で数える
         #expect(model.pageIndex == 1)
-        #expect(model.pageCount == 2)
+        #expect(model.pageCount == 3)
+        #expect(model.tabs.map(\.title) == ["Safari 1", "Safari 2", ModelFixtures.globalName])
+        #expect(model.tabs.map(\.isGlobal) == [false, false, true])
         #expect(model.cells.count == Page.cellCount)
         #expect(model.cells[0]?.title == F.reload.title)
         #expect(model.cells[1...].allSatisfy { $0 == nil })
         #expect(model.highlightedIndex == 0)
         #expect(model.banner == "帯")
 
-        // 範囲外は最後のページ（グローバルの層の 1 ページ目）に寄せる
-        let beyond = ControllerPresentation.hudModel(pages: pages, state: SessionHUDState(page: 9, highlightedCell: 12), banner: nil)
-        #expect(beyond.pageIndex == 0)
-        #expect(beyond.layer == .global)
+        // 範囲外は最後のページ（グローバルのページ）に寄せる
+        let beyond = ControllerPresentation.hudModel(pages: pages, state: SessionHUDState(page: 9, highlightedCell: 12, armedCell: 12), banner: nil)
+        #expect(beyond.pageIndex == 2)
         #expect(beyond.title == ModelFixtures.globalName)
+        #expect(beyond.armedIndex == nil)
         #expect(beyond.highlightedIndex == nil)
         #expect(ControllerPresentation.hudModel(pages: pages, state: SessionHUDState(page: -1, highlightedCell: -1), banner: nil).pageIndex == 0)
     }
@@ -104,62 +106,48 @@ import Testing
         #expect(hidden.detail == ModelFixtures.text("システム設定 › プライバシーとセキュリティ › アクセシビリティで Nonet をオンにしてください"))
         #expect(ControllerPresentation.secureInputToast.title == ModelFixtures.text("パスワードの入力中は開きません"))
         #expect(ControllerPresentation.secureInputToast.style == .failure)
-        #expect(ControllerPresentation.sensitivityHintToast.style == .info)
-        #expect(ControllerPresentation.sensitivityHintToast.detail?.isEmpty == false)
     }
 
-    /// アプリのページとグローバルのページは別の層。HUD のページの番号と数は、いまの層の中で数える
-    @Test func layersSplitWhereTheProfileChanges() {
+    /// 前面のアプリのページの後ろに、グローバルのページが続く。見出しは、名前のあるページは名前、無ければプロファイルの名前（何ページもあれば番号つき）
+    @Test func tabsNameEveryPage() {
         let all = pages(frontmost: F.safari)
         #expect(ControllerPresentation.globalPagesStart(all) == 2)
         #expect(ControllerPresentation.globalPagesStart(pages(frontmost: nil)) == nil)
         #expect(ControllerPresentation.globalPagesStart([]) == nil)
-        let app = ControllerPresentation.hudModel(pages: all, state: SessionHUDState(page: 1, highlightedCell: nil), banner: nil)
-        #expect(app.layer == .app)
-        #expect(app.pageIndex == 1)
-        #expect(app.pageCount == 2)
-        let global = ControllerPresentation.hudModel(pages: all, state: SessionHUDState(page: 2, highlightedCell: nil, lastTurn: .down), banner: nil)
-        #expect(global.layer == .global)
-        #expect(global.pageIndex == 0)
-        #expect(global.pageCount == all.count - 2)
-        #expect(global.lastTurn == .down)
-        // アプリのプロファイルが無ければ層は1つ
-        let globalOnly = pages(frontmost: nil)
-        let only = ControllerPresentation.hudModel(pages: globalOnly, state: SessionHUDState(page: 0, highlightedCell: nil), banner: nil)
-        #expect(only.layer == nil)
-        #expect(only.pageCount == globalOnly.count)
-        // 隣のページの端をのぞかせるのは、同じ層の左右だけ（上下は無い）。層の端からは、同じ層の反対の端のページ
-        // （アプリの層の最後のページの右は、グローバルの層ではなくアプリの層の最初のページの左の列）
-        let firstPageLeftColumn = [0, 3, 6].map { Page(cells: all[0].cells).cells[$0].map(ControllerPresentation.hudCell) }
-        #expect(ControllerPresentation.edgePeek(pages: all, page: 0, edge: .right) != nil)
-        #expect(ControllerPresentation.edgePeek(pages: all, page: 1, edge: .right) == firstPageLeftColumn)
-        #expect(ControllerPresentation.edgePeek(pages: all, page: 0, edge: .down) == nil)
-        // ページが1つの層では、のぞかせる隣のページが無い
-        #expect(ControllerPresentation.edgePeek(pages: Array(all.prefix(1)), page: 0, edge: .right) == nil)
+        #expect(ControllerPresentation.tabs(for: all) == [
+            HUDPageTab(title: "Safari 1"),
+            HUDPageTab(title: "Safari 2"),
+            HUDPageTab(title: ModelFixtures.globalName, isGlobal: true),
+        ])
+        // アプリのプロファイルが無ければ、グローバルの印は付けない（見分ける相手が無い）
+        #expect(ControllerPresentation.tabs(for: pages(frontmost: nil)) == [HUDPageTab(title: ModelFixtures.globalName)])
+        #expect(ControllerPresentation.tabs(for: []).isEmpty)
+        // 名前のあるページは、その名前
+        var configuration = F.configuration()
+        configuration.profiles[1].pages[1].name = "読む"
+        let named = configuration.resolvedPages(frontmostBundleID: F.safari.bundleID)
+        #expect(ControllerPresentation.tabs(for: named).map(\.title) == ["Safari 1", "読む", ModelFixtures.globalName])
     }
 
-    /// 行き先の無い帯に止めても、HUD に文字は渡さない（エンジンが受け付けなかった触覚で知らせる）。行き先があれば、その名前を渡す
-    @Test func theHUDGetsNamesNotHints() {
-        let beside = SessionHUDState(page: 0, highlightedCell: nil, isInFrame: true, edgeHint: .left)
-        let hinted = ControllerPresentation.hudModel(pages: pages(frontmost: nil), state: beside, banner: nil)
-        #expect(hinted.edgePaging == nil)
+    /// 押している・滑らせている・境目の線の上・確かめ待ちを、そのまま渡す
+    @Test func theHUDModelCarriesThePressAndTheArming() {
         let all = pages(frontmost: F.safari)
-        let right = SessionHUDState(page: 0, highlightedCell: nil, isInFrame: true, edgePaging: SessionEdgePaging(edge: .right, since: 0, duration: 0.5))
-        #expect(ControllerPresentation.hudModel(pages: all, state: right, banner: nil).edgePaging?.destinationTitle == ModelFixtures.text("ページ \(2)"))
-    }
-
-    /// 外枠と進み具合をそのまま渡す。進み具合は光っているマスのものだけ
-    @Test func theHUDModelCarriesTheFrameAndTheHold() {
-        let all = pages(frontmost: F.safari)
-        let inFrame = ControllerPresentation.hudModel(pages: all, state: SessionHUDState(page: 0, highlightedCell: nil, isInFrame: true), banner: nil)
-        #expect(inFrame.isFingerInFrame)
-        #expect(inFrame.highlightedIndex == nil)
-        let hold = SessionHold(cell: 2, since: 5, duration: 0.6, isReady: false)
-        let holding = ControllerPresentation.hudModel(pages: all, state: SessionHUDState(page: 0, highlightedCell: 2, hold: hold), banner: nil)
-        #expect(holding.hold == HUDHold(cellIndex: 2, since: 5, duration: 0.6, isReady: false))
-        #expect(!holding.isFingerInFrame)
-        let elsewhere = ControllerPresentation.hudModel(pages: all, state: SessionHUDState(page: 0, highlightedCell: 4, hold: hold), banner: nil)
-        #expect(elsewhere.hold == nil)
+        let pressed = ControllerPresentation.hudModel(pages: all, state: SessionHUDState(page: 0, highlightedCell: 2, isPressed: true), banner: nil)
+        #expect(pressed.highlightedIndex == 2)
+        #expect(pressed.isPressed)
+        #expect(!pressed.isHighlightOnBoundary)
+        let sliding = ControllerPresentation.hudModel(pages: all, state: SessionHUDState(page: 0, highlightedCell: 2), banner: nil)
+        #expect(!sliding.isPressed)
+        let onLine = ControllerPresentation.hudModel(pages: all, state: SessionHUDState(page: 0, highlightedCell: 2, isOnBoundary: true), banner: nil)
+        #expect(onLine.isHighlightOnBoundary)
+        let armed = ControllerPresentation.hudModel(pages: all, state: SessionHUDState(page: 0, armedCell: 2, lastTurn: .right), banner: nil)
+        #expect(armed.armedIndex == 2)
+        #expect(armed.highlightedIndex == nil)
+        #expect(armed.lastTurn == .right)
+        // 指が触れていなければ、押しているとは渡さない
+        let stale = ControllerPresentation.hudModel(pages: all, state: SessionHUDState(page: 0, isPressed: true, isOnBoundary: true), banner: nil)
+        #expect(!stale.isPressed)
+        #expect(!stale.isHighlightOnBoundary)
     }
 
     @Test func toastsAndResultsCarryTheCell() {
@@ -206,13 +194,21 @@ import Testing
     @Test func theSessionResolvesPagesForTheFrontmostApp() {
         let session = ControllerSession(configuration: F.configuration(), frontmostApp: F.safariApp)
         #expect(session.pages.map(\.profileName) == ["Safari", "Safari", ModelFixtures.globalName])
-        // 中身のあるマスも渡す（空きマスで離したらやめる）。少し長く止めるマスは無い
+        // 中身のあるマスも渡す（空きマスを押しても実行しない）。確かめるマスは無い
         let occupied: [Set<Int>] = [[0, 2, 4, 8], [0], [0, 8]]
-        // グローバルの層は 3 ページ目から
         // どのページも 9 のボタン（3×3 の升目）
-        #expect(session.engineConfiguration == SessionConfiguration(
-            pageCount: 3, layerStart: 2, occupiedCells: occupied, holdCells: [[], [], []], pageShapes: [.nine, .nine, .nine]
+        #expect(session.engineConfiguration() == SessionConfiguration(
+            pageCount: 3, occupiedCells: occupied, confirmCells: [[], [], []], pageShapes: [.nine, .nine, .nine]
         ))
+        // 練習中は、触れないまま閉じるまでが長い
+        #expect(session.engineConfiguration(isPractice: true).idleTimeout == ControllerSession.practiceIdleTimeout)
+        // 確かめるマスと、ボタンの数の違うページ
+        var configuration = F.configuration()
+        configuration.profiles[1].pages[0].cells[8]?.requiresHold = true
+        configuration.profiles[1].pages[1] = Page(cells: [F.reload], layout: .six)
+        let custom = ControllerSession(configuration: configuration.validated(), frontmostApp: F.safariApp).engineConfiguration()
+        #expect(custom.confirmCells == [[8], [], []])
+        #expect(custom.pageShapes == [.nine, GridShape(columns: 3, rows: 2), .nine])
 
         let other = ControllerSession(configuration: F.configuration(), frontmostApp: nil)
         #expect(other.pages.map(\.profileName) == [ModelFixtures.globalName])
@@ -251,9 +247,6 @@ import Testing
         #expect(model.bannerStyle == .warning)
         #expect(model.highlightedIndex == 4)
         #expect(model.scale == 1)
-        #expect(model.layer == .app)
-        // 下で止めるとグローバルの層へ移れるよう、エンジンに層の境目を渡す
-        #expect(session.engineConfiguration.layerStart == 2)
         #expect(session.hudModel(SessionHUDState(page: 0, highlightedCell: nil), isPracticeMode: true, isTrialEnded: false).banner == nil)
     }
 

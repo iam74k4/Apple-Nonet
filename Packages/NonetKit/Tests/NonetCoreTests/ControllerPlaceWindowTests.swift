@@ -19,8 +19,8 @@ import Testing
         return h
     }
 
-    @Test("光らせている間だけ置く枠を見せ、外枠に戻すと消す。離すと、そのアプリに向けて置く")
-    func previewFollowsTheHighlightAndLiftPlaces() async throws {
+    @Test("光らせている間だけ置く枠を見せる。タップすると、そのアプリに向けて置く")
+    func previewFollowsTheHighlightAndATapPlaces() async throws {
         let h = try harness()
         let visible = try #require(h.windowPlacer.visibleFrame)
         h.open()
@@ -28,15 +28,18 @@ import Testing
         h.advance(0.05)
         h.touch(on: 0)
         #expect(h.hud.placementPreview == WindowRegion.left.frame(in: visible))
-        // ほかのマスへ移すと消え、外枠でも消える
+        // 滑らせてほかのマスへ移すと消え、戻すとまた出る。滑らせた指を離すと消える（置かない）
         h.touch(on: 1)
         #expect(h.hud.placementPreview == nil)
         h.touch(on: 0)
         #expect(h.hud.placementPreview != nil)
-        h.touch(x: 0.5, y: 0.03)
+        h.lift()
+        await h.settle()
         #expect(h.hud.placementPreview == nil)
+        #expect(h.performer.calls.isEmpty)
 
         h.touch(on: 0)
+        #expect(h.hud.placementPreview != nil)
         h.advance(0.2)
         h.lift()
         await h.settle()
@@ -55,7 +58,7 @@ import Testing
         h.touch(on: 0)
         #expect(h.hud.current?.highlightedIndex == 0)
         #expect(h.hud.placementPreview == nil)
-        h.liftAndClose()
+        h.closeIfOpen()
     }
 
     @Test("閉じるときは必ず枠を消す（キーで閉じたときも）")

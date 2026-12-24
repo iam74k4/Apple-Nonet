@@ -1,7 +1,7 @@
 // 担当: engine
 import Foundation
 
-/// 1回のセッションで使うもの。9マスを開いたときに決め、セッションが終わるまで変えない
+/// 1回のセッションで使うもの。ボードを開いたときに決め、セッションが終わるまで変えない
 /// （途中で前面アプリや設定が変わっても、HUD のマスと実行するマスが食い違わないように）
 struct ControllerSession: Equatable, Sendable {
     /// 前面アプリで使うページの並び（resolvedPages）
@@ -20,18 +20,19 @@ struct ControllerSession: Equatable, Sendable {
         settings = configuration.settings
     }
 
-    var engineConfiguration: SessionConfiguration {
-        // 空きマスで指を離したら実行せずにやめる（rejected の触覚）ように、中身のあるマスを渡す
+    /// 練習中（初回の案内）は、案内を読みながら試せるように、触れないまま閉じるまでを長くする
+    static let practiceIdleTimeout: TimeInterval = 45
+
+    func engineConfiguration(isPractice: Bool = false) -> SessionConfiguration {
+        // 空きマスを押しても実行しない（rejected の触覚）ように、中身のあるマスを渡す
         let occupied = pages.map { page in Set(page.cells.indices.filter { page.cells[$0] != nil }) }
-        // 少し長く止めてから実行するマス
-        let holds = pages.map { page in Set(page.cells.indices.filter { page.cells[$0]?.requiresHold == true }) }
-        // 上で止めるとグローバルのページの層へ、下で下のページへ（それぞれ反対の向きで元の層へ戻る）
+        // もう一度押して確かめてから実行するマス
+        let confirms = pages.map { page in Set(page.cells.indices.filter { page.cells[$0]?.requiresHold == true }) }
         return SessionConfiguration(
             pageCount: pages.count,
-            layerStart: ControllerPresentation.globalPagesStart(pages),
-            belowStart: ControllerPresentation.belowPageStart(pages),
+            idleTimeout: isPractice ? Self.practiceIdleTimeout : SessionConfiguration.defaultIdleTimeout,
             occupiedCells: occupied,
-            holdCells: holds,
+            confirmCells: confirms,
             pageShapes: pages.map(\.layout.gridShape)
         )
     }
@@ -55,7 +56,7 @@ struct ControllerSession: Equatable, Sendable {
         pages.indices.contains(page) ? pages[page].layout : .nine
     }
 
-    func hudModel(_ state: SessionHUDState, isPracticeMode: Bool, isTrialEnded: Bool, isWaitingAtCenter: Bool = false) -> HUDModel {
+    func hudModel(_ state: SessionHUDState, isPracticeMode: Bool, isTrialEnded: Bool) -> HUDModel {
         let banner: (text: String, style: HUDBannerStyle)? = if isTrialEnded {
             (ControllerPresentation.trialEndedBanner, .warning)
         } else if let days = trialReminderDays {
@@ -70,8 +71,7 @@ struct ControllerSession: Equatable, Sendable {
             isPractice: isPracticeMode,
             banner: banner?.text,
             bannerStyle: banner?.style ?? .warning,
-            scale: settings.hudScale.factor,
-            isWaitingAtCenter: isWaitingAtCenter
+            scale: settings.hudScale.factor
         )
     }
 }

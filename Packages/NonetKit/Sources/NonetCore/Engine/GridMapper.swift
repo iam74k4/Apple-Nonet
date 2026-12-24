@@ -1,9 +1,9 @@
 // 担当: engine
-// トラックパッド上の位置 → 3×3 のマス番号
+// トラックパッド上の位置 → 升目のマス番号
 import Foundation
 
-/// 9マスの外側に残す幅（トラックパッド全体を 1 とした割合）。9マスはその内側を 3×3 に分ける。
-/// セッションでは、この部分が「外枠」（指を出して離すと何もせずに閉じる場所。GridInsets.cancelFrame）になる
+/// 升目の外側に残す幅（トラックパッド全体を 1 とした割合）。升目はその内側を分ける。
+/// ボードはトラックパッドの全面に重ねるので、セッションでは zero を使う（外側を残すのは、升目の計算を試すときだけ）
 public struct GridInsets: Equatable, Sendable {
     /// 1辺の上限。これより大きい値は切り詰める（使える範囲が半分未満にならないように）
     public static let maxInset = 0.25
@@ -27,14 +27,6 @@ public struct GridInsets: Equatable, Sendable {
     }
 
     public static let zero = GridInsets()
-
-    /// 外枠（やめる場所）の幅。9マスはその内側（幅の 78%・奥行きの 68%）に並ぶ。
-    /// 実機で試して「やめる範囲をもっと広く」となったので、最初の値（左右 0.07・手前 0.10・奥 0.12）から 1.5 倍ほどにした。
-    /// 幅 15cm・奥行き 10cm ほどのトラックパッドで、1マスは 4cm × 2.3cm ほど残る
-    /// - 左右 0.11: 幅 15cm ほどで 1.6cm ほど。勢いよく滑らせても、外枠で止めやすい
-    /// - 手前 0.15: 押し込むと奥より手前が沈み、手のひらや親指も手前の縁に来やすいので、左右より広くする
-    /// - 奥 0.17: 奥の縁に沿って指を滑らせることが多いので、手前と同じくらい広くする
-    public static let cancelFrame = GridInsets(left: 0.11, right: 0.11, bottom: 0.15, top: 0.17)
 
     private static func sanitize(_ value: Double) -> Double {
         guard value.isFinite else { return 0 }
