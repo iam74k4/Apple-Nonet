@@ -70,7 +70,7 @@ public enum PageLayout: Int, Codable, CaseIterable, Sendable {
     }
 }
 
-/// 1ページ。cells は常に layout のボタンの数だけあり、9 なら 3×3 を左上から右へ、上の行から、ほかは上から時計回りに並ぶ。nil は空きマス
+/// 1ページ。cells は常に layout のボタンの数だけあり、升目（PageLayout.gridShape）を左上から右へ、上の行から並ぶ。nil は空きマス
 public struct Page: Codable, Equatable, Sendable {
     /// 9マス（標準のボタンの数）。ほかの数は PageLayout
     public static let cellCount = 9
@@ -163,8 +163,8 @@ public enum ProfileMode: String, Codable, CaseIterable, Sendable {
     case profile
     /// このプロファイルは使わず、グローバルのページを使う（中身は残す。以前の「無効」）
     case global
-    /// このアプリでは Nonet を使わない。トラックパッドを強く押し込んでも9マスを開かず（クリックも預からず）、
-    /// ポインタはそのまま前面アプリに届く（NonetConfiguration.isTurnedOff(forBundleID:)）
+    /// このアプリでは Nonet を使わない。トラックパッドを4本指でタップしてもボードを開かず、
+    /// トラックパッドの操作はそのまま前面アプリに届く（NonetConfiguration.isTurnedOff(forBundleID:)）
     case off
 }
 
@@ -267,7 +267,7 @@ public struct Profile: Codable, Equatable, Identifiable, Sendable {
 /// プロファイル内のマスの位置
 public struct CellAddress: Codable, Hashable, Sendable {
     public var page: Int
-    /// 0〜8。左上から右へ、上の行から
+    /// マスの番号（0 から、ページのボタンの数 - 1 まで）。左上から右へ、上の行から
     public var index: Int
 
     public init(page: Int, index: Int) {

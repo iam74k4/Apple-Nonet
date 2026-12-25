@@ -61,7 +61,7 @@ extension NonetConfiguration {
         dockApps: [AppReference] = []
     ) -> NonetConfiguration {
         // グローバルの最初のページは「画面に置く」、次がランチャー（ページ数の上限に収める）。
-        // 「ユーティリティ」は下のページ（輪の下で止めて開く）なので、設定でも最後に並べる
+        // 「ユーティリティ」は、どのアプリの前でも最後に並ぶページなので、設定でも最後に並べる
         let placement = PresetLibrary.makeWindowPlacementPage()
         let utilities = PresetLibrary.makeUtilityPage()
         var global = PresetLibrary.makeGlobalProfile(installedBundleIDs: installedBundleIDs, dockApps: dockApps)

@@ -575,8 +575,6 @@ fileprivate extension String {
 }
 
 extension SettingsText {
-    /// ファイルの操作の説明
-    /// 「画面に置く」の説明
     /// 「テキストを貼る」の説明
     static var pasteTextDetail: String {
         String(localized: "前面のアプリのカーソルの位置に貼り付けます（クリップボードは元に戻します）。{date} は今日の日付（2026-11-23）、{time} は今の時刻（14:05）になります。最後に改行を入れると、チャットでは送信、ターミナルでは実行になるので気を付けてください。", bundle: .module)

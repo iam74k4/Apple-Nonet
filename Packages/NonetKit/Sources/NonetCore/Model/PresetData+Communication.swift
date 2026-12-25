@@ -7,7 +7,7 @@ extension PresetData {
     /// 中央: 選択中のテキストが無いので AI ではなく、会議中にいちばん使うミュートを置く。
     /// モックから外したもの: 退出 ⌘W（macOS の欄では「現在のウインドウを閉じる」で、退出の割り当ては無い）
     /// 録画 ⇧⌘R は「コンピューターへの録画の開始 / 停止」
-    /// 少し長く止めてから実行する（PresetBuilder.holdBeforeRunning）: ビデオ・画面共有・挙手・録画。押し間違えると参加者みんなに見える
+    /// もう一度タップして実行する（PresetBuilder.holdBeforeRunning）: ビデオ・画面共有・挙手・録画。押し間違えると参加者みんなに見える
     /// （録画は参加者に知らされる）。ミュートは咳や物音ですぐに切り替えたいので付けない
     static var zoom: AppPreset {
         PresetBuilder.preset(
@@ -66,7 +66,7 @@ extension PresetData {
     /// 出典: https://support.microsoft.com/en-us/office/keyboard-shortcuts-for-microsoft-teams-2e8e2a70-e8d8-4a19-949b-4c36dd5292d2
     /// （新しい Teams の Mac の欄）。⌘1〜⌘9 はアプリバーの並び順で変わるので使わない。
     /// 通話の終了 ⇧⌘H は押し間違えると会議から抜けてしまうので入れない。
-    /// 少し長く止めてから実行する（PresetBuilder.holdBeforeRunning）: ビデオと画面共有（Zoom と同じ。押し間違えると参加者に見える）。
+    /// もう一度タップして実行する（PresetBuilder.holdBeforeRunning）: ビデオと画面共有（Zoom と同じ。押し間違えると参加者に見える）。
     /// ミュートは咳や物音ですぐに切り替えたいので付けない
     /// 中央: 長いチャットを選んで読むことが多いので要約。AI を使えない Mac では、会議中にいちばん使うミュートを中央に移す
     static func teams(_ capabilities: PresetCapabilities) -> AppPreset {
@@ -84,7 +84,7 @@ extension PresetData {
                 PresetBuilder.holdBeforeRunning(PresetBuilder.key("ビデオ", "video", .key("o", [.shift, .command]))),
                 // 共有するコンテンツのトレイを開く（Zoom の画面共有と同じ印にそろえる）
                 PresetBuilder.holdBeforeRunning(PresetBuilder.key("画面共有", "display", .key("e", [.shift, .command]))),
-            // 挙手は Zoom と同じく、押し間違えると参加者に見えるので少し長く止めてから実行する
+            // 挙手は Zoom と同じく、押し間違えると参加者に見えるのでもう一度タップして実行する
             ], fallbackIndex: 6, filler: PresetBuilder.holdBeforeRunning(PresetBuilder.key("挙手", "hand.raised", .key("k", [.shift, .command]))), capabilities),
             summary: { count in
                 if capabilities.appleIntelligence {
@@ -100,7 +100,7 @@ extension PresetData {
     /// 出典: https://support.apple.com/guide/mail/keyboard-shortcuts-mlhlb94f262b/mac
     /// 中央: 受け取ったメールを選んで読むことが多いので要約（受信したメールは書き換えられないので結果は表示）。
     /// AI を使えない Mac では、読み終えたメールを片付けるアーカイブを中央に移す
-    /// 少し長く止めてから実行する（PresetBuilder.holdBeforeRunning）: 送信（送ったメールは取り消せない）。返信・転送は書く画面が開くだけなので付けない
+    /// もう一度タップして実行する（PresetBuilder.holdBeforeRunning）: 送信（送ったメールは取り消せない）。返信・転送は書く画面が開くだけなので付けない
     static func mail(_ capabilities: PresetCapabilities) -> AppPreset {
         PresetBuilder.preset(
             KnownApp.mail,

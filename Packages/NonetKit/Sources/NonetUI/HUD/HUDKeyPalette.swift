@@ -1,20 +1,16 @@
 // 担当: ui-shell
-// HUD の鍵の色。鍵ごとの暗い台（HUDPlate）に白いアイコンを載せ、向いている鍵だけ白い円に濃いアイコン。下の画面の明るさは測らない
+// 暗い台（HUDPlate。設定の升目と早見表のマス）と、ボードの白いマスの上の色。下の画面の明るさは測らない
 import Foundation
 import SwiftUI
 
-/// HUD の鍵の色の値
+/// 台とマスの色の値
 enum HUDKeyPalette {
-    /// 白い円・名前の帯の上のアイコンと文字
+    /// 白いマス（押しているボタン・今のページの見出し）の上のアイコンと文字
     static let onSelection = Color(white: 0x10 / 255)
-    /// 外枠にいる・2本の指のときの、アイコン（と点・印）の不透明度（離しても実行しないことを見せる）。台は薄くしない:
-    /// 台ごと薄くすると明るい画面で白いアイコンが消え、台の下のガラスは親の不透明度では薄くならない。「コントラストを上げる」では薄くしすぎない
-    static let dimmedIconOpacity = 0.4
-    static let dimmedIconOpacityIncreased = 0.55
 
     /// 台の色（白の量）
     static let plateWhite = 0.1
-    /// グローバルの層の台の色（sRGB）。紺に寄せ、文字を出さずに層が分かるようにする。白いアイコンとの比は plateWhite と同じく確かめる
+    /// グローバルのページの台の色（sRGB）。紺に寄せ、文字を出さずにグローバルだと分かるようにする。白いアイコンとの比は plateWhite と同じく確かめる
     static let globalPlate = (red: 0.055, green: 0.133, blue: 0.29)
     /// 台の不透明度。macOS 26 以降は下にガラスを敷いてぼかすので 0.68、それより前はぼかせないので、下の文字が透けにくい 0.8。
     /// 「コントラストを上げる」では 0.85。「透明度を下げる」では不透明（HUDPlateStyle.opacity）
@@ -31,10 +27,9 @@ enum HUDKeyPalette {
 struct HUDPlateStyle: Equatable {
     var increasedContrast = false
     var reduceTransparency = false
-    /// グローバルの層（アプリの層と2つあるとき）。台を紺に寄せる
+    /// グローバルのページ（前面のアプリのページもあるとき）。台を紺に寄せる
     var isGlobalLayer = false
-    /// ページか層を押し出している間は false: ガラスは親の不透明度で薄くならず、消えていく輪にぼけた丸だけが残るので、
-    /// 動いている間はガラスを外す（濃さはガラスのときのまま。止まったら今の輪にガラスを戻す）
+    /// 設定の升目と早見表では false（ウィンドウやメニューの中なので、ガラスは敷かない。濃さはガラスのときのまま）
     var showsGlass = true
     var surface = HUDSurface.current
 
@@ -62,11 +57,6 @@ struct HUDPlateStyle: Equatable {
 
     var borderOpacity: Double {
         increasedContrast ? HUDKeyPalette.plateBorderOpacityIncreased : HUDKeyPalette.plateBorderOpacity
-    }
-
-    /// 外枠などで薄くするときの、アイコン・点・印の不透明度
-    var dimmedIconOpacity: Double {
-        increasedContrast ? HUDKeyPalette.dimmedIconOpacityIncreased : HUDKeyPalette.dimmedIconOpacity
     }
 
     /// 台を灰色の下地（白の量 0〜1）に重ねたときの相対輝度。sRGB のまま混ぜる（画面の合成と同じ）。

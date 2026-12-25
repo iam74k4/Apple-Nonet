@@ -4991,16 +4991,6 @@
         }
       }
     },
-    "下のページ" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Page below"
-          }
-        }
-      }
-    },
     "下の情報は、調べるためだけに使います。" : {
       "localizations" : {
         "en" : {
@@ -5017,16 +5007,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "bottom row"
-          }
-        }
-      }
-    },
-    "両方" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Both"
           }
         }
       }
@@ -6032,16 +6012,6 @@
         }
       }
     },
-    "控えめ" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Low"
-          }
-        }
-      }
-    },
     "操作" : {
       "extractionState" : "stale",
       "localizations" : {
@@ -6221,16 +6191,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Not set"
-          }
-        }
-      }
-    },
-    "標準" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Standard"
           }
         }
       }
@@ -7584,16 +7544,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Open and tap a button"
-          }
-        }
-      }
-    },
-    "開き方" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Open with"
           }
         }
       }

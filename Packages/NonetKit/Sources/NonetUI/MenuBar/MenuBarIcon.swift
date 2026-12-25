@@ -2,7 +2,7 @@
 import AppKit
 
 /// メニューバーのアイコンの形。アプリのアイコン（scripts/make-icon.swift）と同じ、輪に並んだ8つの点と真ん中の点
-/// （HUD がポインタの周りに9つのアイコンを輪に出すのと同じ形）を 18pt に縮めたもの。
+/// を 18pt に縮めたもの。
 /// 座標は左上が原点（y は下向き）
 enum MenuBarIconGeometry {
     static let canvas = CGSize(width: 18, height: 18)
@@ -20,7 +20,7 @@ enum MenuBarIconGeometry {
     /// 印に置き換える輪の点（右上）
     static let badgeSlot = 1
 
-    /// 輪の8つの点の中心。上から時計回り（HUD のアイコンの並びと同じ: 0 が上、1 が右上…）
+    /// 輪の8つの点の中心。上から時計回り（0 が上、1 が右上…）
     static func ringPoints() -> [CGPoint] {
         (0..<8).map { slot in
             let angle = (-90 + 45 * Double(slot)) * .pi / 180

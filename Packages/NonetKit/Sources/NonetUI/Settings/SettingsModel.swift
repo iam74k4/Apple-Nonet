@@ -602,7 +602,7 @@ final class SettingsModel {
         !currentPage.canResize(to: layout) && canSetPageLayout(layout)
     }
 
-    /// 選んでいるページのボタンの数を変える。上から時計回りの順を保って詰め直す（Page.resized(to:)）。
+    /// 選んでいるページのボタンの数を変える。左上から右へ・上の行からの順を保って詰め直す（Page.resized(to:)）。
     /// 入りきらなければ、入りきらない分をすぐ後ろの新しいページへ移す（Page.split(to:)。ページが上限なら変えない）。元に戻せる
     func setPageLayout(_ layout: PageLayout) {
         let profileID = selectedProfile.id

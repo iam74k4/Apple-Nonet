@@ -9,7 +9,7 @@
 // Mac によっては動かないアクションは、使えない Mac では入れず、中央にはそのアプリの代わりのマスを置く（PresetCapabilities）。
 // Claude Code は押し間違えるとターミナルのウインドウが開くので、使える Mac でも中央には置かない
 //
-// 押し間違えると困るマス（相手に見える・送ってしまう・取り消せない・時間を失う）は、少し長く止めてから実行する
+// 押し間違えると困るマス（相手に見える・送ってしまう・取り消せない・時間を失う）は、もう一度タップして実行する
 // （PresetBuilder.holdBeforeRunning。Cell.requiresHold）。そのマスでふつうより長く指を止めてから離すと実行する。
 // 会議のミュートは、咳や物音ですぐに切り替えたいので付けない。開くだけのもの（返信・コミットのシート・共有しない AirDrop の窓）にも付けない
 import Foundation
@@ -49,7 +49,7 @@ enum PresetBuilder {
         Cell(title: text(title), icon: .symbol(symbol), action: .script(action))
     }
 
-    /// 少し長く止めてから実行するマスにする（Cell.requiresHold）。押し間違えると相手に見える・送ってしまう・取り消せない・
+    /// もう一度タップして実行するマスにする（Cell.requiresHold）。押し間違えると相手に見える・送ってしまう・取り消せない・
     /// 時間を失う操作に使う。滑らせて通りかかっただけで離しても実行しない
     static func holdBeforeRunning(_ cell: Cell) -> Cell {
         var cell = cell

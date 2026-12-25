@@ -186,7 +186,7 @@ public enum ShellSelfCheck {
             appPresets: PresetLibrary.apps,
             installedBundleIDs: Set(PresetLibrary.launcherCandidates.map(\.bundleID))
         )
-        // 少し長く止めるマスも往復に含める（書き出しと読み込みの崩れを、製品版でも自己診断で見つけられるように）
+        // もう一度タップして実行するマスも往復に含める（書き出しと読み込みの崩れを、製品版でも自己診断で見つけられるように）
         configuration.setCell(
             Cell(title: "self-check", icon: .symbol("checkmark"), action: .keystroke(.key("b", .command)), requiresHold: true),
             at: CellAddress(page: 0, index: 8),

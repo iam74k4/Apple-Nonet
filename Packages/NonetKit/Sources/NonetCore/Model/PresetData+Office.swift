@@ -5,7 +5,7 @@ import Foundation
 extension PresetData {
     /// 出典: https://support.microsoft.com/en-us/accessibility/outlook/mac/keyboard-shortcuts-in-outlook-for-mac
     /// 中央: 長いメールを選んで読むことが多いので要約。AI を使えない Mac では、読み終えたメールを片付けるアーカイブ ⌃E を中央に移す。
-    /// 少し長く止めてから実行する: 送信 ⌘Return（送ったメールは取り消せない）。⌘N はメールの画面では新規メール（カレンダーでは新規予定）
+    /// もう一度タップして実行する: 送信 ⌘Return（送ったメールは取り消せない）。⌘N はメールの画面では新規メール（カレンダーでは新規予定）
     static func outlook(_ capabilities: PresetCapabilities) -> AppPreset {
         PresetBuilder.preset(
             KnownApp.outlook,

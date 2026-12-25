@@ -17,7 +17,7 @@ extension PresetData {
     /// スクショ ⇧⌘4（システム全体のショートカットで、前面アプリに送っても撮れるとは限らない）、
     /// ターミナルの起動（グローバルのランチャーにある）。代わりに、ファイルや記号へすぐ移れるクイックオープン
     /// 中央: クイックオープン。Claude Code はその右（以前ターミナルのあった位置）
-    /// 少し長く止めてから実行する（PresetBuilder.holdBeforeRunning）: クリーン（ビルドフォルダを消すので、押し間違えると次のビルドが最初からになる）。
+    /// もう一度タップして実行する（PresetBuilder.holdBeforeRunning）: クリーン（ビルドフォルダを消すので、押し間違えると次のビルドが最初からになる）。
     /// コミットはシートが開くだけなので付けない
     static func xcode(_ capabilities: PresetCapabilities) -> AppPreset {
         PresetBuilder.preset(
@@ -114,7 +114,7 @@ extension PresetData {
     /// 出典: https://support.apple.com/guide/terminal/keyboard-shortcuts-trmlshtcts/mac
     /// タブの移動は ⇧⌘[ / ⇧⌘] ではなく、キー配列に関係しない ⌃Tab / ⌃⇧Tab（同じページに載っている）を使う
     /// 中央: 新規タブ。Claude Code はその上（以前新規タブのあった位置）
-    /// 少し長く止めてから実行する（PresetBuilder.holdBeforeRunning）: 中断（実行中のコマンドを止めてしまう）
+    /// もう一度タップして実行する（PresetBuilder.holdBeforeRunning）: 中断（実行中のコマンドを止めてしまう）
     static func terminal(_ capabilities: PresetCapabilities) -> AppPreset {
         PresetBuilder.preset(
             KnownApp.terminal,
