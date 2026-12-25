@@ -78,7 +78,7 @@ struct ProfileDocument: Encodable {
             defer { readable += 1 }
             guard let saved = try? ModelJSON.makeEncoder().encode(profile.normalizedForStorage()),
                   let savedObject = try? JSONSerialization.jsonObject(with: saved),
-                  JSONContent.isPreserved(removingRetiredKeys(from: original), in: savedObject) else {
+                  JSONContent.isPreserved(Action.removingRetiredCells(from: removingRetiredKeys(from: original)), in: savedObject) else {
                 indices.insert(readable)
                 continue
             }

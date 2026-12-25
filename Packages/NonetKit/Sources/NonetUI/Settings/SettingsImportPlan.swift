@@ -133,7 +133,7 @@ struct SettingsImportPlan: Identifiable, Equatable {
             true
         case .openURL(let url):
             !opensWebOrMail(url.url)
-        case .launchApp, .placeWindow, .screenshots, .media:
+        case .launchApp, .placeWindow, .media:
             false
         }
     }
@@ -456,7 +456,7 @@ struct SettingsImportPlan: Identifiable, Equatable {
         // 改行を貼ると、ターミナルやチャットでは Return と同じ（コマンドの実行・送信）
         case .pasteText(let paste):
             paste.text.contains(where: \.isNewline)
-        case .script, .ai, .openURL, .launchApp, .shortcut, .file, .placeWindow, .screenshots, .media:
+        case .script, .ai, .openURL, .launchApp, .shortcut, .file, .placeWindow, .media:
             false
         }
     }

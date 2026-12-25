@@ -33,11 +33,6 @@ public final class HUDWindowController: HUDPresenting {
     private let toast = HUDToastPresenter()
     private let result = HUDResultPanelController()
     private let placementPreview = HUDPlacementPreviewController()
-    /// 「最近のスクショ」のトレイ（テストで中を確かめる）
-    let screenshotTray = HUDScreenshotTrayController()
-    /// 撮ったスクショを右下に残すトレイ（設定の GlobalSettings.screenshotShelf）
-    let screenshotShelf = HUDScreenshotShelfController()
-    private var screenshotShelfObserver: ShellObserver<Bool>?
 
     public convenience init() {
         self.init(
@@ -150,96 +145,6 @@ public final class HUDWindowController: HUDPresenting {
         let anchor = hudFrame.map { CGPoint(x: $0.midX, y: $0.midY) } ?? cursor
         self.result.show(result, centeredAt: anchor, on: screen)
     }
-
-    /// 「最近のスクショ」のトレイを、HUD を出していた場所（無ければポインタ）の近くに出す。コピーしたらトーストで知らせる
-    public func showScreenshotTray(_ options: ScreenshotTrayAction) {
-        let cursor = mouseLocation()
-        guard let screen = HUDPlacement.screen(containing: cursor, in: screens()) else {
-            logger.error("トレイを出す画面が見つからない")
-            return
-        }
-        if screenshotTray.onCopied == nil {
-            screenshotTray.onCopied = { [weak self] _ in
-                self?.showToast(ToastModel(
-                    title: String(localized: "スクリーンショットをコピーしました", bundle: .module),
-                    detail: String(localized: "⌘V で貼り付けられます", bundle: .module),
-                    icon: .symbol("photo.on.rectangle"),
-                    style: .success
-                ))
-            }
-        }
-        if screenshotTray.onTrashFailed == nil {
-            screenshotTray.onTrashFailed = { [weak self] item in
-                self?.showToast(ToastModel(
-                    title: String(localized: "ゴミ箱に入れられませんでした", bundle: .module),
-                    detail: item.url.lastPathComponent,
-                    style: .failure
-                ))
-            }
-        }
-        let anchor = hudFrame.map { CGPoint(x: $0.midX, y: $0.midY) } ?? cursor
-        screenshotTray.show(options, centeredAt: anchor, on: screen)
-    }
-
-    /// 設定の「撮ったスクショを右下に残す」に合わせて、右下のトレイを動かす・止める（設定を変えたらすぐに）
-    public func followScreenshotShelfSetting(of controller: NonetController) {
-        screenshotShelf.screens = screens
-        screenshotShelf.mouseLocation = mouseLocation
-        screenshotShelf.onCopied = { [weak self] _ in
-            self?.showToast(ToastModel(
-                title: String(localized: "スクリーンショットをコピーしました", bundle: .module),
-                detail: String(localized: "⌘V で貼り付けられます", bundle: .module),
-                icon: .symbol("photo.on.rectangle"),
-                style: .success
-            ))
-        }
-        screenshotShelf.onTrashFailed = { [weak self] item in
-            self?.showToast(ToastModel(
-                title: String(localized: "ゴミ箱に入れられませんでした", bundle: .module),
-                detail: item.url.lastPathComponent,
-                style: .failure
-            ))
-        }
-        screenshotShelf.onTurnOff = { [weak controller] in
-            controller?.update { $0.settings.screenshotShelf = false }
-        }
-        let thumbnail = ScreenshotThumbnailSetting.live()
-        screenshotShelf.systemThumbnail = thumbnail
-        // 前に切ったまま終わった（落ちた）: トレイがオフなら戻す（オンなら、すぐ下でまた切る）
-        if controller.configuration.settings.screenshotShelf == false {
-            thumbnail?.restore()
-        }
-        screenshotShelfObserver = ShellObserver({ [weak controller] in
-            controller?.configuration.settings.screenshotShelf ?? false
-        }, onChange: { [weak self] enabled in
-            self?.screenshotShelf.setEnabled(enabled)
-        })
-    }
-
-    /// 終了するとき: 右下のトレイのために切った macOS のサムネイルを戻す（次に起動したら、トレイがオンならまた切る）
-    public func restoreSystemScreenshotThumbnail() {
-        screenshotShelf.systemThumbnail?.restore()
-    }
-
-    #if DEBUG
-    /// 見た目の確認用: folder を保存先として右下のトレイを動かす（設定は書き換えない）
-    public func previewScreenshotShelf(folder: URL) {
-        // 見本では、この Mac の macOS のサムネイルの設定に触らない
-        screenshotShelf.systemThumbnail = nil
-        screenshotShelf.location = { folder }
-        screenshotShelf.setEnabled(true)
-    }
-
-    /// 見た目の確認用: ポインタを乗せたときのように広げる・束に戻す
-    public func previewScreenshotShelfSpread(_ spread: Bool) {
-        screenshotShelf.setExpanded(spread)
-    }
-
-    /// 見た目の確認用: いちばん新しい1枚にポインタを乗せたように見せる（false で外す）
-    public func previewScreenshotShelfHoverNewest(_ hover: Bool) {
-        screenshotShelf.previewHoverNewest(hover)
-    }
-    #endif
 
     private func place(_ frame: CGRect, screen: HUDScreenGeometry) {
         hudFrame = frame

@@ -452,7 +452,8 @@ extension ConfigurationStore {
         if saved == data { return false }
         guard let original = try? JSONSerialization.jsonObject(with: data),
               let savedObject = try? JSONSerialization.jsonObject(with: saved) else { return true }
-        return !JSONContent.isPreserved(GlobalSettings.removingRetiredKeys(from: original), in: savedObject)
+        let comparable = Action.removingRetiredCells(from: GlobalSettings.removingRetiredKeys(from: original))
+        return !JSONContent.isPreserved(comparable, in: savedObject)
     }
 
     static func describe(_ error: any Error) -> String {

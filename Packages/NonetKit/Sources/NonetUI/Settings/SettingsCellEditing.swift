@@ -5,7 +5,7 @@ import NonetCore
 
 enum SettingsActionKinds {
     /// インスペクタに並べる順。URL は「開く」（launchApp）の中で切り替えるので、ここには並べない
-    static let ordered: [ActionKind] = [.keystroke, .pasteText, .launchApp, .placeWindow, .media, .script, .shortcut, .menuItem, .ai, .file, .screenshots]
+    static let ordered: [ActionKind] = [.keystroke, .pasteText, .launchApp, .placeWindow, .media, .script, .shortcut, .menuItem, .ai, .file]
 
     /// 種類の一覧で選ばれている項目。URL のマスは「開く」
     static func menuKind(of action: Action) -> ActionKind {
@@ -23,7 +23,6 @@ enum SettingsActionKinds {
         case .ai: String(localized: "AI", bundle: .module)
         case .file: String(localized: "ファイル", bundle: .module)
         case .placeWindow: String(localized: "画面に置く", bundle: .module)
-        case .screenshots: String(localized: "最近のスクショ", bundle: .module)
         case .media: String(localized: "再生・音量", bundle: .module)
         case .pasteText: String(localized: "テキストを貼る", bundle: .module)
         }
@@ -41,7 +40,6 @@ enum SettingsActionKinds {
         case .ai: "sparkles"
         case .file: "doc"
         case .placeWindow: "macwindow"
-        case .screenshots: "photo.on.rectangle"
         case .media: "playpause"
         case .pasteText: "text.quote"
         }
@@ -73,7 +71,6 @@ enum SettingsCellEditing {
         // 取り消しやすい複製から始める（ゴミ箱に入れるは、選んだときに「もう一度タップして実行」が入る）
         case .file: .file(FileAction(operation: .duplicate))
         case .placeWindow: .placeWindow(PlaceWindowAction(region: .maximize))
-        case .screenshots: .screenshots(ScreenshotTrayAction())
         case .media: .media(MediaAction(key: .playPause))
         case .pasteText: .pasteText(PasteTextAction(text: ""))
         }
@@ -122,7 +119,7 @@ enum SettingsCellEditing {
         case .menuItem(let menu): menu.path.isEmpty
         case .ai(let ai): ai.prompt.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
         case .pasteText(let paste): paste.text.isEmpty
-        case .file, .placeWindow, .screenshots, .media: false
+        case .file, .placeWindow, .media: false
         }
     }
 
@@ -341,14 +338,6 @@ extension FileAction: SettingsActionContent {
     }
 
     var asAction: Action { .file(self) }
-}
-
-extension ScreenshotTrayAction: SettingsActionContent {
-    static func content(of action: Action) -> ScreenshotTrayAction? {
-        if case .screenshots(let tray) = action { tray } else { nil }
-    }
-
-    var asAction: Action { .screenshots(self) }
 }
 
 extension PasteTextAction: SettingsActionContent {

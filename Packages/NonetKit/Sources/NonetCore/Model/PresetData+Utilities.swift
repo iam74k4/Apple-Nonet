@@ -3,9 +3,7 @@
 //
 // 選び方:
 // - トラックパッドの操作で既に出せるもの（Mission Control・アプリの一覧・デスクトップの切り替え・デスクトップの表示）は入れない
-// - 許可を増やさない。キーは今のアクセシビリティの許可で送り、スクリプトは許可の要らないコマンドだけにする。
-//   例外は「最近のスクショ」: 初めて使うときだけ、macOS がスクリーンショットの保存先（既定はデスクトップ）を読む許可を求める。
-//   撮ったスクリーンショットをすぐ添付する、撮影のマスと組で使うものなので、撮影の並びの近くに置く
+// - 許可を増やさない。キーは今のアクセシビリティの許可で送り、スクリプトは許可の要らないコマンドだけにする
 // - 入れないもの: ダークモードの切り替え（System Events のオートメーションの許可が要る）、集中モード（標準のキーが無く、
 //   利用者が作るショートカットが前提）、ゴミ箱を空にする（元に戻せない）、音量・明るさの上げ下げ（今のキーの送り方では
 //   メディアキーを送れない）、強制終了 ⌥⌘Esc（アプリが送ったキーでは macOS が「アプリケーションの強制終了」を開かない。
@@ -25,7 +23,7 @@ import Foundation
 extension PresetData {
     /// 上の段は撮影と収録。中央は、撮ってそのままチャットや書類に貼れる「撮影してコピー」（指を置きやすく、
     /// 迷った指が止まっても困らない: 範囲を選ぶ画面が出るだけで、Esc でやめられる）。
-    /// 中の段の左は文字を入れる前に開く絵文字と記号、右は撮ったスクリーンショットを添付する「最近のスクショ」（Spotlight は ⌘Space で
+    /// 中の段の左は文字を入れる前に開く絵文字と記号、右は空きマス（開発中の版ではここに「最近のスクショ」があった。Spotlight は ⌘Space で
     /// 誰でも開けるので、ここには置かない）。下の段は、どのアプリにも無いが時々要るもの。
     /// 画面をロックは、押し間違えるとパスワードを打ち直すことになるので少し長く止めてから実行する
     static var utilityPage: Page {
@@ -36,7 +34,7 @@ extension PresetData {
                 PresetBuilder.key("収録を止める", "stop.circle", .special(.escape, [.control, .command])),
                 PresetBuilder.key("絵文字と記号", "face.smiling", .special(.space, [.control, .command])),
                 PresetBuilder.key("撮影してコピー", "rectangle.dashed.and.paperclip", .key("4", [.control, .shift, .command])),
-                Cell(title: PresetBuilder.text("最近のスクショ"), icon: .symbol("photo.on.rectangle"), action: .screenshots(ScreenshotTrayAction())),
+                nil,
                 PresetBuilder.script("消音の切り替え", "speaker.slash", ScriptAction(source: muteToggleScript)),
                 PresetBuilder.script("画面を消す", "moon.zzz", ScriptAction(source: "pmset displaysleepnow")),
                 PresetBuilder.holdBeforeRunning(PresetBuilder.key("画面をロック", "lock.display", .key("q", [.control, .command]))),

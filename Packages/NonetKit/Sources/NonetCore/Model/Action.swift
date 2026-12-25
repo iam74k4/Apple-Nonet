@@ -31,8 +31,6 @@ public enum Action: Codable, Equatable, Sendable {
     case file(FileAction)
     /// 前面のアプリのウインドウを、画面の決まった場所に置く（3×3 のマスが、そのまま画面の場所）
     case placeWindow(PlaceWindowAction)
-    /// 最近のスクリーンショットを並べたトレイを出す（クリックで画像をコピー、ドラッグでそのまま添付）
-    case screenshots(ScreenshotTrayAction)
     /// 再生・音量・明るさのキー（キーボードの F キーの段と同じ働き。どのアプリが前面でも効く）
     case media(MediaAction)
     /// 決めておいたテキストを、前面のアプリのカーソルの位置に貼り付ける（定型文・署名・住所など）
@@ -40,7 +38,7 @@ public enum Action: Codable, Equatable, Sendable {
 }
 
 public enum ActionKind: String, Codable, CaseIterable, Hashable, Sendable {
-    case keystroke, launchApp, openURL, script, shortcut, menuItem, ai, file, placeWindow, screenshots, media, pasteText
+    case keystroke, launchApp, openURL, script, shortcut, menuItem, ai, file, placeWindow, media, pasteText
 }
 
 public struct LaunchAppAction: Codable, Equatable, Sendable {
@@ -297,51 +295,6 @@ extension MediaKey {
     }
 }
 
-/// 最近のスクリーンショットのトレイ（探す場所は macOS のスクリーンショットの保存先。ScreenshotFolder）
-public struct ScreenshotTrayAction: Codable, Equatable, Sendable {
-    /// 並べる数として選べるもの
-    public static let counts = [3, 5, 8, 12]
-    public static let defaultCount = 5
-
-    /// 並べる数（counts のどれか。ほかの値は近いものに直す）
-    public var count: Int
-    /// 画面の収録（動画）も並べる
-    public var includesVideos: Bool
-
-    public init(count: Int = ScreenshotTrayAction.defaultCount, includesVideos: Bool = true) {
-        self.count = Self.nearestCount(count)
-        self.includesVideos = includesVideos
-    }
-
-    public static func nearestCount(_ value: Int) -> Int {
-        // 同じだけ離れていれば多い方（4 なら 5）
-        counts.min { (abs($0 - value), -$0) < (abs($1 - value), -$1) } ?? defaultCount
-    }
-
-    private enum CodingKeys: String, CodingKey {
-        case count, includesVideos
-    }
-
-    /// 既定の値は書かない（前の版の {"type":"screenshots"} と同じ書式のまま）
-    public init(from decoder: any Decoder) throws {
-        let container = try decoder.container(keyedBy: CodingKeys.self)
-        self.init(
-            count: container.decodeLossy(Int.self, forKey: .count, default: Self.defaultCount),
-            includesVideos: container.decodeLossy(Bool.self, forKey: .includesVideos, default: true)
-        )
-    }
-
-    public func encode(to encoder: any Encoder) throws {
-        var container = encoder.container(keyedBy: CodingKeys.self)
-        if count != Self.defaultCount {
-            try container.encode(count, forKey: .count)
-        }
-        if !includesVideos {
-            try container.encode(includesVideos, forKey: .includesVideos)
-        }
-    }
-}
-
 extension Action {
     public var kind: ActionKind {
         switch self {
@@ -354,7 +307,6 @@ extension Action {
         case .ai: .ai
         case .file: .file
         case .placeWindow: .placeWindow
-        case .screenshots: .screenshots
         case .media: .media
         case .pasteText: .pasteText
         }
@@ -389,8 +341,6 @@ extension Action {
             action.operation.title
         case .placeWindow(let action):
             action.region.title
-        case .screenshots:
-            String(localized: "最近のスクショ", bundle: .module)
         case .media(let action):
             action.key.title
         case .pasteText(let action):
@@ -500,9 +450,29 @@ extension String {
 // MARK: - Codable
 // 書式は {"type": "<ActionKind>", ...中身のキー}。keystroke だけは {"type": "keystroke", "keys": [...]}。
 // 既定値のある項目は無くても読み、知らない列挙値は既定値にする。知らない type は読めない（マスが空きになる）。
+// 開発中の版にあった screenshots（最近のスクショ）は外したので、知らない type と同じく空きマスになる
+// （ただし、外したと分かっている種類なので、失う中身があるとは知らせない。Action.retiredTypes）。
 // スクリプトとショートカットの output（前の版の「結果の出し方」）は読み飛ばし、もう書かない
 
 extension Action {
+    /// 外したアクションの種類（開発中の版にだけあった「最近のスクショ」）。この種類のマスは空きマスとして読む
+    static let retiredTypes: Set<String> = ["screenshots"]
+
+    /// 設定ファイル（JSONSerialization で読んだもの）の中の、retiredTypes のマスを null（空きマス）にしたもの。
+    /// 外した種類のマスを、保存すると失われる中身とみなさない（原本を configuration.lossy-… に残さず、知らせも出さない）
+    static func removingRetiredCells(from object: Any) -> Any {
+        if let dictionary = object as? [String: Any] {
+            if let action = dictionary["action"] as? [String: Any], let type = action["type"] as? String, retiredTypes.contains(type) {
+                return NSNull()
+            }
+            return dictionary.mapValues(removingRetiredCells(from:))
+        }
+        if let array = object as? [Any] {
+            return array.map(removingRetiredCells(from:))
+        }
+        return object
+    }
+
     private enum CodingKeys: String, CodingKey {
         case type, keys
     }
@@ -529,8 +499,6 @@ extension Action {
             self = .file(try FileAction(from: decoder))
         case .placeWindow:
             self = .placeWindow(try PlaceWindowAction(from: decoder))
-        case .screenshots:
-            self = .screenshots(try ScreenshotTrayAction(from: decoder))
         case .media:
             self = .media(try MediaAction(from: decoder))
         case .pasteText:
@@ -562,8 +530,6 @@ extension Action {
         case .file(let action):
             try action.encode(to: encoder)
         case .placeWindow(let action):
-            try action.encode(to: encoder)
-        case .screenshots(let action):
             try action.encode(to: encoder)
         case .media(let action):
             try action.encode(to: encoder)

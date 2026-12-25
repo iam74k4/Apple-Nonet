@@ -56,29 +56,24 @@ public struct GlobalSettings: Codable, Equatable, Sendable {
     public var hudScale: HUDScale
     /// 「ターミナルで実行」のスクリプトを開くアプリ。既定はターミナル
     public var terminalApp: TerminalApp
-    /// 撮ったスクリーンショットと画面の収録を、画面の右下のトレイに残す（消すまで出したまま）。
-    /// スクリーンショットの保存先（ふつうはデスクトップ）を読む許可が要るので、既定はオフ
-    public var screenshotShelf: Bool
 
     public init(
         isEnabled: Bool = true,
         haptics: HapticStrength = .medium,
         hudScale: HUDScale = .standard,
-        terminalApp: TerminalApp = .terminal,
-        screenshotShelf: Bool = false
+        terminalApp: TerminalApp = .terminal
     ) {
         self.isEnabled = isEnabled
         self.haptics = haptics
         self.hudScale = hudScale
         self.terminalApp = terminalApp
-        self.screenshotShelf = screenshotShelf
     }
 }
 
 // MARK: - Codable
 // 無い項目や知らない値は既定値にする（版の違う Nonet で書いた設定も読めるように）。
 // 前の版の項目（トリガーキーで開いていた版の trigger・fireMode・hudDelay・passTriggerToApps・touchActivation と、
-// 設定から外した autoSwitchProfiles・appendGlobalPages・showExecutionToast・cursorLock・hudPosition・adaptiveHUDInk・openGesture・openSensitivity）は、書いてあっても読み飛ばし、
+// 設定から外した autoSwitchProfiles・appendGlobalPages・showExecutionToast・cursorLock・hudPosition・adaptiveHUDInk・openGesture・openSensitivity・screenshotShelf）は、書いてあっても読み飛ばし、
 // もう書かない（前の版はそれらが無ければ既定値で読む）
 
 extension GlobalSettings {
@@ -92,6 +87,8 @@ extension GlobalSettings {
         "adaptiveHUDInk",
         // ボードは4本指のタップで呼ぶだけになり、開き方（強く押し込む・上の縁から滑らせる）と開きやすさの設定が無くなった
         "openGesture", "openSensitivity",
+        // 撮ったスクリーンショットを右下のトレイに残す設定（開発中の版にだけあった）は、トレイごと外した
+        "screenshotShelf",
     ]
 
     /// 設定ファイル（JSONSerialization で読んだもの）から、settings の retiredKeys を除いたもの。
@@ -103,7 +100,7 @@ extension GlobalSettings {
     }
 
     private enum CodingKeys: String, CodingKey {
-        case isEnabled, haptics, hudScale, terminalApp, screenshotShelf
+        case isEnabled, haptics, hudScale, terminalApp
     }
 
     public init(from decoder: any Decoder) throws {
@@ -113,8 +110,7 @@ extension GlobalSettings {
             isEnabled: container.decodeLossy(Bool.self, forKey: .isEnabled, default: defaults.isEnabled),
             haptics: container.decodeLossy(HapticStrength.self, forKey: .haptics, default: defaults.haptics),
             hudScale: container.decodeLossy(HUDScale.self, forKey: .hudScale, default: defaults.hudScale),
-            terminalApp: container.decodeLossy(TerminalApp.self, forKey: .terminalApp, default: defaults.terminalApp),
-            screenshotShelf: container.decodeLossy(Bool.self, forKey: .screenshotShelf, default: defaults.screenshotShelf)
+            terminalApp: container.decodeLossy(TerminalApp.self, forKey: .terminalApp, default: defaults.terminalApp)
         )
     }
 
@@ -128,9 +124,6 @@ extension GlobalSettings {
         }
         if terminalApp != .terminal {
             try container.encode(terminalApp, forKey: .terminalApp)
-        }
-        if screenshotShelf {
-            try container.encode(screenshotShelf, forKey: .screenshotShelf)
         }
     }
 }

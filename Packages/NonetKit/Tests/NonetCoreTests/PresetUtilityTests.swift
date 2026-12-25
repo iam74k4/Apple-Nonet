@@ -9,15 +9,19 @@ import Testing
         PresetLibrary.makeUtilityPage().cells.compactMap { $0 }
     }
 
+    /// 空きマスの場所（中の段の右）
+    static let emptyIndex = 5
+
     static func cell(_ title: String.LocalizationValue) throws -> Cell {
         try #require(cells.first { $0.title == PresetBuilder.text(title) })
     }
 
-    @Test func nineFilledCellsWithANameThatFitTheHUD() {
+    /// 中の段の右（5）だけが空きマスで、ほかの8マスは埋まっている
+    @Test func eightFilledCellsWithANameThatFitTheHUD() {
         let page = PresetLibrary.makeUtilityPage()
         #expect(page.name == PresetBuilder.text("ユーティリティ"))
         #expect(page.cells.count == Page.cellCount)
-        #expect(page.cells.allSatisfy { $0 != nil }, "空きマスがある")
+        #expect(page.cells.indices.filter { page.cells[$0] == nil } == [Self.emptyIndex])
         let titles = Self.cells.map(\.title)
         #expect(Set(titles).count == titles.count)
         for title in titles {
@@ -38,12 +42,14 @@ import Testing
         #expect(actions[PresetBuilder.centerIndex] == .keystroke(.key("4", [.control, .shift, .command])))
     }
 
-    /// 中の段の右は、撮ったスクリーンショットをすぐ添付する「最近のスクショ」（撮影の並びのすぐ下）。
-    /// 強制終了 ⌥⌘Esc は、アプリが送ったキーでは macOS が「アプリケーションの強制終了」を開かないので置かない
-    /// （PresetData+Utilities.swift の「入れないもの」）
-    @Test func recentScreenshotsSitBelowTheCaptures() throws {
-        #expect(PresetLibrary.makeUtilityPage().cells[5]?.title == PresetBuilder.text("最近のスクショ"))
-        #expect(try Self.cell("最近のスクショ").action == .screenshots(ScreenshotTrayAction()))
+    /// 中の段の左は絵文字と記号、右は空きマス（「最近のスクショ」を外した後、ほかのマスを足していない）。
+    /// Spotlight ⌘Space は誰でも開けるので置かない。強制終了 ⌥⌘Esc は、アプリが送ったキーでは macOS が
+    /// 「アプリケーションの強制終了」を開かないので置かない（PresetData+Utilities.swift の「入れないもの」）
+    @Test func theRightOfTheMiddleRowIsEmpty() {
+        let page = PresetLibrary.makeUtilityPage()
+        #expect(page.cells[3]?.title == PresetBuilder.text("絵文字と記号"))
+        #expect(page.cells[Self.emptyIndex] == nil)
+        #expect(!Self.cells.contains { $0.action == .keystroke(.special(.space, [.command])) })
         #expect(!Self.cells.contains { $0.action == .keystroke(.special(.escape, [.option, .command])) })
     }
 
@@ -115,7 +121,7 @@ import Testing
     @Test func eachCallMakesNewIDs() {
         let first = Set(PresetLibrary.makeUtilityPage().cells.compactMap { $0?.id })
         let second = Set(PresetLibrary.makeUtilityPage().cells.compactMap { $0?.id })
-        #expect(first.count == Page.cellCount)
+        #expect(first.count == Page.cellCount - 1)
         #expect(first.isDisjoint(with: second))
     }
 }

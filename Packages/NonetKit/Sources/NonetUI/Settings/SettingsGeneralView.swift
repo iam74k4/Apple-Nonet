@@ -64,22 +64,6 @@ struct SettingsGeneralView: View {
             }
 
             Section {
-                Toggle(isOn: binding(\.screenshotShelf)) {
-                    Text("撮ったスクショを右下に残す", bundle: .module)
-                    Text("スクリーンショットと画面の収録を撮るたびに、画面の右下のトレイに積みます。✕ か「すべて消す」で外すまで出したままです。クリックでコピー、ドラッグで添付できます。初めてオンにすると、macOS がスクリーンショットの保存先（ふつうはデスクトップ）を読む許可を求めます", bundle: .module)
-                }
-                if model.settings.screenshotShelf {
-                    // macOS のサムネイルはトレイを使っている間は切る（ScreenshotThumbnailSetting）。そのことと、元に戻ることを知らせる
-                    SettingsNote(
-                        text: String(localized: "トレイを使っている間は、macOS のフローティングサムネール（⇧⌘5 の「オプション」）を出しません。撮ったものはすぐにトレイに置かれます。オフにするか Nonet を終了すると、元の設定に戻ります", bundle: .module),
-                        symbol: "info.circle"
-                    )
-                }
-            } header: {
-                Text("スクリーンショット", bundle: .module)
-            }
-
-            Section {
                 Toggle(isOn: Binding(get: { model.loginItemEnabled }, set: { model.setLoginItemEnabled($0) })) {
                     Text("ログイン時に起動", bundle: .module)
                     Text("Mac にログインしたときに Nonet を起動します", bundle: .module)
