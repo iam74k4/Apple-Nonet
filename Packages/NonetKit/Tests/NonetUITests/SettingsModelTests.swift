@@ -1691,7 +1691,7 @@ final class FakeKeyCharacters: SettingsKeyCharacterTranslating {
         h.model.createCell(kind: .file, at: 1)
         let id = try #require(h.model.selectedCell?.id)
         #expect(h.model.cell(id: id)?.requiresHold == false)
-        // ゴミ箱に入れるを選ぶと、押し間違えを防ぐ「少し長く止めてから実行」が入る
+        // ゴミ箱に入れるを選ぶと、押し間違えを防ぐ「もう一度タップして実行」が入る
         h.model.chooseFileOperation(.trash, forCell: id)
         #expect(h.model.cell(id: id)?.action == .file(FileAction(operation: .trash)))
         #expect(h.model.cell(id: id)?.requiresHold == true)

@@ -20,91 +20,131 @@ struct ShellHUDTests {
         return HUDModel(title: title, pageIndex: pageIndex, pageCount: pageCount, cells: cells, highlightedIndex: highlighted, banner: banner)
     }
 
-    @Test("HUD の大きさ: 円を囲む正方形（直径 268）だけ。帯は枠の外に描くので、ページ・帯・外枠・進み具合では変わらない（枠が動かない）")
+    @Test("ボードの大きさ: 升目のまわりの余白と、上の題名の行・下の見出しの行。注意書きがあればその分だけ高い。ページ・光るマス・確かめ待ち・ボタンの数では変わらない")
     func hudSize() {
-        let side = RadialLayout.outerRadius * 2
-        #expect(HUDLayout.size(for: Self.model()) == CGSize(width: side, height: side))
-        #expect(HUDLayout.size(for: Self.model(pageCount: 3)) == HUDLayout.size(for: Self.model()))
-        #expect(HUDLayout.size(for: Self.model(pageCount: 2, banner: "試用期間が終了しました")) == HUDLayout.size(for: Self.model()))
-        var inFrame = Self.model()
-        inFrame.isFingerInFrame = true
-        inFrame.hold = HUDHold(cellIndex: 0, duration: 0.6, isReady: false)
-        #expect(HUDLayout.size(for: inFrame) == HUDLayout.size(for: Self.model()))
+        let size = HUDLayout.size(for: Self.model())
+        #expect(size.width == HUDLayout.gridWidth + HUDLayout.padding * 2)
+        #expect(size.height == HUDLayout.padding * 2 + HUDLayout.headerHeight + HUDLayout.sectionGap + HUDLayout.gridHeight + HUDLayout.sectionGap + HUDLayout.footerHeight)
+        #expect(HUDLayout.size(for: Self.model(highlighted: nil, pageIndex: 2, pageCount: 3)) == size)
+        var armed = Self.model(highlighted: 8)
+        armed.isPressed = true
+        armed.armedIndex = 0
+        armed.isPractice = true
+        #expect(HUDLayout.size(for: armed) == size)
+        var four = Self.model()
+        four.layout = .four
+        four.cells = Array(four.cells.prefix(4))
+        #expect(HUDLayout.size(for: four) == size)
+        // 注意書き（試用期間）の行と、その下の間だけ高い
+        let banner = HUDLayout.size(for: Self.model(pageCount: 2, banner: "試用期間が終了しました"))
+        #expect(banner.width == size.width)
+        #expect(banner.height == size.height + HUDLayout.bannerHeight + HUDLayout.sectionGap)
     }
 
-    @Test("向けたまま止めると名前: 中身のあるマスを向けているときだけ。外枠・開いた直後・空きマスでは出さない。待ちは離す判定より長く、少し長く止めるマスより後")
-    func dwellLabel() {
-        let center = Self.model(highlighted: 4)
-        #expect(HUDView.labelCandidate(center) == 4)
-        #expect(HUDView.labelText(center, index: 4) == "Claude Code")
-        #expect(HUDView.labelCandidate(Self.model(highlighted: 5)) == nil, "空きマス")
-        #expect(HUDView.labelCandidate(Self.model(highlighted: nil)) == nil)
-        var inFrame = Self.model(highlighted: nil)
-        inFrame.isFingerInFrame = true
-        #expect(HUDView.labelCandidate(inFrame) == nil)
-        var waiting = inFrame
-        waiting.isWaitingAtCenter = true
-        #expect(HUDView.labelCandidate(waiting) == nil)
-        // 別のアイコンへ移った・ページが替わったら数え直す。同じアイコンのままなら目印は変わらない
-        #expect(HUDView.labelTimerID(center) == HUDView.labelTimerID(center))
-        #expect(HUDView.labelTimerID(center) != HUDView.labelTimerID(Self.model(highlighted: 8)))
-        #expect(HUDView.labelTimerID(Self.model(highlighted: 4, pageIndex: 1, pageCount: 2)) != HUDView.labelTimerID(center))
-        #expect(HUDLayout.labelDelay > SessionConfiguration.defaultLiftDwell)
-        #expect(HUDLayout.labelDelay > SessionConfiguration.defaultHoldDwell)
-        // 名前は白い円のすぐ下。下の鍵でも枠の余白（shadowMargin）に収まる
+    @Test("マスの枠: どのボタンの数でも升目に収まり、重ならず、左上から右へ・上の行から並ぶ。倍率はそのまま掛かる", arguments: PageLayout.allCases)
+    func cellFrames(layout: PageLayout) {
         let metrics = HUDMetrics(scale: 1)
-        let bottom = metrics.labelPosition(ofCell: 7)
-        #expect(bottom.y + metrics.labelHeight / 2 <= metrics.circleSide + HUDLayout.shadowMargin)
-        #expect(bottom.y > metrics.position(ofCell: 7).y + metrics.selectionRadius)
-        // 円の下の帯に重なるのは下の鍵だけ。そのときは白い円のすぐ上に出す
-        for scale in [1.0, 1.25, 1.5] {
-            let scaled = HUDMetrics(scale: scale)
-            #expect(scaled.labelOverlapsPillBelow(ofCell: 7))
-            #expect((0..<9).filter { scaled.labelOverlapsPillBelow(ofCell: $0) } == [7])
-            let above = scaled.labelPosition(ofCell: 7, above: true)
-            #expect(above.y + scaled.labelHeight / 2 < scaled.position(ofCell: 7).y - scaled.selectionRadius)
-            #expect(above.y - scaled.labelHeight / 2 > scaled.pageDotsPosition.y)
+        let grid = metrics.gridSize
+        let shape = layout.gridShape
+        let tolerance: CGFloat = 1e-6
+        let frames = (0..<layout.slotCount).map { metrics.cellFrame($0, layout: layout) }
+        for (index, frame) in frames.enumerated() {
+            #expect(frame.size == metrics.cellSize(for: layout))
+            #expect(frame.minX >= 0 && frame.minY >= 0)
+            #expect(frame.maxX <= grid.width + tolerance && frame.maxY <= grid.height + tolerance)
+            for other in frames.dropFirst(index + 1) {
+                #expect(!frame.intersects(other))
+            }
+            // 次の番号は同じ行の右隣。行の最後の次は、下の行の最初（間は cellGap）
+            if (index + 1) % shape.columns != 0 {
+                let next = frames[index + 1]
+                #expect(next.minY == frame.minY)
+                #expect(abs(next.minX - (frame.maxX + metrics.cellGap)) < tolerance)
+            }
+            if index + shape.columns < frames.count {
+                let below = frames[index + shape.columns]
+                #expect(below.minX == frame.minX)
+                #expect(abs(below.minY - (frame.maxY + metrics.cellGap)) < tolerance)
+            }
         }
-        // 長い名前の幅の上限: 左右の鍵ではパネルの端まで（余白の中）、真ん中ではもっと広い
-        let side = metrics.labelMaxWidth(centeredAt: metrics.position(ofCell: 5).x)
-        #expect(metrics.position(ofCell: 5).x + side / 2 <= metrics.circleSide + metrics.shadowMargin)
-        #expect(metrics.labelMaxWidth(centeredAt: metrics.center.x) > side)
+        // 最初のマスは升目の左上、最後のマスは右下の角まで
+        #expect(frames[0].origin == CGPoint.zero)
+        let last = frames[frames.count - 1]
+        #expect(abs(last.maxX - grid.width) < tolerance && abs(last.maxY - grid.height) < tolerance)
+        // 倍率（HUD の大きさ）
+        let large = HUDMetrics(scale: 1.5)
+        for (index, frame) in frames.enumerated() {
+            let scaled = large.cellFrame(index, layout: layout)
+            #expect(abs(scaled.minX - frame.minX * 1.5) < tolerance && abs(scaled.minY - frame.minY * 1.5) < tolerance)
+            #expect(abs(scaled.width - frame.width * 1.5) < tolerance && abs(scaled.height - frame.height * 1.5) < tolerance)
+        }
     }
 
-    @Test("層の名前は、真ん中の鍵の下にページの点・案内・真ん中の鍵の名前が出たら、そちらに譲る")
-    func theLayerNameGivesWayUnderTheCenter() {
-        var model = Self.model(highlighted: nil, pageCount: 2)
-        #expect(!HUDView.isSpotUnderCenterTaken(model, inFrame: true, keyLabel: nil))
-        model.edgePaging = HUDEdgePaging(edge: .right, since: 1, duration: 0.5)
-        #expect(HUDView.isSpotUnderCenterTaken(model, inFrame: true, keyLabel: nil))
-        // 上下の帯ではページの点を出さないので、行き先の名前が無ければ譲らない
-        model.edgePaging = HUDEdgePaging(edge: .down, since: 1, duration: 0.5)
-        #expect(!HUDView.isSpotUnderCenterTaken(model, inFrame: true, keyLabel: nil))
-        // 行き先の名前を出しているときは譲る
-        model.edgePaging = HUDEdgePaging(edge: .down, since: 1, duration: 0.5, destination: .below, destinationTitle: "ユーティリティ")
-        #expect(HUDView.isSpotUnderCenterTaken(model, inFrame: true, keyLabel: nil))
-        model.edgePaging = nil
-        #expect(HUDView.isSpotUnderCenterTaken(model, inFrame: false, keyLabel: 4))
-        #expect(!HUDView.isSpotUnderCenterTaken(model, inFrame: false, keyLabel: 5))
+    @Test("マスの見せ方: 置いたまま動かしていない指は「押している」、滑らせた指は「乗っている」、境目の線の上は境目。確かめ待ちは、指が乗っていないマスだけ")
+    func cellStates() {
+        var model = Self.model(highlighted: 4)
+        // 滑らせた後（isPressed は false）: 光るが、離しても押さない
+        #expect(HUDCellState(model: model, index: 4) == .hovered)
+        #expect(HUDCellState(model: model, index: 0) == .idle)
+        model.isPressed = true
+        #expect(HUDCellState(model: model, index: 4) == .pressed)
+        // 境目の線の上は、置いたばかりでも境目
+        model.isHighlightOnBoundary = true
+        #expect(HUDCellState(model: model, index: 4) == .onBoundary)
+        #expect(HUDCellState(model: Self.model(highlighted: nil), index: 4) == .idle)
+
+        // 確かめ待ち: 1回押して、指が離れている
+        var armed = Self.model(highlighted: nil)
+        armed.armedIndex = 8
+        #expect(HUDCellState(model: armed, index: 8) == .armed)
+        #expect(HUDCellState(model: armed, index: 4) == .idle)
+        // 確かめ待ちのマスにもう一度指を置いたら、指の状態が先
+        armed.highlightedIndex = 8
+        armed.isPressed = true
+        #expect(HUDCellState(model: armed, index: 8) == .pressed)
+        // 別のマスに指を置いている間は、確かめ待ちのまま
+        armed.highlightedIndex = 0
+        #expect(HUDCellState(model: armed, index: 8) == .armed)
+        #expect(HUDCellState(model: armed, index: 0) == .pressed)
     }
 
-    @Test("マスの位置の呼び方")
+    @Test("マスの位置の呼び方: 9 のページは 3×3（左上・上・右上…）、4 のページは四隅、ほかは段と左からの番号")
     func positionNames() {
-        #expect((0..<9).map(HUDAnnouncement.positionName) == [
+        let nine = [
             L10n.ui("左上"), L10n.ui("上"), L10n.ui("右上"),
             L10n.ui("左"), L10n.ui("中央"), L10n.ui("右"),
             L10n.ui("左下"), L10n.ui("下"), L10n.ui("右下"),
-        ])
+        ]
+        #expect((0..<9).map { HUDAnnouncement.positionName($0) } == nine)
+        #expect((0..<9).map { HUDAnnouncement.positionName($0, layout: .nine) } == nine)
         #expect(HUDAnnouncement.positionName(9).isEmpty)
+        #expect((0..<4).map { HUDAnnouncement.positionName($0, layout: .four) } == [L10n.ui("左上"), L10n.ui("右上"), L10n.ui("左下"), L10n.ui("右下")])
+        // 6（横3 × 縦2）と 8（横4 × 縦2）は上の段と下の段。12（横4 × 縦3）は中の段もある
+        let top = L10n.ui("上の段")
+        let middle = L10n.ui("中の段")
+        let bottom = L10n.ui("下の段")
+        #expect(HUDAnnouncement.positionName(0, layout: .six) == L10n.ui("\(top)の左から \(1) 番目"))
+        #expect(HUDAnnouncement.positionName(5, layout: .six) == L10n.ui("\(bottom)の左から \(3) 番目"))
+        #expect(HUDAnnouncement.positionName(3, layout: .eight) == L10n.ui("\(top)の左から \(4) 番目"))
+        #expect(HUDAnnouncement.positionName(4, layout: .eight) == L10n.ui("\(bottom)の左から \(1) 番目"))
+        #expect(HUDAnnouncement.positionName(5, layout: .twelve) == L10n.ui("\(middle)の左から \(2) 番目"))
+        #expect(HUDAnnouncement.positionName(11, layout: .twelve) == L10n.ui("\(bottom)の左から \(4) 番目"))
+        // ページに無い番号は呼ばない
+        #expect(HUDAnnouncement.positionName(6, layout: .six).isEmpty)
+        #expect(HUDAnnouncement.positionName(-1, layout: .four).isEmpty)
     }
 
-    @Test("読み上げ: マスの名前・キー・位置。空きマスは空きマス")
+    @Test("読み上げ: マスの名前・キー・位置。空きマスは空きマス。位置は、ページのボタンの数に合わせて呼ぶ")
     func cellDescription() {
         let model = Self.model()
         // マスの名前とキーはテストのデータ。区切りの「、」を含む文と位置の呼び方はカタログから引く
         #expect(HUDAnnouncement.cellDescription(model.cells[0], index: 0) == L10n.ui("\("ビルド")、\("⌘B")、\(L10n.ui("左上"))"))
         #expect(HUDAnnouncement.cellDescription(model.cells[1], index: 1) == L10n.ui("\("テスト")、\(L10n.ui("上"))"))
         #expect(HUDAnnouncement.cellDescription(nil, index: 2) == L10n.ui("空きマス、\(L10n.ui("右上"))"))
+        // 4 のページの2つ目は右上、6 のページの5つ目は下の段の左から2番目
+        #expect(HUDAnnouncement.cellDescription(model.cells[1], index: 1, layout: .four) == L10n.ui("\("テスト")、\(L10n.ui("右上"))"))
+        let lower = L10n.ui("\(L10n.ui("下の段"))の左から \(2) 番目")
+        #expect(HUDAnnouncement.cellDescription(nil, index: 4, layout: .six) == L10n.ui("空きマス、\(lower)"))
     }
 
     @Test("読み上げ: 最初はプロファイル名とハイライト中のマス")
@@ -122,170 +162,124 @@ struct ShellHUDTests {
         #expect(HUDAnnouncement.announcement(from: center, to: Self.model(highlighted: 8)) == L10n.ui("\("スクショ")、\("⇧⌘4")、\(L10n.ui("右下"))"))
         #expect(HUDAnnouncement.announcement(from: center, to: Self.model(highlighted: nil)) == nil)
         #expect(HUDAnnouncement.announcement(from: center, to: Self.model(highlighted: 5)) == L10n.ui("空きマス、\(L10n.ui("右"))"))
+        // 置いた指を滑らせた（同じマスの上で、押している → 乗っている）だけなら読み直さない
+        var pressed = center
+        pressed.isPressed = true
+        #expect(HUDAnnouncement.announcement(from: pressed, to: center) == nil)
     }
 
-    @Test("読み上げ: 外枠に入ったら「離すとやめる」、少し長く止めるマスを止め終えたら「離すと実行」")
-    func frameAndHoldAnnouncements() {
-        let center = Self.model(highlighted: 4)
-        var inFrame = Self.model(highlighted: nil)
-        inFrame.isFingerInFrame = true
-        #expect(HUDAnnouncement.cancelLabel == L10n.ui("離すとやめる"))
-        #expect(HUDAnnouncement.announcement(from: center, to: inFrame) == L10n.ui("離すとやめる"))
-        // 外枠の中で動いても読み直さない。マスに戻れば、そのマスを読む
-        #expect(HUDAnnouncement.announcement(from: inFrame, to: inFrame) == nil)
-        #expect(HUDAnnouncement.announcement(from: inFrame, to: center) == L10n.ui("\("Claude Code")、\(L10n.ui("中央"))"))
-        // 開いた直後（指は上の外枠）は、プロファイル名と「離すとやめる」
-        #expect(HUDAnnouncement.announcement(from: nil, to: inFrame) == ["Xcode", L10n.ui("離すとやめる")].joined(separator: L10n.ui("、")))
-        // ポインタで選ぶ開き方（真ん中から出る前）は、外枠扱いでも「離すとやめる」を言わず、鍵も薄くしない。出てから外枠に入れば言う
-        var waiting = inFrame
-        waiting.isWaitingAtCenter = true
-        #expect(HUDAnnouncement.announcement(from: nil, to: waiting) == "Xcode")
-        #expect(HUDAnnouncement.announcement(from: waiting, to: inFrame) == L10n.ui("離すとやめる"))
-        #expect(HUDAnnouncement.announcement(from: waiting, to: center) == L10n.ui("\("Claude Code")、\(L10n.ui("中央"))"))
-        #expect(!HUDView.dimsKeys(waiting))
-        #expect(HUDView.dimsKeys(inFrame))
-        #expect(HUDView.dimsKeys(Self.model(highlighted: nil)))
-        #expect(!HUDView.dimsKeys(center))
-
-        var holding = Self.model(highlighted: 4)
-        holding.hold = HUDHold(cellIndex: 4, since: 1, duration: 0.6, isReady: false)
-        var ready = holding
-        ready.hold?.isReady = true
-        #expect(HUDAnnouncement.announcement(from: holding, to: ready) == L10n.ui("離すと実行"))
-        #expect(HUDAnnouncement.announcement(from: ready, to: ready) == nil)
+    @Test("読み上げ: 確かめるマスを1回押したら「もう一度タップすると実行」。待っている間は読み直さない")
+    func armedAnnouncements() {
+        #expect(HUDAnnouncement.armedAnnouncement == L10n.ui("もう一度タップすると実行"))
+        #expect(HUDAnnouncement.armedNote == L10n.ui("もう一度タップ"))
+        // 右下のマスを、確かめるマスにする
+        var idle = Self.model(highlighted: nil)
+        idle.cells[8]?.requiresHold = true
+        var pressed = idle
+        pressed.highlightedIndex = 8
+        pressed.isPressed = true
+        // 指を離して、確かめ待ちになった
+        var armed = idle
+        armed.armedIndex = 8
+        #expect(HUDAnnouncement.announcement(from: pressed, to: armed) == L10n.ui("もう一度タップすると実行"))
+        #expect(HUDAnnouncement.announcement(from: armed, to: armed) == nil)
+        // 待っている間に指を置いたら、そのマスを読む
+        var touching = armed
+        touching.highlightedIndex = 8
+        touching.isPressed = true
+        let cell = L10n.ui("\("スクショ")、\("⇧⌘4")、\(L10n.ui("右下"))")
+        #expect(HUDAnnouncement.announcement(from: armed, to: touching) == L10n.ui("\(cell)、\(L10n.ui("もう一度タップして実行"))"))
+        // 確かめ待ちが消えただけ（ほかの場所を押した）なら読まない
+        #expect(HUDAnnouncement.announcement(from: armed, to: idle) == nil)
     }
 
-    @Test("読み上げ: 左右の外枠でページを切り替えられるときは「止めると次のページ」も言う。外枠の中で帯に入ったなら、その一言だけ。切り替えたらページから読み直す")
-    func edgePagingAnnouncements() {
-        var inFrame = Self.model(highlighted: nil, pageCount: 3)
-        inFrame.isFingerInFrame = true
-        var onRight = inFrame
-        onRight.edgePaging = HUDEdgePaging(edge: .right, since: 1, duration: 0.5)
-        let separator = L10n.ui("、")
-        // 外枠の中から帯に入った:「離すとやめる」はもう読んだので、増えた一言だけ。帯を出て外枠に残っただけなら読まない
-        #expect(HUDAnnouncement.announcement(from: inFrame, to: onRight) == L10n.ui("止めると次のページ"))
-        #expect(HUDAnnouncement.announcement(from: onRight, to: inFrame) == nil)
-        // マスから直に帯に入ったら、続けて読む
-        #expect(HUDAnnouncement.announcement(from: Self.model(highlighted: 5, pageCount: 3), to: onRight)
-            == [L10n.ui("離すとやめる"), L10n.ui("止めると次のページ")].joined(separator: separator))
-        // 行き先の名前が分かれば、名前で読む
-        var named = onRight
-        named.edgePaging?.destinationTitle = "デバッグ"
-        #expect(HUDAnnouncement.announcement(from: inFrame, to: named) == L10n.ui("止めると「\("デバッグ")」へ"))
-        var onLeft = onRight
-        onLeft.edgePaging?.edge = .left
-        #expect(HUDAnnouncement.frameLabel(in: onLeft) == [L10n.ui("離すとやめる"), L10n.ui("止めると前のページ")].joined(separator: separator))
-        // 止めている間に進み具合が満ちていくだけなら読み直さない
-        var later = onRight
-        later.edgePaging?.since = 2
-        #expect(HUDAnnouncement.announcement(from: onRight, to: later) == nil)
-        // 切り替えたら、ページから読み直す
-        var turned = later
-        turned.pageIndex = 1
-        #expect(HUDAnnouncement.announcement(from: later, to: turned)?.hasPrefix("Xcode") == true)
+    @Test("操作の一言: ページが2つ以上あれば、ページの送り方も言う")
+    func hints() {
+        #expect(HUDAnnouncement.hint(for: Self.model()) == L10n.ui("4本指でタップ: 閉じる"))
+        #expect(HUDAnnouncement.hint(for: Self.model(pageCount: 2)) == L10n.ui("2本指で横にスワイプ: ページ　4本指でタップ: 閉じる"))
     }
 
-    @Test("鍵の位置: 真ん中の鍵は円の中心、8つの鍵は半径 108 の円の上に HUD と同じ並び。倍率を掛けても同じ向き")
-    func keyPositions() {
-        for scale in [1.0, 1.25] {
-            let metrics = HUDMetrics(scale: scale)
-            let center = metrics.center
-            #expect(center == CGPoint(x: 134 * scale, y: 134 * scale))
-            #expect(metrics.position(ofCell: 4) == center)
-            let up = metrics.position(ofCell: 1)
-            #expect(abs(up.x - center.x) < 1e-9 && abs(up.y - (center.y - 108 * scale)) < 1e-9)
-            let right = metrics.position(ofCell: 5)
-            #expect(abs(right.x - (center.x + 108 * scale)) < 1e-9 && abs(right.y - center.y) < 1e-9)
-            let bottomLeft = metrics.position(ofCell: 6)
-            #expect(bottomLeft.x < center.x && bottomLeft.y > center.y)
-            #expect(metrics.position(ofCell: 9) == center)
-            // 矢印は円の縁の内側、ページの点は真ん中の鍵の下
-            #expect(metrics.pageArrowPosition(.right).x + metrics.pageArrowRadius <= metrics.circleSide)
-            #expect(metrics.pageArrowPosition(.left).x - metrics.pageArrowRadius >= 0)
-            #expect(metrics.pageDotsPosition.y > center.y)
-        }
-    }
-
-    @Test("出す場所: 開いたときのポインタが円の中心に来る。show は円を囲む正方形の枠（主画面の左上が原点）を返す")
-    func shownNextToThePointer() throws {
-        let main = HUDScreenGeometry(frame: CGRect(x: 0, y: 0, width: 1440, height: 900), visibleFrame: CGRect(x: 0, y: 70, width: 1440, height: 805))
-        let hud = HUDWindowController(screens: { [main] }, mouseLocation: { CGPoint(x: 700, y: 450) })
-        let map = try #require(hud.show(Self.model()))
+    @Test("出す場所: ポインタのある画面の、使える範囲の中央。表示中の show は中身だけ変え、hide で消える")
+    func shownAtTheCenterOfTheScreen() throws {
+        let main = ShellHUDPlacementTests.main
+        let hud = HUDWindowController(screens: { [main] }, mouseLocation: { CGPoint(x: 100, y: 800) })
+        #expect(hud.currentModel == nil)
+        #expect(hud.boardFrame == nil)
+        hud.show(Self.model())
         #expect(hud.isShowingHUD)
-        #expect(hud.mapFrame == map)
-        let side = RadialLayout.outerRadius * 2
-        #expect(map.size == CGSize(width: side, height: side))
-        #expect(abs(map.midX - 700) <= 0.5)
-        // 円の中心がポインタ（y は下向きなので 900 − 450）
-        #expect(abs(map.midY - (900 - 450)) <= 0.5)
-        // 表示中にもう一度 show しても同じ枠
-        #expect(hud.show(Self.model(highlighted: 1)) == map)
+        #expect(hud.currentModel == Self.model())
+        let frame = try #require(hud.boardFrame)
+        #expect(frame.size == HUDLayout.size(for: Self.model()))
+        // ポインタ（左上の隅の近く）には合わせない
+        #expect(abs(frame.midX - main.visibleFrame.midX) <= 0.5)
+        #expect(abs(frame.midY - main.visibleFrame.midY) <= 0.5)
+        // 表示中にもう一度 show しても、中身が変わるだけで枠は動かない
+        hud.show(Self.model(highlighted: 1))
+        #expect(hud.isShowingHUD)
+        #expect(hud.currentModel == Self.model(highlighted: 1))
+        #expect(hud.boardFrame == frame)
         hud.hide()
-        #expect(hud.mapFrame == nil)
+        #expect(!hud.isShowingHUD)
+        #expect(hud.boardFrame == nil)
     }
 
-    @Test("帯が付いても大きさは変わらないので、update は枠を返さず、円は動かない")
-    func bannersKeepTheFrame() throws {
-        let main = HUDScreenGeometry(frame: CGRect(x: 0, y: 0, width: 1440, height: 900), visibleFrame: CGRect(x: 0, y: 70, width: 1440, height: 805))
+    @Test("画面が2つ以上あれば、ポインタのある画面の中央に出す")
+    func shownOnTheScreenWithThePointer() throws {
+        let right = ShellHUDPlacementTests.right
+        let hud = HUDWindowController(screens: { ShellHUDPlacementTests.screens }, mouseLocation: { CGPoint(x: 2000, y: -100) })
+        hud.show(Self.model())
+        let frame = try #require(hud.boardFrame)
+        #expect(abs(frame.midX - right.visibleFrame.midX) <= 0.5)
+        #expect(abs(frame.midY - right.visibleFrame.midY) <= 0.5)
+        hud.hide()
+    }
+
+    @Test("update: 光るマスが変わるだけなら枠は動かない。注意書きが付いて高くなったら、中央に置き直す")
+    func updatesKeepTheBoardCentered() throws {
+        let main = ShellHUDPlacementTests.main
         let hud = HUDWindowController(screens: { [main] }, mouseLocation: { CGPoint(x: 700, y: 450) })
-        let map = try #require(hud.show(Self.model()))
-        #expect(hud.update(Self.model(highlighted: 1)) == nil)
-        #expect(hud.update(Self.model(highlighted: 1, banner: "帯")) == nil)
-        #expect(hud.mapFrame == map)
+        hud.show(Self.model())
+        let frame = try #require(hud.boardFrame)
+        hud.update(Self.model(highlighted: 1))
+        #expect(hud.currentModel == Self.model(highlighted: 1))
+        #expect(hud.boardFrame == frame)
+        hud.update(Self.model(highlighted: 1, banner: "帯"))
+        let taller = try #require(hud.boardFrame)
+        #expect(taller.size == HUDLayout.size(for: Self.model(banner: "帯")))
+        #expect(taller.height > frame.height)
+        #expect(abs(taller.midX - main.visibleFrame.midX) <= 0.5)
+        #expect(abs(taller.midY - main.visibleFrame.midY) <= 0.5)
         hud.hide()
     }
 
-    @Test("円の下の帯: 試用期間の注意書きがあればそれ、無ければ練習中だけ「練習中」。ふだんは文字を出さない")
-    func pillContent() {
-        #expect(HUDPillContent.content(for: Self.model()) == nil)
-        var practice = Self.model()
-        practice.isPractice = true
-        #expect(HUDPillContent.content(for: practice) == .practice(L10n.ui("練習中")))
-        var banner = practice
-        banner.banner = "帯"
-        banner.bannerStyle = .info
-        #expect(HUDPillContent.content(for: banner) == .banner("帯", .info))
-        #expect(HUDPillContent.banner("帯", .warning).symbol == "exclamationmark.triangle.fill")
-        #expect(HUDPillContent.banner("帯", .info).symbol == "clock")
-        #expect(HUDPillContent.practice("練習中").symbol == nil)
-        #expect(HUDPillContent.banner("帯", .info).text == "帯")
-        // 何に対する操作かは HUD 全体の呼び方に入れる（文では出さない）
+    @Test("画面に収まらない大きさ（HUD の大きさ）は、収まるところまで倍率を下げて出す")
+    func shownFittedToASmallScreen() throws {
+        let small = HUDScreenGeometry(frame: CGRect(x: 0, y: 0, width: 800, height: 400), visibleFrame: CGRect(x: 0, y: 0, width: 800, height: 370))
+        let hud = HUDWindowController(screens: { [small] }, mouseLocation: { CGPoint(x: 10, y: 10) })
+        var large = Self.model()
+        large.scale = 1.5
+        hud.show(large)
+        let shown = try #require(hud.currentModel)
+        #expect(shown.scale < 1.5)
+        let frame = try #require(hud.boardFrame)
+        #expect(frame.size == HUDLayout.size(for: shown))
+        #expect(small.visibleFrame.contains(frame))
+        hud.hide()
+    }
+
+    @Test("ボード全体の呼び方: 題名と、何に対する操作か（「Safari のウインドウ」）")
+    func frameTitle() {
         var context = Self.model()
         context.context = "Safari のウインドウ"
         #expect(HUDAnnouncement.frameTitle(for: context) == ["Xcode", "Safari のウインドウ"].joined(separator: L10n.ui("、")))
         #expect(HUDAnnouncement.frameTitle(for: Self.model()) == "Xcode")
+        context.context = ""
+        #expect(HUDAnnouncement.frameTitle(for: context) == "Xcode")
     }
 
-    @Test("ページを切り替える線の進み具合: 止め始めてからの時間に比例し、0〜1に収まる")
-    func pagingBarProgress() {
-        #expect(HUDEdgePagingBar.progress(elapsed: 0, duration: 0.5) == 0)
-        #expect(HUDEdgePagingBar.progress(elapsed: 0.25, duration: 0.5) == 0.5)
-        #expect(HUDEdgePagingBar.progress(elapsed: 0.5, duration: 0.5) == 1)
-        #expect(HUDEdgePagingBar.progress(elapsed: 3, duration: 0.5) == 1)
-        // 時計が戻った・壊れた値でも、はみ出さない
-        #expect(HUDEdgePagingBar.progress(elapsed: -1, duration: 0.5) == 0)
-        #expect(HUDEdgePagingBar.progress(elapsed: .nan, duration: 0.5) == 0)
-        #expect(HUDEdgePagingBar.progress(elapsed: 0.1, duration: .nan) == 0)
-        // 待たない設定（0以下）なら、最初から満ちている
-        #expect(HUDEdgePagingBar.progress(elapsed: 0, duration: 0) == 1)
-    }
-
-    @Test("ページを切り替える線は、反対側に移ったときと、ページを切り替えて数え直すときに作り直す（満ちたまま残らない）")
-    func pagingBarRestartsEachTimeTheDwellStartsAgain() {
-        let first = HUDEdgePaging(edge: .right, since: 1, duration: 0.5)
-        // 進み具合が満ちていく間（同じ止め始め）は、同じ線のまま
-        #expect(HUDEdgePagingBar.restartID(for: first) == HUDEdgePagingBar.restartID(for: HUDEdgePaging(edge: .right, since: 1, duration: 0.5)))
-        // ページを切り替えて、次の1ページを数え始めた
-        #expect(HUDEdgePagingBar.restartID(for: first) != HUDEdgePagingBar.restartID(for: HUDEdgePaging(edge: .right, since: 1.5, duration: 0.9)))
-        // 反対側の外枠に移った
-        #expect(HUDEdgePagingBar.restartID(for: first) != HUDEdgePagingBar.restartID(for: HUDEdgePaging(edge: .left, since: 1, duration: 0.5)))
-    }
-
-    @Test("円の下の一言: 練習中だけ「練習中」。少し長く止めるマスを止めていても、文は出さない（円の縁の線が見せる）")
+    @Test("題名の行の右の一言: 練習中だけ「練習中」")
     func topNotes() {
         var model = Self.model(highlighted: 4)
-        #expect(HUDAnnouncement.topNote(for: model) == nil)
-        model.hold = HUDHold(cellIndex: 4, since: 1, duration: 0.45, isReady: false)
         #expect(HUDAnnouncement.topNote(for: model) == nil)
         model.isPractice = true
         #expect(HUDAnnouncement.topNote(for: model) == L10n.ui("練習中"))
@@ -298,6 +292,10 @@ struct ShellHUDTests {
         let page = L10n.ui("\("グローバル")、\(L10n.ui("\(3) ページ中 \(2) ページ目"))")
         let cell = L10n.ui("\("Claude Code")、\(L10n.ui("中央"))")
         #expect(HUDAnnouncement.announcement(from: first, to: second) == [page, cell].joined(separator: L10n.ui("、")))
+        // 2本指で送った直後（指は2本なので、光るマスは無い）は、題名とページだけ
+        var turned = Self.model(highlighted: nil, pageIndex: 1, pageCount: 3, title: "グローバル")
+        turned.lastTurn = .right
+        #expect(HUDAnnouncement.announcement(from: first, to: turned) == page)
     }
 
     @Test("ハイライトの番号が範囲外なら読まない")
@@ -305,6 +303,10 @@ struct ShellHUDTests {
         #expect(HUDAnnouncement.highlighted(in: Self.model(highlighted: 12)) == nil)
         let short = HUDModel(title: "A", pageIndex: 0, pageCount: 1, cells: [], highlightedIndex: 3)
         #expect(HUDAnnouncement.highlighted(in: short) == L10n.ui("空きマス、\(L10n.ui("左"))"))
+        // 4 のページでは、5つ目からはページに無い
+        var four = Self.model(highlighted: 4)
+        four.layout = .four
+        #expect(HUDAnnouncement.highlighted(in: four) == nil)
     }
 
     @Test("トーストの表示時間: 成功は一瞬、実行中は時間では消さない", arguments: [
@@ -429,6 +431,8 @@ struct ShellHUDTests {
         let hud = HUDWindowController(screens: { [] }, mouseLocation: { .zero })
         hud.show(Self.model())
         #expect(!hud.isShowingHUD)
+        #expect(hud.currentModel == nil)
+        #expect(hud.boardFrame == nil)
         hud.update(Self.model(highlighted: 1))
         hud.hide()
         hud.showToast(ToastModel(title: "ビルド"))
@@ -475,6 +479,7 @@ struct ShellHUDTests {
     func updateBeforeShow() {
         let hud = HUDWindowController(screens: { [ShellHUDPlacementTests.main] }, mouseLocation: { CGPoint(x: 100, y: 100) })
         hud.update(Self.model())
+        #expect(hud.currentModel == nil)
         hud.hide()
         #expect(!hud.isShowingHUD)
     }

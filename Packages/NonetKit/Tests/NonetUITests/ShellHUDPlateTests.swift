@@ -1,4 +1,5 @@
-// 担当: ui-shell。HUD の台（HUDPlate）: どの画面の上でも、アイコンを暗い台に白で載せる
+// 担当: ui-shell。アイコンの下の暗い丸い台（HUDPlate。設定の画面とメニューバーの早見表で使う）: どの画面の上でも、アイコンを暗い台に白で載せる。
+// ボードの面と色（HUDBoardPalette）は ShellHUDAppearanceTests
 import CoreGraphics
 import Foundation
 import NonetCore
@@ -19,8 +20,8 @@ struct ShellHUDPlateTests {
         #expect(abs(HUDLuminance.contrastRatio(1, 0) - 21) < 1e-9)
     }
 
-    /// 鍵を一色の下地に描いた画素。鍵の中心からの距離の範囲ごとに明るさ（0〜1）を見る
-    private struct KeyPixels {
+    /// 台を一色の下地に描いた画素。台の中心からの距離の範囲ごとに明るさ（0〜1）を見る
+    private struct PlatePixels {
         let pixels: [UInt8]
         let width: Int
         let height: Int
@@ -28,9 +29,9 @@ struct ShellHUDPlateTests {
         let scale: CGFloat
 
         @MainActor
-        init(_ key: HUDKeyView, on backdrop: Color) throws {
-            let side = HUDMetrics(scale: 1).selectionRadius * 2 + 16
-            let renderer = ImageRenderer(content: key.frame(width: side, height: side).background(backdrop))
+        init(_ plate: HUDPlate, radius: CGFloat, on backdrop: Color) throws {
+            let side = radius * 2 + 16
+            let renderer = ImageRenderer(content: plate.frame(width: side, height: side).background(backdrop))
             renderer.scale = 2
             let image = try #require(renderer.cgImage)
             width = image.width
@@ -63,9 +64,7 @@ struct ShellHUDPlateTests {
         }
     }
 
-    static let eraser = HUDCell(title: "クリーン", icon: .symbol("eraser"))
-
-    @Test("台: どの組み合わせ（ガラス・ガラスなし・コントラストを上げる・透明度を下げる・グローバルの層の紺）でも、真っ白な画面の上で白いアイコンとの比が 4.5:1 以上")
+    @Test("台: どの組み合わせ（ガラス・ガラスなし・コントラストを上げる・透明度を下げる・グローバルのページの紺）でも、真っ白な画面の上で白いアイコンとの比が 4.5:1 以上")
     func plateKeepsWhiteIconsReadableOnWhite() {
         var styles = [
             HUDPlateStyle(surface: .glass),
@@ -82,7 +81,7 @@ struct ShellHUDPlateTests {
         // 「コントラストを上げる」は 7:1 以上。ガラスで下をぼかせない macOS 14・15 は、ガラスのときより濃い
         #expect(HUDLuminance.contrastRatio(1, HUDPlateStyle(increasedContrast: true).luminance(over: 1)) >= 7)
         #expect(HUDPlateStyle(surface: .solid).opacity > HUDPlateStyle(surface: .glass).opacity)
-        // グローバルの層の台は、アプリの層と色が違う（紺に寄せる）
+        // グローバルのページの台は、アプリのページと色が違う（紺に寄せる。メニューバーの早見表）
         #expect(HUDPlateStyle(isGlobalLayer: true).color != HUDPlateStyle().color)
     }
 
@@ -94,10 +93,10 @@ struct ShellHUDPlateTests {
         #expect(abs(reduced.luminance(over: 1) - HUDLuminance.relative(white: HUDKeyPalette.plateWhite)) < 1e-9)
         #expect(HUDPlateStyle(surface: .glass).usesGlass)
         #expect(!HUDPlateStyle(surface: .solid).usesGlass)
-        // 押し出している間はガラスを外すが、濃さはガラスのときのまま（止まってガラスを戻しても濃さが跳ねない）
-        let moving = HUDPlateStyle(showsGlass: false, surface: .glass)
-        #expect(!moving.usesGlass)
-        #expect(moving.opacity == HUDPlateStyle(surface: .glass).opacity)
+        // 設定の画面と早見表はガラスを敷かない（showsGlass: false）。濃さはガラスのときのまま
+        let plain = HUDPlateStyle(showsGlass: false, surface: .glass)
+        #expect(!plain.usesGlass)
+        #expect(plain.opacity == HUDPlateStyle(surface: .glass).opacity)
     }
 
     static let main = HUDScreenGeometry(frame: CGRect(x: 0, y: 0, width: 1440, height: 900), visibleFrame: CGRect(x: 0, y: 70, width: 1440, height: 805))
@@ -116,60 +115,14 @@ struct ShellHUDPlateTests {
         hud.hide()
     }
 
-    @Test("外枠などで薄くするときは、アイコンだけを薄くし、台は残す。白い画面でもアイコンの形は見える")
-    func dimmingFadesIconsButKeepsPlates() throws {
-        let metrics = HUDMetrics(scale: 1)
-        let dimmed = HUDKeyView(cell: Self.eraser, index: 7, isHighlighted: false, isDimmed: true)
-        let onWhite = try KeyPixels(dimmed, on: .white)
-        let face = onWhite.range(12...(metrics.plateRadius - 2))
-        let icon = onWhite.range(0...10)
-        // 台は薄くならない（白い画面の上でも暗いまま）
-        #expect(face.brightest < 0.5)
-        // アイコンは台より明るいが、薄くしないときほどは白くない
-        #expect(icon.brightest > face.brightest + 0.15)
-        #expect(icon.brightest < 0.9)
-        // 比で見ても、薄くしたアイコンは台の上で 2:1 以上（ガラスの台・真っ白な画面）
-        let style = HUDPlateStyle(surface: .glass)
-        let plate = HUDKeyPalette.plateWhite * style.opacity + (1 - style.opacity)
-        let faded = style.dimmedIconOpacity + (1 - style.dimmedIconOpacity) * plate
-        #expect(HUDLuminance.contrastRatio(white: faded, white: plate) >= 2)
-        #expect(HUDPlateStyle().dimmedIconOpacity < HUDPlateStyle(increasedContrast: true).dimmedIconOpacity)
-    }
-
-    @Test("台: 白い画面でも黒い画面でも、アイコンは暗い台の上に白で載る")
-    func iconsSitWhiteOnADarkPlate() throws {
-        let metrics = HUDMetrics(scale: 1)
-        let idle = HUDKeyView(cell: Self.eraser, index: 7, isHighlighted: false)
-        for backdrop in [Color.white, Color.black] {
-            let pixels = try KeyPixels(idle, on: backdrop)
-            // アイコン（中心から 10pt 以内）に白い画素がある
-            #expect(pixels.range(0...10).brightest > 0.9)
-        }
-        // 白い画面の上で、アイコンと台の縁の間（台の面）は暗い
-        let onWhite = try KeyPixels(idle, on: .white)
-        let face = onWhite.range(12...(metrics.plateRadius - 2))
-        #expect(face.brightest < 0.5)
-    }
-
-    @Test("少し長く止める線と空きマスの点線は、台の縁の内側に白く引く。外側に台の暗さが残るので、白い画面でも黒い画面でも見える")
-    func holdRingAndEmptyOutlineShowOnAnyBackdrop() throws {
-        let metrics = HUDMetrics(scale: 1)
-        let holding = HUDKeyView(
-            cell: Self.eraser,
-            index: 7,
-            isHighlighted: true,
-            hold: HUDHold(cellIndex: 7, duration: 0.45, isReady: false),
-            fixedHoldProgress: 1
-        )
-        let emptyCell = HUDKeyView(cell: nil, index: 0, isHighlighted: true)
-        // 線（台の縁から ringInset 内側の、holdLineWidth の幅）と、その外側から台の縁まで（2x で 3 画素ほどの幅を見る）
-        let line = (metrics.selectionRadius - metrics.ringInset - metrics.holdLineWidth)...(metrics.selectionRadius - metrics.ringInset)
-        let margin = (metrics.selectionRadius - metrics.ringInset + 0.2)...(metrics.selectionRadius - 0.2)
-        for key in [holding, emptyCell] {
+    @Test("台: 白い画面でも黒い画面でも、面は暗い（白いアイコンが載る）。グローバルのページの紺の台も")
+    func platesStayDarkOnAnyBackdrop() throws {
+        let radius: CGFloat = 22
+        for style in [HUDPlateStyle(showsGlass: false), HUDPlateStyle(isGlobalLayer: true, showsGlass: false)] {
             for backdrop in [Color.white, Color.black] {
-                let pixels = try KeyPixels(key, on: backdrop)
-                #expect(pixels.range(line).brightest > 0.8)
-                #expect(pixels.range(margin).darkest < 0.5)
+                let pixels = try PlatePixels(HUDPlate(radius: radius, scale: 1, style: style), radius: radius, on: backdrop)
+                // 縁の明るい細い線の内側
+                #expect(pixels.range(0...(radius - 2)).brightest < 0.5)
             }
         }
     }

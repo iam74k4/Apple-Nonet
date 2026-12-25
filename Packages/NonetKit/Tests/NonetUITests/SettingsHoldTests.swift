@@ -1,4 +1,4 @@
-// 担当: ui-settings。インスペクタの「少し長く止めてから実行」（Cell.requiresHold）
+// 担当: ui-settings。インスペクタの「もう一度タップして実行」（Cell.requiresHold）
 import Foundation
 import NonetCore
 @testable import NonetUI
@@ -47,7 +47,7 @@ import Testing
         #expect(h.model.selectedProfile.pages[0].cells[0]?.requiresHold == true)
     }
 
-    /// 覚えていた「ゴミ箱に入れる」に種類を切り替えて戻したら、選んだときと同じく少し長く止めてから実行にする（途中で外していても）
+    /// 覚えていた「ゴミ箱に入れる」に種類を切り替えて戻したら、選んだときと同じく、もう一度タップして実行にする（途中で外していても）
     @Test func switchingBackToTrashRequiresAHoldAgain() throws {
         let h = try harness()
         let safari = try #require(h.model.selectedProfile.pages[0].cells[0])
@@ -61,17 +61,24 @@ import Testing
         #expect(h.model.selectedProfile.pages[0].cells[0]?.requiresHold == true)
     }
 
-    /// 名前は「。」で終えない。説明は2文なので、どちらの文も「。」で終える。トラックパッドに「押す」「長押し」と言わない
+    /// 名前は「。」で終えない。説明はどの文も「。」で終える。2回タップすることを言い、「長押し」とは言わない
     @Test func theWording() {
-        #expect(SettingsText.holdTitle == L10n.ui("少し長く止めてから実行"))
+        #expect(SettingsText.holdTitle == L10n.ui("もう一度タップして実行"))
         #expect(!SettingsText.holdTitle.hasSuffix("。"))
-        #expect(SettingsText.holdDetail == L10n.ui("このマスで指を少し長く止めてから離したときだけ実行します。HUD のマスの縁が一周したら、離すと実行します。"))
-        #expect(!L10n.ui("このマスで指を少し長く止めてから離したときだけ実行します。HUD のマスの縁が一周したら、離すと実行します。").contains("長押し"))
+        #expect(SettingsText.holdDetail == L10n.ui("1回目のタップでは実行せず、ボタンの色が変わります。同じボタンをもう一度タップすると実行します。押し間違えると困るボタン（送信・ゴミ箱に入れるなど）に。"))
+        #expect(SettingsText.holdDetail.hasSuffix("。"))
+        #expect(!SettingsText.holdDetail.contains("長押し"))
     }
 
-    /// グリッドのマスと HUD のマスは、同じ値を VoiceOver で読む。印の無いマスは何も読まない
+    /// グリッドのマスと HUD のマスは、同じ値を VoiceOver で読む（設定のチェックボックスと同じ文言）。印の無いマスは何も読まない
     @Test func theBadgeIsReadAsAValue() {
-        #expect(HoldMark.accessibilityValue(requiresHold: true) == L10n.ui("少し長く止めてから実行"))
+        #expect(HoldMark.accessibilityValue(requiresHold: true) == L10n.ui("もう一度タップして実行"))
+        #expect(HoldMark.accessibilityValue(requiresHold: true) == SettingsText.holdTitle)
         #expect(HoldMark.accessibilityValue(requiresHold: false).isEmpty)
+    }
+
+    /// 印は、2回押すことを表す記号
+    @Test func theBadgeSymbol() {
+        #expect(HoldMark.symbol == "2.circle.fill")
     }
 }

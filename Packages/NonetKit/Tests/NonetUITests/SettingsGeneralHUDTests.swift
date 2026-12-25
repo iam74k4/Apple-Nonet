@@ -1,4 +1,4 @@
-// 担当: ui-settings。一般の「開き方と HUD」と「フィードバック」: HUD の大きさ・開き方の説明・説明の文
+// 担当: ui-settings。一般の「使い方とボード」: ボードの大きさ・使い方の説明・説明の文
 import AppKit
 import NonetCore
 @testable import NonetUI
@@ -9,8 +9,8 @@ import Testing
     /// docs/user-guide.md の「設定（一般）」と同じ名前
     @Test func namesMatchTheUserGuide() {
         #expect(SettingsText.hudLargeTitle == L10n.ui("大きく表示"))
-        #expect(SettingsText.hudLargeDetail == L10n.ui("HUD と画面の下の通知を 1.25 倍にします"))
-        #expect(SettingsText.hapticsDetail == L10n.ui("開いたとき・隣のアイコンに移ったとき・実行したときに、トラックパッドが軽く振動します（感圧タッチのトラックパッドだけ）"))
+        #expect(SettingsText.hudLargeDetail == L10n.ui("ボードと画面の下の通知を 1.25 倍にします"))
+        #expect(SettingsText.hapticsDetail == L10n.ui("開いたとき・ボタンに触れたとき・実行したときに、トラックパッドが軽く振動します（感圧タッチのトラックパッドだけ）"))
     }
 }
 
@@ -23,8 +23,8 @@ import Testing
         #expect(try h.saved()?.settings.hudScale == .extraLarge)
     }
 
-    /// 一般のタブは、開きやすさと HUD の位置の2つの選択と、スイッチだけ。ポップアップやスライダーは無い
-    @Test func theGeneralTabHasOnlyTwoSegmentedChoices() async throws {
+    /// 一般のタブは、スイッチだけ（開き方に選ぶものは無い）。選択・ポップアップ・スライダーは無い（iTerm2 が入っていなければ）
+    @Test func theGeneralTabHasOnlySwitches() async throws {
         _ = NSApplication.shared
         let h = try SettingsHarness()
         let size = CGSize(width: 640, height: 1400)
@@ -45,32 +45,10 @@ import Testing
         let segments = walk(hosting).compactMap { $0 as? NSSegmentedControl }.map { control in
             (0..<control.segmentCount).map { control.label(forSegment: $0) ?? "" }
         }
-        #expect(segments.contains(OpenSensitivity.allCases.map(SettingsText.name)))
-        #expect(segments.contains(OpenGesture.allCases.map(SettingsText.name)))
-        // HUD の位置の選択肢は無い（HUD はポインタのすぐ下に出す）。開き方と開きやすさだけ
-        #expect(segments.count == 2)
+        // 開き方（4本指のタップ）とボードの場所（画面の中央）に、選ぶものは無い
+        #expect(segments.isEmpty)
         #expect(!walk(hosting).contains { $0 is NSPopUpButton })
         #expect(!walk(hosting).contains { $0 is NSSlider })
-    }
-}
-
-@Suite(.serialized) @MainActor struct SettingsGeneralOpenSensitivityTests {
-    @Test func theSensitivityIsSavedImmediately() throws {
-        let h = try SettingsHarness()
-        #expect(h.model.settings.openSensitivity == .standard)
-        h.model.setSetting(\.openSensitivity, .low)
-        #expect(h.controller.configuration.settings.openSensitivity == .low)
-        #expect(try h.saved()?.settings.openSensitivity == .low)
-    }
-
-    @Test func namesAndDetailsMatchTheUserGuide() {
-        #expect(SettingsText.openSensitivityTitle == L10n.ui("開きやすさ"))
-        #expect(OpenSensitivity.allCases.map(SettingsText.name) == [L10n.ui("控えめ"), L10n.ui("標準"), L10n.ui("開きやすい")])
-        // 説明は、選んだ段の止める時間を言う（ForcePress.hold と同じ）
-        #expect(SettingsText.openSensitivityDetail(.low) == L10n.ui("強く押し込んでから 0.5秒ほど止めると開きます。強めにクリックする癖があって、思わず開いてしまうときに"))
-        #expect(SettingsText.openSensitivityDetail(.standard) == L10n.ui("強く押し込んでから 0.25秒ほど止めると開きます"))
-        #expect(SettingsText.openSensitivityDetail(.high) == L10n.ui("強く押し込んでから 0.1秒ほどで開きます。止めて待つのがもどかしいときに"))
-        #expect(Set(OpenSensitivity.allCases.map { SettingsText.openSensitivityDetail($0) }).count == 3)
     }
 }
 
@@ -118,27 +96,5 @@ import Testing
         }
         #expect(segments.contains(TerminalApp.allCases.map(SettingsText.name)))
         #expect(!walk(hosting).contains { $0 is NSPopUpButton })
-    }
-}
-
-/// macOS の「強めのクリックと触覚フィードバック」がオフだと、強く押し込んでも開かないので、一般のタブで知らせる
-@Suite struct SettingsForceClickTests {
-    private func defaults(_ value: Bool?) throws -> UserDefaults {
-        let name = "SettingsForceClickTests-\(UUID().uuidString)"
-        let defaults = try #require(UserDefaults(suiteName: name))
-        defaults.removePersistentDomain(forName: name)
-        if let value { defaults.set(value, forKey: TrackpadForceClick.key) }
-        return defaults
-    }
-
-    @Test func onlyAnExplicitOffCounts() throws {
-        #expect(!TrackpadForceClick.isOff(defaults: try defaults(nil)))
-        #expect(!TrackpadForceClick.isOff(defaults: try defaults(true)))
-        #expect(TrackpadForceClick.isOff(defaults: try defaults(false)))
-    }
-
-    @Test func theNoticeSaysWhereToTurnItOn() {
-        #expect(SettingsText.forceClickOffTitle == L10n.ui("macOS の「強めのクリック」がオフです"))
-        #expect(TrackpadForceClick.settingsURL.scheme == "x-apple.systempreferences")
     }
 }

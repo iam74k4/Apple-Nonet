@@ -6,7 +6,7 @@ import NonetCore
 import Testing
 
 @Suite @MainActor struct SettingsIconLibraryTests {
-    /// 設定画面で使う SF Symbols のすべて（候補・種類の既定・画面の部品）
+    /// 設定画面で使う SF Symbols のすべて（候補・種類の既定・画面の部品・もう一度タップして実行するマスの印）
     private var symbolsInUse: [String] {
         SettingsIconLibrary.allSymbols
             + ActionKind.allCases.map(SettingsActionKinds.symbol)
@@ -19,6 +19,7 @@ import Testing
                 "app.dashed", "chevron.up.chevron.down", "list.bullet", "arrow.clockwise", "line.3.horizontal",
                 "lock.shield", "hand.point.up.left", "lock", "pause.circle", "clock", "checkmark.seal", "key",
                 "book", "hand.raised", "magnifyingglass", "filemenu.and.selection", "square.grid.3x3",
+                HoldMark.symbol,
             ]
     }
 

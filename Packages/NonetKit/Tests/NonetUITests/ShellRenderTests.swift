@@ -14,165 +14,37 @@ private let shotsDirectory = ProcessInfo.processInfo.environment["NONET_RENDER_S
 struct ShellRenderTests {
     static let appearances: [(String, NSAppearance.Name)] = [("light", .aqua), ("dark", .darkAqua)]
 
-    /// 既定の引数に使うので、メインアクターに縛らない
-
     @Test("HUD")
     func hud() throws {
+        // 初回の設定（Xcode のページの後ろに、グローバルの「画面に置く」「ランチャー」「ユーティリティ」）を、実際と同じ作り方でボードにする
         let xcode = try #require(PresetLibrary.preset(forBundleID: ShellFixtures.xcode))
-        let global = PresetLibrary.makeGlobalProfile(installedBundleIDs: Set(PresetLibrary.launcherCandidates.map(\.bundleID)))
-        let models: [(String, HUDModel)] = [
-            ("hud-xcode", Self.hudModel(title: "Xcode", page: xcode.pages[0], highlighted: 4, pageCount: 1)),
-            // 少し長く止めるマス（クリーン）を光らせた HUD（止め終えた）。光ったマスにも印が見える
-            ("hud-xcode-hold", Self.hudModel(title: "Xcode", page: xcode.pages[0], highlighted: 7, pageCount: 1)),
-            ("hud-launcher-pages", Self.hudModel(title: L10n.globalName, page: global.pages[0], highlighted: 2, pageIndex: 1, pageCount: 3)),
-            // 練習中（題名の横に「練習中」）
-            ("hud-practice", Self.hudModel(title: "Xcode", page: xcode.pages[0], highlighted: 2, pageCount: 1, isPractice: true)),
-            ("hud-empty-banner", HUDModel(
-                title: "とても長い名前のアプリケーションのプロファイル（テスト用の長いタイトル）",
-                pageIndex: 0,
-                pageCount: 2,
-                cells: [
-                    HUDCell(title: "選択範囲を要約してクリップボードへコピー", icon: .symbol("sparkles"), detail: "⌥⇧⌘⌃K → ⌘C → ⌘V"),
-                    nil, nil, nil, nil, nil, nil, nil,
-                    HUDCell(title: "T", icon: .text("あ"), detail: nil),
-                ],
-                highlightedIndex: 5,
-                banner: ControllerPresentation.trialEndedBanner
-            )),
-        ]
-        // 帯は円の下。画面の下端で入らなければ上（pillBelow = false）
-        let pillAbove = models.compactMap { name, model in name == "hud-practice" ? ("hud-practice-pill-above", model, false) : nil }
-        for (name, model, pillBelow) in models.map({ ($0.0, $0.1, true) }) + pillAbove {
-            let size = HUDLayout.size(for: model)
-            let margin = HUDLayout.shadowMargin
-            let store = HUDStore()
-            store.model = model
-            store.pillBelow = pillBelow
-            try Self.render(
-                HUDRootView(store: store).background(Color(white: 0.82)),
-                size: CGSize(width: size.width + margin * 2, height: size.height + margin * 2),
-                appearance: .aqua,
-                name: name
-            )
-        }
+        let configuration = NonetConfiguration.initial(
+            appPresets: [xcode],
+            installedBundleIDs: Set(PresetLibrary.launcherCandidates.map(\.bundleID))
+        )
+        let pages = configuration.resolvedPages(frontmostBundleID: ShellFixtures.xcode)
+        let first = try #require(pages.first)
+        let occupied = first.cells.indices.filter { first.cells[$0] != nil }
+        // 指を置くボタン（真ん中に近いもの）と、確かめるボタン（Xcode のクリーン。無ければ最後のボタン）
+        let target = occupied.contains(4) ? 4 : occupied.first ?? 0
+        let confirm = first.cells.firstIndex { $0?.requiresHold == true } ?? occupied.last ?? 0
 
-        // 外枠と、少し長く止めるマスの進み具合（Xcode のクリーン）。「コントラストを上げる」・「視差効果を減らす」・暗い下地と白い下地も
-        var page = xcode.pages[0]
-        let clean = try #require(page.cells.firstIndex { $0?.requiresHold == true })
-        page.cells[clean]?.requiresHold = true
-        let base = Self.hudModel(title: "Xcode", page: page, highlighted: nil, pageCount: 1)
-        func variant(_ transform: (inout HUDModel) -> Void) -> HUDModel {
-            var model = base
-            transform(&model)
-            return model
-        }
-        let states: [(String, HUDModel, Bool, Bool, Double?, Color)] = [
-            ("hud-state-cell", variant { $0.highlightedIndex = 5 }, false, false, nil, Color(white: 0.82)),
-            // 暗い下地・真っ白な下地: どちらも同じ暗い台に白いアイコン
-            ("hud-state-dark", variant { $0.highlightedIndex = 5 }, false, false, nil, Color(white: 0.12)),
-            ("hud-state-white", variant { $0.highlightedIndex = 7 }, false, false, nil, Color.white),
-            // 右の外へ出して止めて、次のページへ
-            ("hud-state-page", variant {
-                $0.isFingerInFrame = true
-                $0.pageCount = 2
-                $0.edgePaging = HUDEdgePaging(edge: .right, duration: 0.5)
-            }, false, false, nil, Color(white: 0.82)),
-            // 2本の指（光るマスが無く、離しても何も起きない）
-            ("hud-state-idle", variant { $0.highlightedIndex = nil; $0.isFingerInFrame = false }, false, false, nil, Color(white: 0.82)),
-            // 開いた直後（ポインタが真ん中から出る前）: 外枠扱いでも薄くしない
-            ("hud-state-opened", variant { $0.isFingerInFrame = true; $0.isWaitingAtCenter = true }, false, false, nil, Color(white: 0.82)),
-            ("hud-state-frame", variant { $0.isFingerInFrame = true }, false, false, nil, Color(white: 0.82)),
-            ("hud-state-frame-contrast", variant { $0.isFingerInFrame = true }, true, false, nil, Color(white: 0.82)),
-            // 帯に止めている間の、移る先の名前（真ん中の鍵の下）。下は下のページ、右は次のページ（ページの点の下）
-            ("hud-state-destination-below", variant {
-                $0.isFingerInFrame = true
-                $0.edgePaging = HUDEdgePaging(edge: .down, duration: 0.5, destination: .below, destinationTitle: L10n.core("ユーティリティ"))
-            }, false, false, nil, Color(white: 0.82)),
-            ("hud-state-destination-right", variant {
-                $0.isFingerInFrame = true
-                $0.edgePaging = HUDEdgePaging(edge: .right, duration: 0.5, destinationTitle: "デバッグ")
-            }, false, false, nil, Color.white),
-            ("hud-state-hold", variant {
-                $0.highlightedIndex = clean
-                $0.hold = HUDHold(cellIndex: clean, duration: 0.6, isReady: false)
-            }, false, false, 0.55, Color(white: 0.82)),
-            ("hud-state-hold-reduce-motion", variant {
-                $0.highlightedIndex = clean
-                $0.hold = HUDHold(cellIndex: clean, duration: 0.6, isReady: false)
-            }, false, true, nil, Color(white: 0.82)),
-            ("hud-state-hold-ready", variant {
-                $0.highlightedIndex = clean
-                $0.hold = HUDHold(cellIndex: clean, duration: 0.6, isReady: true)
-            }, false, false, nil, Color(white: 0.82)),
-            ("hud-state-contrast-cell", variant { $0.highlightedIndex = 4 }, true, false, nil, Color(white: 0.82)),
-            ("hud-state-large-frame", variant {
-                $0.isFingerInFrame = true
-                $0.scale = 1.5
-                $0.pageCount = 2
-                $0.edgePaging = HUDEdgePaging(edge: .left, duration: 0.5)
-            }, false, false, nil, Color(white: 0.82)),
-        ]
-        // ページ（右）と層（下でグローバル）を切り替える途中の押し出し。進み具合 0.35 と 0.6
-        var appNext = variant { $0.isFingerInFrame = true }
-        appNext.layer = .app
-        appNext.pageIndex = 1
-        appNext.pageCount = 2
-        appNext.cells = appNext.cells.reversed()
-        var globalModel = Self.hudModel(title: L10n.globalName, page: global.pages[0], highlighted: nil, pageCount: 2)
-        globalModel.isFingerInFrame = true
-        globalModel.layer = .global
-        for progress in [0.35, 0.6] {
-            for (name, model, direction) in [("hud-turn-page", appNext, PageEdge.right), ("hud-turn-layer", globalModel, PageEdge.down)] {
-                let turn = HUDTurn(outgoingCells: base.cells, outgoingLayer: .app, direction: direction, serial: 1)
-                let size = HUDLayout.size(for: model)
-                let margin = HUDLayout.shadowMargin
-                try Self.render(
-                    HUDView(model: model, turn: turn, turnProgress: progress)
-                        .padding(margin)
-                        .background(Color(white: 0.82)),
-                    size: CGSize(width: size.width + margin * 2, height: size.height + margin * 2),
-                    appearance: .aqua,
-                    name: "\(name)-\(Int(progress * 100))"
-                )
-            }
-        }
-        // 層を切り替えた直後: グローバルの層の紺の台と、真ん中の鍵の下の層の名前
-        try Self.render(
-            HUDView(model: globalModel, layerName: HUDLayerName(text: L10n.globalName, serial: 1))
-                .padding(HUDLayout.shadowMargin)
-                .background(Color(white: 0.82)),
-            size: CGSize(width: HUDLayout.size(for: globalModel).width + HUDLayout.shadowMargin * 2, height: HUDLayout.size(for: globalModel).height + HUDLayout.shadowMargin * 2),
-            appearance: .aqua,
-            name: "hud-layer-global"
-        )
-        // 向けたまま止めて、アイコンの名前が出たところ
-        try Self.render(
-            HUDView(model: variant { $0.highlightedIndex = 5 }, showsLabelImmediately: true)
-                .padding(HUDLayout.shadowMargin)
-                .background(Color(white: 0.82)),
-            size: CGSize(width: HUDLayout.size(for: base).width + HUDLayout.shadowMargin * 2, height: HUDLayout.size(for: base).height + HUDLayout.shadowMargin * 2),
-            appearance: .aqua,
-            name: "hud-state-label"
-        )
-        // 長い名前: 横の鍵では余白の中まで（端で切れずに末尾を省く）、下の鍵では正方形より広くても余白の中まで出す
-        for (name, index) in [("hud-state-label-long-side", 5), ("hud-state-label-long-bottom", 7)] {
-            try Self.render(
-                HUDView(model: variant {
-                    $0.highlightedIndex = index
-                    $0.cells[index]?.title = "ウインドウを画面の左半分に移動してから最大化して整える"
-                }, showsLabelImmediately: true)
-                    .padding(HUDLayout.shadowMargin)
-                    .background(Color(white: 0.82)),
-                size: CGSize(width: HUDLayout.size(for: base).width + HUDLayout.shadowMargin * 2, height: HUDLayout.size(for: base).height + HUDLayout.shadowMargin * 2),
-                appearance: .aqua,
-                name: name
+        func board(_ state: SessionHUDState, isPractice: Bool = false, banner: String? = nil, bannerStyle: HUDBannerStyle = .warning, scale: Double = 1) -> HUDModel {
+            ControllerPresentation.hudModel(
+                pages: pages,
+                state: state,
+                frontmostApp: AppReference(bundleID: ShellFixtures.xcode, name: "Xcode"),
+                isPractice: isPractice,
+                banner: banner,
+                bannerStyle: bannerStyle,
+                scale: scale
             )
         }
-        for (name, model, increasedContrast, reduceMotion, progress, backdrop) in states {
+        func shot(_ name: String, _ model: HUDModel, increasedContrast: Bool = false, reduceTransparency: Bool = false, backdrop: Color = Color(white: 0.82)) throws {
             let size = HUDLayout.size(for: model)
-            let margin = HUDLayout.shadowMargin
+            let margin = HUDMetrics(scale: model.scale).shadowMargin
             try Self.render(
-                HUDView(model: model, increasedContrast: increasedContrast, reduceMotion: reduceMotion, fixedHoldProgress: progress)
+                HUDView(model: model, increasedContrast: increasedContrast, reduceTransparency: reduceTransparency)
                     .padding(margin)
                     .background(backdrop),
                 size: CGSize(width: size.width + margin * 2, height: size.height + margin * 2),
@@ -180,6 +52,81 @@ struct ShellRenderTests {
                 name: name
             )
         }
+
+        // 開いたところ（指は触れていない）。パネルに置く根のビュー（影の余白つき）で描く
+        let opened = board(SessionHUDState(page: 0))
+        let store = HUDStore()
+        store.model = opened
+        let openedSize = HUDLayout.size(for: opened)
+        let openedMargin = HUDMetrics(scale: opened.scale).shadowMargin
+        try Self.render(
+            HUDRootView(store: store).background(Color(white: 0.82)),
+            size: CGSize(width: openedSize.width + openedMargin * 2, height: openedSize.height + openedMargin * 2),
+            appearance: .aqua,
+            name: "hud-xcode"
+        )
+
+        // ボードの状態: 押している（置いたまま動かしていない）・滑らせた・境目の線の上・確かめ待ち
+        let pressed = board(SessionHUDState(page: 0, highlightedCell: target, isPressed: true))
+        try shot("hud-state-pressed", pressed)
+        try shot("hud-state-hovered", board(SessionHUDState(page: 0, highlightedCell: target)))
+        try shot("hud-state-boundary", board(SessionHUDState(page: 0, highlightedCell: target, isOnBoundary: true)))
+        let armed = board(SessionHUDState(page: 0, armedCell: confirm))
+        try shot("hud-state-armed", armed)
+        // 確かめ待ちのボタンに、もう一度指を置いた（離すと実行する）
+        try shot("hud-state-armed-pressed", board(SessionHUDState(page: 0, highlightedCell: confirm, isPressed: true, armedCell: confirm)))
+
+        // ページを送った: 2本指のスワイプで次のページへ（アプリのページの後ろに、グローバルのページ。「画面に置く」には何に対する操作かも出る）
+        for index in pages.indices.dropFirst() {
+            try shot("hud-turned-right-page-\(index + 1)", board(SessionHUDState(page: index, lastTurn: .right)))
+        }
+        // 最初のページから前へ送ると、最後のページ（全部のページが1つの輪）
+        if pages.count > 1 {
+            try shot("hud-turned-left", board(SessionHUDState(page: pages.count - 1, lastTurn: .left)))
+        }
+
+        // 練習中（題名の行の右に「練習中」）
+        try shot("hud-practice", board(SessionHUDState(page: 0, highlightedCell: target, isPressed: true), isPractice: true))
+        // 注意書き: 試用期間の終わり（注意）と、残り日数（知らせ）
+        try shot("hud-banner-trial-ended", board(SessionHUDState(page: 0), banner: ControllerPresentation.trialEndedBanner))
+        try shot("hud-banner-trial-reminder", board(SessionHUDState(page: 0), banner: ControllerPresentation.trialReminderBanner(daysLeft: 2), bannerStyle: .info))
+
+        // 暗い下地と真っ白な下地: どちらでも同じ暗い面に白い文字
+        try shot("hud-state-dark", pressed, backdrop: Color(white: 0.12))
+        try shot("hud-state-white", pressed, backdrop: Color.white)
+        // 「コントラストを上げる」・「透明度を下げる」・大きい HUD
+        try shot("hud-state-contrast", pressed, increasedContrast: true)
+        try shot("hud-state-contrast-armed", armed, increasedContrast: true)
+        try shot("hud-state-reduce-transparency", pressed, reduceTransparency: true, backdrop: Color.white)
+        try shot("hud-state-large", board(SessionHUDState(page: 0, highlightedCell: target, isPressed: true), scale: 1.5))
+
+        // ボタンの数（4・6・8・12）: 升目の大きさは同じで、マスの大きさが変わる
+        let buttons = first.cells.compactMap { $0 }
+        for layout in PageLayout.allCases where layout != first.layout {
+            let cells: [Cell?] = (0..<layout.slotCount).map { buttons.isEmpty ? nil : buttons[$0 % buttons.count] }
+            let page = ResolvedPage(profileID: first.profileID, profileName: first.profileName, pageIndex: 0, cells: cells, layout: layout)
+            try shot("hud-layout-\(layout.slotCount)", ControllerPresentation.hudModel(
+                pages: [page],
+                state: SessionHUDState(page: 0, highlightedCell: 0, isPressed: true),
+                banner: nil
+            ))
+        }
+
+        // 長い名前・空きマス（指が乗っている）・注意書き。ページが多くて見出しを並べきれないときは、いまのページだけ名前で、ほかは点
+        try shot("hud-long-names-banner", HUDModel(
+            title: "とても長い名前のアプリケーションのプロファイル（テスト用の長いタイトル）",
+            pageIndex: 4,
+            pageCount: 7,
+            tabs: (1...7).map { HUDPageTab(title: "とても長い名前のページ \($0)", isGlobal: $0 > 4) },
+            cells: [
+                HUDCell(title: "選択範囲を要約してクリップボードへコピー", icon: .symbol("sparkles"), detail: "⌥⇧⌘⌃K → ⌘C → ⌘V"),
+                nil, nil, nil, nil, nil, nil, nil,
+                HUDCell(title: "T", icon: .text("あ"), detail: nil),
+            ],
+            highlightedIndex: 5,
+            context: "とても長い名前のアプリケーション のウインドウ",
+            banner: ControllerPresentation.trialEndedBanner
+        ))
     }
 
     @Test("トースト")
@@ -234,9 +181,9 @@ struct ShellRenderTests {
         let text = """
         この記事は、MacBook のトラックパッドを 3×3 のボタンとして使うアイデアを紹介しています。
 
-        ・トリガーキーを押している間だけ、トラックパッドが9つのボタンになる
-        ・慣れたらすぐにタップして実行し、迷ったときだけ HUD で確かめる
-        ・前面のアプリに合わせて9マスが切り替わり、1つのアプリに最大3ページまで置ける
+        ・トラックパッドを4本指でタップすると、画面の中央にボタンのボードが開く
+        ・ボードはトラックパッドと同じ形で、押したいボタンと同じ場所をタップすると実行する
+        ・前面のアプリに合わせてボタンが切り替わり、1つのアプリに最大3ページまで置ける
 
         設定は Mac の中だけに保存され、アカウントも要りません。
         """
@@ -270,18 +217,21 @@ struct ShellRenderTests {
             reminder.0.purpose = .permission(remindsAtLaunch: true)
             try Self.renderOnboarding(reminder.0, appearance: appearance, name: "onboarding-1-reminder-\(suffix)")
 
-            // 2. 試してみる（開いてマスで離す・違うマス・外枠でやめる・マスで離してしまった・成功・試せない）
+            // 2. 試してみる（開いてボタンをタップ・違うボタンを押した・閉じる課題・閉じずにボタンを押してしまった・成功・試せない）
             granted.0.next()
             try Self.renderOnboarding(granted.0, appearance: appearance, name: "onboarding-2-practice-\(suffix)")
             let page = try #require(granted.0.practicePage)
-            let wrong = (0..<Page.cellCount).first { $0 != page.runTarget.index && page.titles[$0] != nil } ?? 0
+            let wrong = page.titles.indices.first { $0 != page.runTarget.index && page.titles[$0] != nil } ?? 0
             granted.0.handleExecution(ShellFixtures.record(index: wrong, date: Date().addingTimeInterval(60), title: page.titles[wrong] ?? ""))
             try Self.renderOnboarding(granted.0, appearance: appearance, name: "onboarding-2-wrong-\(suffix)")
             granted.0.handleExecution(ShellFixtures.record(index: page.runTarget.index, date: Date().addingTimeInterval(61)))
             try Self.renderOnboarding(granted.0, appearance: appearance, name: "onboarding-2-cancel-\(suffix)")
             granted.0.handleExecution(ShellFixtures.record(index: wrong, date: Date().addingTimeInterval(62), title: page.titles[wrong] ?? ""))
             try Self.renderOnboarding(granted.0, appearance: appearance, name: "onboarding-2-ran-\(suffix)")
-            granted.0.handleCancellation(ShellFixtures.cancellation(date: Date().addingTimeInterval(63)))
+            // キーで閉じた（できたことにしない。理由別の知らせ）→ 4本指のタップで閉じた（成功）
+            granted.0.handleCancellation(ShellFixtures.cancellation(.interrupted, date: Date().addingTimeInterval(63)))
+            try Self.renderOnboarding(granted.0, appearance: appearance, name: "onboarding-2-not-dismissed-\(suffix)")
+            granted.0.handleCancellation(ShellFixtures.cancellation(date: Date().addingTimeInterval(64)))
             try Self.renderOnboarding(granted.0, appearance: appearance, name: "onboarding-2-success-\(suffix)")
             waiting.0.next()
             try Self.renderOnboarding(waiting.0, appearance: appearance, name: "onboarding-2-blocked-\(suffix)")
@@ -328,24 +278,6 @@ struct ShellRenderTests {
     }
 
     // MARK: - 部品
-
-    /// 見た目の確認用の指の位置。光っているマスの中、外枠なら右の帯、どちらでもなければ中央の少し下
-    static func hudModel(title: String, page: Page, highlighted: Int?, pageIndex: Int = 0, pageCount: Int, context: String? = nil, isPractice: Bool = false) -> HUDModel {
-        HUDModel(
-            title: title,
-            pageIndex: pageIndex,
-            pageCount: pageCount,
-            cells: page.cells.map { cell in
-                cell.map { cell in
-                    let detail: String? = if case .keystroke(let keys) = cell.action { keys.displayString } else { nil }
-                    return HUDCell(title: cell.title, icon: cell.icon, detail: detail, requiresHold: cell.requiresHold)
-                }
-            },
-            highlightedIndex: highlighted,
-            context: context,
-            isPractice: isPractice
-        )
-    }
 
     /// 前面のアプリは Xcode（練習の図に Xcode のボタンが並ぶ）
     static func onboardingModel(installed: Set<String>, granted: Bool, trackpad: Bool = true) -> (OnboardingModel, ShellControllerHarness) {

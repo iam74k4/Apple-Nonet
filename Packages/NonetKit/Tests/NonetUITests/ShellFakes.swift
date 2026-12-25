@@ -147,8 +147,8 @@ final class ShellFakeScheduler: Scheduler {
 final class ShellFakeHUD: HUDPresenting {
     private(set) var shown: [HUDModel] = []
     private(set) var toasts: [ToastModel] = []
-    func show(_ model: HUDModel) -> CGRect? { shown.append(model); return nil }
-    func update(_ model: HUDModel) -> CGRect? { nil }
+    func show(_ model: HUDModel) { shown.append(model) }
+    func update(_ model: HUDModel) {}
     func hide() {}
     func showToast(_ toast: ToastModel) { toasts.append(toast) }
     func showResult(_ result: ResultModel) {}
@@ -234,7 +234,8 @@ enum ShellFixtures {
         )
     }
 
-    static func cancellation(_ reason: SessionCancellation = .liftedInFrame, date: Date) -> CancellationRecord {
+    /// 何も実行せずに閉じた記録。既定は、4本指のタップで閉じた（初回の案内の「閉じる」課題ができたことになる閉じ方）
+    static func cancellation(_ reason: SessionEndReason = .dismissed, date: Date) -> CancellationRecord {
         CancellationRecord(reason: reason, date: date)
     }
 

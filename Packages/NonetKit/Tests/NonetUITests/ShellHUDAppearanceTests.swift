@@ -1,4 +1,4 @@
-// 担当: ui-shell。HUD の大きさ（設定の「HUD の大きさ」）・読みやすさ（コントラスト）・ページの点・使い始めの案内
+// 担当: ui-shell。HUD の大きさ（設定の「HUD の大きさ」）・読みやすさ（コントラスト）・ページの点
 import AppKit
 import CoreGraphics
 import NonetCore
@@ -23,24 +23,68 @@ struct ShellHUDAppearanceTests {
 
     @Test("大きさの倍率は、寸法をそのまま大きくする")
     func scaledSize() {
-        let side = RadialLayout.outerRadius * 2
-        #expect(HUDLayout.size(for: Self.model(scale: 1)) == CGSize(width: side, height: side))
-        #expect(HUDLayout.size(for: Self.model(scale: 1.25)) == CGSize(width: side * 1.25, height: side * 1.25))
-        #expect(HUDLayout.size(for: Self.model(scale: 1.5)) == CGSize(width: side * 1.5, height: side * 1.5))
+        let base = HUDLayout.size(for: Self.model(scale: 1))
+        #expect(HUDLayout.size(for: Self.model(scale: 1.25)) == CGSize(width: base.width * 1.25, height: base.height * 1.25))
+        #expect(HUDLayout.size(for: Self.model(scale: 1.5)) == CGSize(width: base.width * 1.5, height: base.height * 1.5))
+        // 注意書きの行も同じ倍率
+        let banner = HUDLayout.size(for: Self.model(banner: "帯", scale: 1))
+        #expect(HUDLayout.size(for: Self.model(banner: "帯", scale: 1.5)) == CGSize(width: banner.width * 1.5, height: banner.height * 1.5))
         // 壊れた倍率は 1
-        #expect(HUDLayout.size(for: Self.model(scale: .nan)) == CGSize(width: side, height: side))
-        // 帯は枠の外（下か上）。影の余白に収まる
-        #expect(HUDMetrics(scale: 1).pillFrame(below: true) == CGRect(x: 0, y: side + HUDLayout.pillGap, width: side, height: HUDLayout.pillHeight))
-        #expect(HUDMetrics(scale: 1).pillFrame(below: false) == CGRect(x: 0, y: -(HUDLayout.pillGap + HUDLayout.pillHeight), width: side, height: HUDLayout.pillHeight))
-        #expect(HUDLayout.pillGap + HUDLayout.pillHeight + 9 <= HUDLayout.shadowMargin)
-        // 大きい HUD でも、倍率を掛けた帯とその影がパネルの余白に入る（帯が切れない）
-        for scale in [1.0, 1.25, 1.5] {
-            let metrics = HUDMetrics(scale: scale)
-            #expect(metrics.pillGap + metrics.pillHeight + 9 <= metrics.shadowMargin)
+        #expect(HUDLayout.size(for: Self.model(scale: .nan)) == base)
+        #expect(HUDLayout.size(for: Self.model(scale: 0)) == base)
+        #expect(HUDLayout.size(for: Self.model(scale: -2)) == base)
+        // 升目・マスの間・アイコン・名前の文字にも掛かる
+        let large = HUDMetrics(scale: 1.5)
+        #expect(large.gridSize == CGSize(width: HUDLayout.gridWidth * 1.5, height: HUDLayout.gridHeight * 1.5))
+        #expect(large.cellGap == HUDLayout.cellGap * 1.5)
+        for layout in PageLayout.allCases {
+            #expect(large.iconSize(for: layout) == HUDMetrics(scale: 1).iconSize(for: layout) * 1.5)
+            #expect(large.nameFontSize(for: layout) == HUDMetrics(scale: 1).nameFontSize(for: layout) * 1.5)
         }
-        #expect(HUDMetrics(scale: 1.5).iconSize == 30)
-        #expect(HUDMetrics(scale: 1.5).selectionRadius == 33)
-        #expect(HUDMetrics(scale: 1.5).keyRadius == 162)
+        // 影の余白は倍率に合わせて広げるが、1 より小さい倍率（小さな画面に収めたとき）でも狭めない
+        #expect(large.shadowMargin == HUDLayout.shadowMargin * 1.5)
+        #expect(HUDMetrics(scale: 0.5).shadowMargin == HUDLayout.shadowMargin)
+    }
+
+    @Test("ボタンの少ないページほど、マスもアイコンも名前の文字も大きい")
+    func fewerButtonsAreLarger() {
+        let metrics = HUDMetrics(scale: 1)
+        let layouts = PageLayout.allCases.sorted { $0.slotCount < $1.slotCount }
+        for (fewer, more) in zip(layouts, layouts.dropFirst()) {
+            let a = metrics.cellSize(for: fewer)
+            let b = metrics.cellSize(for: more)
+            #expect(a.width * a.height > b.width * b.height)
+            #expect(metrics.iconSize(for: fewer) >= metrics.iconSize(for: more))
+            #expect(metrics.nameFontSize(for: fewer) >= metrics.nameFontSize(for: more))
+        }
+        #expect(metrics.iconSize(for: .four) > metrics.iconSize(for: .twelve))
+        #expect(metrics.nameFontSize(for: .four) > metrics.nameFontSize(for: .twelve))
+    }
+
+    @Test("ボードの面: 下の画面が真っ白でも、白い名前との比が 7:1 以上、名前の下のキー（薄い白）も 4.5:1 以上。「コントラストを上げる」ではどちらも 7:1 以上")
+    func boardKeepsWhiteTextReadable() {
+        // 面は少し透ける。真っ白な下地に重ねた白の量（sRGB のまま混ぜる。画面の合成と同じ）
+        let surface = HUDBoardPalette.surfaceWhite * HUDBoardPalette.surfaceOpacity + (1 - HUDBoardPalette.surfaceOpacity)
+        #expect(HUDLuminance.contrastRatio(white: 1, white: surface) >= 7)
+        // マスの面（面の上に薄い白）と、その上の名前・キー
+        let cell = HUDBoardPalette.cellFill + (1 - HUDBoardPalette.cellFill) * surface
+        #expect(HUDLuminance.contrastRatio(white: 1, white: cell) >= 7)
+        let detail = HUDBoardPalette.detailOpacity + (1 - HUDBoardPalette.detailOpacity) * cell
+        #expect(HUDLuminance.contrastRatio(white: detail, white: cell) >= 4.5)
+
+        // 「コントラストを上げる」: 面は不透明、マスの面とキーの文字は濃い
+        let opaqueCell = HUDBoardPalette.cellFillIncreased + (1 - HUDBoardPalette.cellFillIncreased) * HUDBoardPalette.surfaceWhite
+        #expect(HUDLuminance.contrastRatio(white: 1, white: opaqueCell) >= 7)
+        let strongDetail = HUDBoardPalette.detailOpacityIncreased + (1 - HUDBoardPalette.detailOpacityIncreased) * opaqueCell
+        #expect(HUDLuminance.contrastRatio(white: strongDetail, white: opaqueCell) >= 7)
+        #expect(HUDBoardPalette.emptyBorderIncreased > HUDBoardPalette.emptyBorder)
+        // 「透明度を下げる」「コントラストを上げる」では面が透けない
+        func opacity(_ color: Color) -> Double {
+            Double(color.resolve(in: EnvironmentValues()).opacity)
+        }
+        #expect(opacity(HUDBoardPalette.surface(reduceTransparency: true, increasedContrast: false)) == 1)
+        #expect(opacity(HUDBoardPalette.surface(reduceTransparency: false, increasedContrast: true)) == 1)
+        #expect(abs(opacity(HUDBoardPalette.surface(reduceTransparency: false, increasedContrast: false)) - HUDBoardPalette.surfaceOpacity) < 0.001)
     }
 
     @Test("画面に収まらない大きさは、収まるところまで小さくする")
@@ -102,12 +146,6 @@ struct ShellHUDAppearanceTests {
         #expect(HUDColors.standard.secondaryText == Color(white: HUDColors.standard.secondaryTextWhite))
     }
 
-    @Test("外枠にいるときは鍵のアイコンを薄くする。「コントラストを上げる」では薄くしすぎない")
-    func dimming() {
-        #expect(HUDKeyPalette.dimmedIconOpacity < HUDKeyPalette.dimmedIconOpacityIncreased)
-        #expect(HUDKeyPalette.dimmedIconOpacityIncreased <= 0.6)
-    }
-
     @Test("アプリのページとグローバルのページの点の間を空ける")
     func pageDotGap() {
         let metrics = HUDMetrics(scale: 1)
@@ -116,6 +154,20 @@ struct ShellHUDAppearanceTests {
         #expect(HUDPageDots.leadingSpace(before: 2, globalPagesStart: 2, metrics: metrics) == metrics.dotSpacing + metrics.pageGroupGap)
         #expect(HUDPageDots.leadingSpace(before: 2, globalPagesStart: nil, metrics: metrics) == metrics.dotSpacing)
         #expect(HUDPageDots.leadingSpace(before: 2, globalPagesStart: 2, metrics: HUDMetrics(scale: 1.5)) == (6 + 6) * 1.5)
+        // 最後に置くページ（早見表の「ユーティリティ」）の前も同じだけ空ける
+        #expect(HUDPageDots.leadingSpace(before: 3, globalPagesStart: 1, belowPageStart: 3, metrics: metrics) == metrics.dotSpacing + metrics.pageGroupGap)
+    }
+
+    @Test("グローバルの最初の見出し: 前面のアプリのページと並んでいるときだけ")
+    func globalTabStart() {
+        let app = HUDPageTab(title: "Xcode")
+        let global = HUDPageTab(title: "ランチャー", isGlobal: true)
+        #expect(HUDPageDots.globalStart(of: [app, app, global, global]) == 2)
+        #expect(HUDPageDots.globalStart(of: [app, global]) == 1)
+        // グローバルのページだけ（アプリのプロファイルが無い）・アプリのページだけ・見出しが無い
+        #expect(HUDPageDots.globalStart(of: [app, app]) == nil)
+        #expect(HUDPageDots.globalStart(of: [global, global]) == nil)
+        #expect(HUDPageDots.globalStart(of: []) == nil)
     }
 
     @Test("トーストの最大の幅は倍率に合わせ、画面より広くしない")

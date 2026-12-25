@@ -145,10 +145,4 @@ import Testing
         #expect(holder.leftDown(at: point, now: 3, canHold: false) == .pass)
         #expect(!holder.isActive)
     }
-
-    @Test func holdTimesFollowTheOpenSensitivity() {
-        // 控えめほど長く止める
-        #expect(ForcePress.hold(for: .high) < ForcePress.hold(for: .standard))
-        #expect(ForcePress.hold(for: .standard) < ForcePress.hold(for: .low))
-    }
 }

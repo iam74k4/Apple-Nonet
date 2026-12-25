@@ -48,78 +48,73 @@ struct ShellHUDPlacementTests {
         #expect(HUDPlacement.screen(containing: .zero, in: []) == nil)
     }
 
-    @Test("HUD は円の中心をポインタに置き、画面の端では使える範囲（余白つき）に収める", arguments: [
+    @Test("ボードは画面の使える範囲の中央（メニューバーと Dock を除いた範囲）。負の座標の画面でも同じ", arguments: [0, 1, 2])
+    func boardAtTheCenter(index: Int) {
+        let screen = Self.screens[index]
+        let frame = HUDPlacement.boardFrame(size: Self.hudSize, screen: screen)
+        #expect(frame.size == Self.hudSize)
+        #expect(abs(frame.midX - screen.visibleFrame.midX) <= 0.5)
+        #expect(abs(frame.midY - screen.visibleFrame.midY) <= 0.5)
+        #expect(screen.visibleFrame.insetBy(dx: HUDPlacement.edgeMargin, dy: HUDPlacement.edgeMargin).contains(frame))
+    }
+
+    @Test("画面より大きいときも、使える範囲の中央にそろえる（片側だけにはみ出さない）")
+    func largerThanScreen() {
+        let tiny = HUDScreenGeometry(frame: CGRect(x: 0, y: 0, width: 200, height: 150), visibleFrame: CGRect(x: 0, y: 0, width: 200, height: 140))
+        let frame = HUDPlacement.boardFrame(size: Self.hudSize, screen: tiny)
+        #expect(frame.size == Self.hudSize)
+        #expect(abs(frame.midX - tiny.visibleFrame.midX) <= 0.5)
+        #expect(abs(frame.midY - tiny.visibleFrame.midY) <= 0.5)
+    }
+
+    @Test("原点は整数の座標（文字がにじまない）")
+    func integralOrigin() {
+        // 主画面の使える範囲の中央は y が 472.5
+        let frame = HUDPlacement.boardFrame(size: Self.hudSize, screen: Self.main)
+        #expect(frame.minX == frame.minX.rounded())
+        #expect(frame.minY == frame.minY.rounded())
+        let odd = HUDPlacement.boardFrame(size: CGSize(width: 471, height: 383), screen: Self.main)
+        #expect(odd.minX == odd.minX.rounded())
+        #expect(odd.minY == odd.minY.rounded())
+    }
+
+    @Test("設定の「HUD の大きさ」で画面からはみ出すなら、収まるところまで倍率を下げる。収まるなら選んだ倍率のまま")
+    func fittedScale() {
+        func model(scale: Double, banner: String? = nil) -> HUDModel {
+            HUDModel(title: "", pageIndex: 0, pageCount: 1, cells: [], highlightedIndex: nil, banner: banner, scale: scale)
+        }
+        #expect(HUDPlacement.fittedScale(for: model(scale: 1), in: Self.main) == 1)
+        #expect(HUDPlacement.fittedScale(for: model(scale: 1.5), in: Self.main) == 1.5)
+        // 低い画面: 端の余白と影の余白を除いた高さに、ボードの高さを合わせる
+        let low = HUDScreenGeometry(frame: CGRect(x: 0, y: 0, width: 1440, height: 400), visibleFrame: CGRect(x: 0, y: 0, width: 1440, height: 370))
+        let margin = HUDPlacement.edgeMargin + HUDLayout.shadowMargin
+        let fitted = HUDPlacement.fitted(model(scale: 1.5), in: low)
+        #expect(fitted.scale < 1)
+        #expect(abs(HUDLayout.size(for: fitted).height - (low.visibleFrame.height - 2 * margin)) < 1e-6)
+        // 注意書きがあると高い分、さらに小さくなる
+        #expect(HUDPlacement.fittedScale(for: model(scale: 1.5, banner: "帯"), in: low) < fitted.scale)
+        // 選んだ倍率より大きくはしない
+        #expect(HUDPlacement.fittedScale(for: model(scale: 0.5), in: Self.main) == 0.5)
+    }
+
+    @Test("結果のパネルは渡した点を中心に置き、画面の端では使える範囲（余白つき）に収める", arguments: [
         CGPoint(x: 700, y: 450),
         CGPoint(x: 0, y: 899),
         CGPoint(x: 1439, y: 0),
         CGPoint(x: 5, y: 75),
         CGPoint(x: 1435, y: 870),
     ])
-    func centeredOnTheCursor(cursor: CGPoint) {
-        let frame = HUDPlacement.hudFrame(size: Self.hudSize, metrics: HUDMetrics(scale: 1), cursor: cursor, screen: Self.main)
+    func centeredOnAPoint(center: CGPoint) {
+        let size = CGSize(width: 480, height: 300)
+        let frame = HUDPlacement.frame(size: size, centeredAt: center, in: Self.main)
         let bounds = Self.main.visibleFrame.insetBy(dx: HUDPlacement.edgeMargin, dy: HUDPlacement.edgeMargin)
         #expect(bounds.contains(frame))
-        #expect(frame.size == Self.hudSize)
-        // 収まるところでは、ポインタが円の中心（枠の上端から outerRadius 下）
-        if cursor == CGPoint(x: 700, y: 450) {
+        #expect(frame.size == size)
+        // 収まるところでは、渡した点が中心
+        if center == CGPoint(x: 700, y: 450) {
             #expect(abs(frame.midX - 700) <= 0.5)
-            #expect(abs(frame.maxY - RadialLayout.outerRadius - 450) <= 0.5)
+            #expect(abs(frame.midY - 450) <= 0.5)
         }
-    }
-
-    @Test("帯は円の下。画面の下端で帯の分が入らなければ上に出す（円とポインタは帯のために動かさない）")
-    func pillPlacement() {
-        let metrics = HUDMetrics(scale: 1)
-        let middle = HUDPlacement.hudFrame(size: Self.hudSize, metrics: metrics, cursor: CGPoint(x: 700, y: 450), screen: Self.main)
-        #expect(HUDPlacement.pillFitsBelow(hudFrame: middle, metrics: metrics, screen: Self.main))
-        // 下端: 円は使える範囲の下端（余白 8）まで来て、帯の 30pt は入らない
-        let bottom = HUDPlacement.hudFrame(size: Self.hudSize, metrics: metrics, cursor: CGPoint(x: 700, y: 10), screen: Self.main)
-        #expect(bottom.minY == Self.main.visibleFrame.minY + HUDPlacement.edgeMargin)
-        #expect(!HUDPlacement.pillFitsBelow(hudFrame: bottom, metrics: metrics, screen: Self.main))
-        // 帯の分だけ上なら入る
-        let justAbove = bottom.offsetBy(dx: 0, dy: metrics.pillGap + metrics.pillHeight)
-        #expect(HUDPlacement.pillFitsBelow(hudFrame: justAbove, metrics: metrics, screen: Self.main))
-    }
-
-    @Test("負の座標の画面でも収める（メニューバーや Dock に重ならない）")
-    func negativeCoordinates() {
-        let frame = HUDPlacement.hudFrame(size: Self.hudSize, metrics: HUDMetrics(scale: 1), cursor: CGPoint(x: -1279, y: 899), screen: Self.left)
-        #expect(Self.left.visibleFrame.insetBy(dx: HUDPlacement.edgeMargin, dy: HUDPlacement.edgeMargin).contains(frame))
-        let low = HUDPlacement.hudFrame(size: Self.hudSize, metrics: HUDMetrics(scale: 1), cursor: CGPoint(x: 2000, y: -299), screen: Self.right)
-        #expect(Self.right.visibleFrame.insetBy(dx: HUDPlacement.edgeMargin, dy: HUDPlacement.edgeMargin).contains(low))
-    }
-
-    @Test("画面より大きいときは使える範囲の中央にそろえる")
-    func largerThanScreen() {
-        let tiny = HUDScreenGeometry(frame: CGRect(x: 0, y: 0, width: 200, height: 150), visibleFrame: CGRect(x: 0, y: 0, width: 200, height: 140))
-        let frame = HUDPlacement.hudFrame(size: Self.hudSize, metrics: HUDMetrics(scale: 1), cursor: CGPoint(x: 10, y: 10), screen: tiny)
-        #expect(frame.midX == tiny.visibleFrame.midX)
-        #expect(abs(frame.midY - tiny.visibleFrame.midY) <= 0.5)
-    }
-
-    @Test("原点は整数の座標（文字がにじまない）")
-    func integralOrigin() {
-        let frame = HUDPlacement.hudFrame(size: Self.hudSize, metrics: HUDMetrics(scale: 1), cursor: CGPoint(x: 700.3, y: 450.7), screen: Self.main)
-        #expect(frame.minX == frame.minX.rounded())
-        #expect(frame.minY == frame.minY.rounded())
-    }
-
-    @Test("円を囲む正方形は、HUD の枠の上側。座標は主画面の左上が原点で y が下向き。倍率は円の大きさに掛かる")
-    func mapFrame() {
-        let primary = Self.main.frame
-        let hud = CGRect(x: 100, y: 100, width: Self.hudSize.width, height: Self.hudSize.height)
-        let map = HUDPlacement.mapFrame(hudFrame: hud, metrics: HUDMetrics(scale: 1), primaryScreen: primary)
-        let side = RadialLayout.outerRadius * 2
-        #expect(map == CGRect(x: 100, y: 900 - hud.maxY, width: side, height: side))
-        let large = HUDPlacement.mapFrame(hudFrame: hud, metrics: HUDMetrics(scale: 1.5), primaryScreen: primary)
-        #expect(large.width == side * 1.5 && large.minX == 100)
-    }
-
-    @Test("大きさが変わっても、円（枠の上端）は動かさず下へ伸び縮みさせる")
-    func resizedKeepsTheTop() {
-        let frame = CGRect(x: 100, y: 300, width: 268, height: 298)
-        let taller = HUDPlacement.resized(frame, to: CGSize(width: 268, height: 320), in: Self.main)
-        #expect(taller.maxY == frame.maxY && taller.height == 320)
     }
 
     @Test("トーストは使える範囲の下の中央（Dock の上）")
@@ -136,5 +131,12 @@ struct ShellHUDPlacementTests {
     func clampKeepsInside() {
         let rect = CGRect(x: 100, y: 100, width: 50, height: 50)
         #expect(HUDPlacement.clamp(rect, into: CGRect(x: 0, y: 0, width: 500, height: 500)) == rect)
+    }
+
+    @Test("clamp は、はみ出したものを端まで戻し、bounds より大きい向きは中央にそろえる")
+    func clampMovesInside() {
+        let bounds = CGRect(x: 0, y: 0, width: 500, height: 500)
+        #expect(HUDPlacement.clamp(CGRect(x: 480, y: -20, width: 50, height: 50), into: bounds) == CGRect(x: 450, y: 0, width: 50, height: 50))
+        #expect(HUDPlacement.clamp(CGRect(x: 0, y: 100, width: 600, height: 50), into: bounds) == CGRect(x: -50, y: 100, width: 600, height: 50))
     }
 }

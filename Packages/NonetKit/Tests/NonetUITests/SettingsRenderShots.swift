@@ -57,8 +57,8 @@ struct SettingsRenderShots {
         try #require(h.controller.configuration.profiles.first { $0.name.hasPrefix(name) })
     }
 
-    /// ページの並びの図（上の段・左右の段・下の段）。初回の設定と同じく、グローバルは「画面に置く」・ランチャー・下のページの「ユーティリティ」
-    @Test func renderPageMap() async throws {
+    /// ページの帯とボード（ページの点・ボタンの数ごとの升目）。初回の設定と同じく、グローバルは「画面に置く」・ランチャー・「ユーティリティ」
+    @Test func renderPages() async throws {
         try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
         for (suffix, appearance) in appearances {
             _ = NSApplication.shared
@@ -67,26 +67,36 @@ struct SettingsRenderShots {
             let h = try SettingsHarness(configuration: configuration.validated())
             let model = h.model
 
-            // グローバル: 上の段に「ユーティリティ」、左右の段に「画面に置く」とランチャー
+            // グローバル: 最初のページ（画面に置く）
             model.selectProfile(nil)
-            try await render(SettingsRootView(model: model), size: CGSize(width: 1120, height: 720), appearance, "page-map-global-\(suffix)")
-            // 下のページを選んだところ（最小の大きさ）
+            try await render(SettingsRootView(model: model), size: CGSize(width: 1120, height: 720), appearance, "pages-global-\(suffix)")
+            // 最後のページを選んだところ（最小の大きさ）
             model.selectPage(2)
-            try await render(SettingsRootView(model: model), size: CGSize(width: 860, height: 560), appearance, "page-map-global-above-min-\(suffix)")
-            // アプリ: 上下の段はグローバルのページ（点線）
+            try await render(SettingsRootView(model: model), size: CGSize(width: 860, height: 560), appearance, "pages-global-last-min-\(suffix)")
+            // アプリ: ページを足したところ
             model.selectProfile(try profile(named: "Xcode", in: h).id)
             model.addPage()
-            try await render(SettingsRootView(model: model), size: CGSize(width: 1120, height: 720), appearance, "page-map-app-\(suffix)")
-            try await render(SettingsRootView(model: model), size: CGSize(width: 860, height: 560), appearance, "page-map-app-min-\(suffix)")
-            // 「グローバルを使う」にしたアプリ: 上下の段は出さない
+            try await render(SettingsRootView(model: model), size: CGSize(width: 1120, height: 720), appearance, "pages-app-\(suffix)")
+            try await render(SettingsRootView(model: model), size: CGSize(width: 860, height: 560), appearance, "pages-app-min-\(suffix)")
+            // 「グローバルを使う」にしたアプリ
             let xcodeID = model.selectedProfile.id
             model.setProfileMode(xcodeID, .global)
-            try await render(SettingsRootView(model: model), size: CGSize(width: 1120, height: 720), appearance, "page-map-app-uses-global-\(suffix)")
+            try await render(SettingsRootView(model: model), size: CGSize(width: 1120, height: 720), appearance, "pages-app-uses-global-\(suffix)")
             model.setProfileMode(xcodeID, .profile)
-            // マスが1つも無いアプリ: 上下の段の代わりに一言
+            // マスが1つも無いアプリ
             h.controller.update { $0.addAppProfile(for: SettingsFixtures.notes, preset: nil) }
             model.selectProfile(try profile(named: SettingsFixtures.notes.name, in: h).id)
-            try await render(SettingsRootView(model: model), size: CGSize(width: 1120, height: 720), appearance, "page-map-app-empty-\(suffix)")
+            try await render(SettingsRootView(model: model), size: CGSize(width: 1120, height: 720), appearance, "pages-app-empty-\(suffix)")
+            // ボタンの数ごとの升目（4・6・8・9・12）。マスを3つ置いて、数を変えるたびに撮る
+            let notesID = model.selectedProfile.id
+            h.controller.update { $0.setCell(SettingsFixtures.key("ビルド", .key("b", .command)), at: CellAddress(page: 0, index: 0), profileID: notesID) }
+            h.controller.update { $0.setCell(SettingsFixtures.launch(SettingsFixtures.safari), at: CellAddress(page: 0, index: 1), profileID: notesID) }
+            h.controller.update { $0.setCell(SettingsFixtures.launch(SettingsFixtures.terminal), at: CellAddress(page: 0, index: 3), profileID: notesID) }
+            for layout in PageLayout.allCases {
+                model.setPageLayout(layout)
+                model.selectCell(0)
+                try await render(SettingsRootView(model: model), size: CGSize(width: 1120, height: 720), appearance, "pages-layout-\(layout.slotCount)-\(suffix)")
+            }
         }
     }
 
@@ -101,7 +111,7 @@ struct SettingsRenderShots {
             model.selectCell(4)
             try await render(SettingsRootView(model: model), size: CGSize(width: 1120, height: 720), appearance, "profiles-script-\(suffix)")
 
-            // 少し長く止めてから実行するマス（Xcode のクリーン。グリッドとインスペクタの印）
+            // もう一度タップして実行するマス（Xcode のクリーン。グリッドとインスペクタの印）
             model.selectCell(7)
             try await render(SettingsInspectorView(model: model), size: CGSize(width: 310, height: 560), appearance, "inspector-hud-only-\(suffix)")
 
@@ -201,7 +211,7 @@ struct SettingsRenderShots {
             try await render(SettingsMenuPanel(model: model, browser: model.menuBrowser), size: CGSize(width: 310, height: 520), appearance, "menus-permission-\(suffix)")
             model.showMenus(false)
 
-            // 一般（開き方の説明・ログイン項目の失敗）
+            // 一般（使い方の説明・ログイン項目の失敗）
             model.selectTab(.general)
             h.loginItem.failure = SettingsFakeLoginError()
             model.setLoginItemEnabled(true)

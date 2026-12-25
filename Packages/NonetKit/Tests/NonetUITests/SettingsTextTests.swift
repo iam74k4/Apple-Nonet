@@ -12,10 +12,10 @@ import Testing
         #expect(AIOutput.allCases.map(SettingsText.name) == [L10n.ui("選択範囲を置き換える"), L10n.ui("クリップボードにコピー"), L10n.ui("画面に表示")])
     }
 
-    /// 開き方とやめ方の説明（一般のタブ）。強く押し込んで止める
+    /// 使い方の説明（一般のタブ）。4本指のタップで開き、同じ場所を1本指でタップして押す
     @Test func theOpenGestureIsExplained() {
-        #expect(SettingsText.openGestureTitle == L10n.ui("開き方とやめ方"))
-        #expect(SettingsText.openGestureDetail == L10n.ui("トラックパッドのどこかを強く押し込んで少し止めると、ポインタの周りに HUD が開きます。力を抜いて指を滑らせ、アイコンで離すと実行し、輪の外で離すかキーを押すとやめます。輪のすぐ外の右か左で止めるとページが、下で止めるとユーティリティに、上で止めるとグローバルのページに変わります。"))
+        #expect(SettingsText.openGestureTitle == L10n.ui("使い方"))
+        #expect(SettingsText.openGestureDetail == L10n.ui("トラックパッドを4本指で軽くタップすると、画面の中央にボタンのボードが開きます。ボードはトラックパッドと同じ形です。押したいボタンと同じ場所を1本指でタップすると実行します。2本指で横にスワイプするとページが変わり、もう一度4本指でタップするかキーを押すと閉じます。"))
     }
 
     /// アクセシビリティの帯は、オンなのに動かないとき（アップデートの後など）の直し方も言う
@@ -372,9 +372,17 @@ import Testing
         #expect(SettingsStatusBanner(status: .disabled)?.buttons.map(\.action) == [.enable])
     }
 
-    /// 練習を終えた後の一言: 下のページがあればその名前で、無ければ右か左のことだけ
-    @Test func practicePagesTipNamesThePageAbove() {
-        #expect(ShellText.practicePagesTip(belowPage: "ユーティリティ").contains("ユーティリティ"))
-        #expect(ShellText.practicePagesTip(belowPage: nil) == L10n.ui("輪のすぐ外の右か左で少し止めると、ページが変わります。"))
+    /// 無効にしている間の帯は、4本指でタップしても開かないことを言う
+    @Test func theDisabledBannerSaysTheBoardDoesNotOpen() throws {
+        let banner = try #require(SettingsStatusBanner(status: .disabled))
+        #expect(banner.symbol == "pause.circle")
+        #expect(banner.title == L10n.ui("Nonet は無効になっています"))
+        #expect(banner.message == L10n.ui("トラックパッドを4本指でタップしても、ボタンのボード（HUD）は開きません"))
+        #expect(banner.buttons == [SettingsStatusBanner.Button(action: .enable, title: L10n.ui("有効にする"))])
+    }
+
+    /// 練習を終えた後の一言: ページは、ボードを開いたまま2本指で横にスワイプして送る
+    @Test func practicePagesTipSaysHowToTurnThePage() {
+        #expect(ShellText.practicePagesTip == L10n.ui("ページが2つ以上あるときは、ボードを開いたまま2本指で横にスワイプすると、次のページに変わります。"))
     }
 }

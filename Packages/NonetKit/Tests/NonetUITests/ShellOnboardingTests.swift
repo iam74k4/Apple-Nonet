@@ -62,7 +62,7 @@ struct ShellOnboardingTests {
         model.next()
     }
 
-    /// 開いて目標のマスで離した記録（1つ目の課題）
+    /// 開いて目標のボタンをタップした記録（1つ目の課題）
     static func runRecord(_ model: OnboardingModel, date: Date) throws -> ExecutionRecord {
         let target = try #require(model.practicePage).runTarget
         return ShellFixtures.record(index: target.index, date: date, title: target.title)
@@ -266,9 +266,9 @@ struct ShellOnboardingTests {
         #expect(!unchecked.isTrackpadMissing)
     }
 
-    @Test("ようこその説明は、強く押し込んで止めることを言う")
+    @Test("ようこその説明は、4本指のタップで開くことを言う")
     func welcomeSubtitleSaysHowToOpen() {
-        #expect(ShellText.tagline == L10n.ui("トラックパッドのどこかを強く押し込んで少し止めると、アプリごとに変わる9つのボタンが開きます"))
+        #expect(ShellText.tagline == L10n.ui("トラックパッドを4本指でタップすると、アプリごとに変わるボタンのボードが開きます"))
     }
 
     @Test("許可せずに先へ進める")
@@ -488,6 +488,9 @@ struct ShellOnboardingTests {
         #expect(page.profileName == xcode.name)
         #expect(page.titles == xcode.pages[0].cells.map { $0?.title })
         #expect(page.runTarget.title == xcode.pages[0].cells[page.runTarget.index]?.title)
+        // 図の並びと位置の呼び方は、そのページのボタンの数に合わせる
+        #expect(page.layout == xcode.pages[0].layout)
+        #expect(page.runTarget.layout == page.layout)
 
         // 前面のアプリが変われば、そのアプリのページで案内する（プロファイルが無ければグローバル）
         harness.frontmost.current = ShellFixtures.running("com.example.none", name: "None")
@@ -497,14 +500,15 @@ struct ShellOnboardingTests {
         #expect(global.practicePage?.profileName == globalHarness.controller.configuration.globalProfile.name)
     }
 
-    @Test("目標のマスの選び方: 中身のあるマスから。下、斜め下（右下・左下）、左右、上の段の順。真ん中は最後（一度外へ出てから戻す）", arguments: [
-        ([0, 2, 6], 6),
-        ([0, 4], 0),
+    @Test("目標のボタンの選び方: 中身のあるマスから。トラックパッドの真ん中に近い順（中央、上下左右、四隅）。同じ近さなら番号の若いほう", arguments: [
+        ([0, 2, 6], 0),
+        ([0, 4], 4),
         ([8], 8),
-        ([1, 3, 7], 7),
+        ([1, 3, 7], 1),
         ([2, 5], 5),
-        ([4, 1], 1),
-        ([4], 4),
+        ([4, 1], 4),
+        ([3, 7, 8], 3),
+        ([6, 8], 6),
     ])
     func practiceTargetChoice(occupied: [Int], run: Int) throws {
         let cells: [Cell?] = (0..<Page.cellCount).map { index in
@@ -515,17 +519,49 @@ struct ShellOnboardingTests {
         #expect(page.titles.compactMap { $0 }.count == occupied.count)
     }
 
-    /// 少し長く止めてから実行するマス（Cell.requiresHold）は、最初の練習には選ばない（そればかりなら使う）
+    @Test("選ぶ順は、どの数のページでも、升目の真ん中に近いボタンから（9 なら中央が最初）")
+    func practiceRunPreference() {
+        #expect(OnboardingPracticePage.runPreference(for: .nine) == [4, 1, 3, 5, 7, 0, 2, 6, 8])
+        // 2×2 は、どれも同じ近さなので番号の順
+        #expect(OnboardingPracticePage.runPreference(for: .four) == [0, 1, 2, 3])
+        #expect(OnboardingPracticePage.runPreference(for: .six) == [1, 4, 0, 2, 3, 5])
+        #expect(OnboardingPracticePage.runPreference(for: .eight) == [1, 2, 5, 6, 0, 3, 4, 7])
+        #expect(OnboardingPracticePage.runPreference(for: .twelve) == [5, 6, 1, 2, 9, 10, 4, 7, 0, 3, 8, 11])
+        // どのボタンも1回ずつ出る
+        for layout in PageLayout.allCases {
+            #expect(OnboardingPracticePage.runPreference(for: layout).sorted() == Array(0..<layout.slotCount))
+        }
+    }
+
+    @Test("9 以外の数のページでも、そのページの升目で選び、位置の呼び方もその升目に合わせる")
+    func practiceTargetOnOtherLayouts() throws {
+        // 4×2 の左上と、上の段の左から3番目。真ん中に近いのは後のほう
+        let cells: [Cell?] = (0..<PageLayout.eight.slotCount).map { index in
+            [0, 2].contains(index) ? Cell(title: "マス\(index)", icon: .symbol("star"), action: .openURL(URLAction(url: "example.com"))) : nil
+        }
+        let page = try #require(OnboardingPracticePage(
+            ResolvedPage(profileID: UUID(), profileName: "P", pageIndex: 0, cells: cells, layout: .eight)
+        ))
+        #expect(page.layout == .eight)
+        #expect(page.titles.count == PageLayout.eight.slotCount)
+        #expect(page.runTarget == OnboardingPracticeTarget(index: 2, title: "マス2", layout: .eight))
+        #expect(page.runTarget.positionName == HUDAnnouncement.positionName(2, layout: .eight))
+    }
+
+    /// もう一度タップして確かめるマス（Cell.requiresHold）は、最初の練習には選ばない（そればかりなら使う）
     @Test func practiceSkipsHoldCells() throws {
         let cells: [Cell?] = (0..<Page.cellCount).map { index in
             guard [0, 4, 6].contains(index) else { return nil }
             return Cell(title: "マス\(index)", icon: .symbol("star"), action: .openURL(URLAction(url: "example.com")), requiresHold: index == 4)
         }
         let page = try #require(OnboardingPracticePage(ResolvedPage(profileID: UUID(), profileName: "P", pageIndex: 0, cells: cells)))
-        #expect(page.runTarget.index == 6)
+        // 中央（確かめるマス）は飛ばして、次に近い左上
+        #expect(page.runTarget.index == 0)
+        #expect(!page.runTarget.requiresHold)
         let onlyHold: [Cell?] = [Cell(title: "A", icon: .symbol("star"), action: .openURL(URLAction(url: "a")), requiresHold: true)]
         let fallback = try #require(OnboardingPracticePage(ResolvedPage(profileID: UUID(), profileName: "P", pageIndex: 0, cells: onlyHold)))
         #expect(fallback.runTarget.index == 0)
+        #expect(fallback.runTarget.requiresHold)
     }
 
     @Test("中身のあるマスが無いページでは練習できない（空きマスは押しても何も記録されない）。「設定を開く」でプロファイルを開く")
@@ -552,23 +588,24 @@ struct ShellOnboardingTests {
         #expect(opened == [.profiles])
     }
 
-    @Test("練習の手順は、強く押し込んで開いて目標のボタンの名前で離すこと、外枠で離してやめること")
+    @Test("練習の手順は、4本指のタップで開いて目標のボタンと同じ場所をタップすること、何も押さずに4本指のタップで閉じること")
     func practiceInstructionText() throws {
         let (model, _) = Self.make()
         Self.enterPractice(model)
         let page = try #require(model.practicePage)
+        // 初回の設定のページには、ふつうのボタン（もう一度タップして確かめないもの）がある
+        #expect(!page.runTarget.requiresHold)
         let title = page.runTarget.title
+        let position = page.runTarget.positionName
         #expect(ShellText.practiceRunInstruction(page.runTarget)
-            == L10n.ui("トラックパッドのどこかに指を1本置いて強く押し込み（2回目のカチッまで）、そのまま少し止めると、ポインタの周りに9つのアイコン（HUD）が開きます。力を抜いて指を置いたまま滑らせ、ポインタを「\(title)」の上へ動かして、そこで離してください。アイコンの意味に迷ったら、向けたまま少し止めると名前が出ます。"))
-        // 文をつなげて作らない（英語で文と文の間の空白が抜けないように。1つの文言の中で区切る）
-        #expect(!ShellText.practiceRunInstruction(page.runTarget).contains(".If"))
+            == L10n.ui("トラックパッドを4本指で軽くタップすると（押し込みません）、画面の中央にボタンのボード（HUD）が開きます。ボードはトラックパッドと同じ形です。「\(title)」は\(position)にあるので、トラックパッドの\(position)を1本指でタップしてください。"))
         #expect(ShellText.practiceCancelInstruction
-            == L10n.ui("もう一度強く押し込んで HUD を開き、今度はポインタをアイコンの輪の外まで動かしてから離してください。何も実行せずに閉じます。"))
+            == L10n.ui("もう一度4本指でタップしてボードを開き、今度は何も押さずに、もう一度4本指でタップしてください。何も実行せずに閉じます。"))
         #expect(ShellText.practiceRanInsteadOfCancelling("X")
-            == L10n.ui("「\("X")」で離しました。やめるときは、ポインタをアイコンの輪の外まで動かしてから離してください。"))
-        // ふつうのクリックと区別できない「長押し」とは言わない（強く押し込んで止める）
-        for text in [ShellText.practiceRunInstruction(page.runTarget), ShellText.practiceCancelInstruction] {
-            #expect(!text.contains("長押し"))
+            == L10n.ui("「\("X")」をタップしました。閉じるときは、何も押さずに4本指でタップしてください。"))
+        // 前の操作（強く押し込んで止める・長押し）の言い方は残さない
+        for text in [ShellText.practiceRunInstruction(page.runTarget), ShellText.practiceCancelInstruction, ShellText.practiceRanInsteadOfCancelling("X")] {
+            #expect(!text.contains("長押し") && !text.contains("強く押し込"))
         }
     }
 
@@ -587,9 +624,13 @@ struct ShellOnboardingTests {
         for index in [1, 3, 4, 5, 7] {
             #expect(HUDAnnouncement.attributivePositionName(index) == HUDAnnouncement.positionName(index))
         }
+        // 9 以外の数のページでは、押したボタンの位置も、そのページの升目で呼ぶ
+        let wide = OnboardingPracticeTarget(index: 5, title: "Safari", layout: .eight)
+        #expect(ShellText.practiceWrongCell(index: 0, title: "Finder", target: wide)
+            == L10n.ui("いまのは\(HUDAnnouncement.positionName(0, layout: .eight))の「\("Finder")」です。「\("Safari")」は\(HUDAnnouncement.positionName(5, layout: .eight))にあります。"))
     }
 
-    @Test("練習は2つ: 開いて目標のマスで離す（違うマスは知らせる）→ 外枠で離してやめる（マスを実行したら知らせる）。VoiceOver にも知らせる")
+    @Test("練習は2つ: 開いて目標のボタンをタップする（違うボタンは知らせる）→ 何も押さずに4本指のタップで閉じる（ボタンを実行したら知らせる）。VoiceOver にも知らせる")
     func practiceTwoTasks() throws {
         let clock = Clock()
         let recorder = Recorder()
@@ -604,52 +645,63 @@ struct ShellOnboardingTests {
         #expect(model.practice == .run)
         #expect(model.practiceFeedback == nil)
 
-        // 1つ目: 違うマス
+        // 1つ目: 違うボタン
         let wrong = (0..<Page.cellCount).first { $0 != page.runTarget.index && page.titles[$0] != nil } ?? 0
         model.handleExecution(ShellFixtures.record(index: wrong, date: started.addingTimeInterval(1), title: "違う"))
         #expect(model.practice == .run)
         #expect(model.practiceFeedback == .wrongCell(index: wrong, title: "違う"))
         #expect(recorder.announcements.last == ShellText.practiceWrongCell(index: wrong, title: "違う", target: page.runTarget))
-        // まだ1つ目の間は、外枠でやめても進まない
-        model.handleCancellation(ShellFixtures.cancellation(date: started.addingTimeInterval(1.5)))
+        // まだ1つ目の間は、何も押さずに4本指のタップで閉じても進まない
+        model.handleCancellation(ShellFixtures.cancellation(.dismissed, date: started.addingTimeInterval(1.5)))
         #expect(model.practice == .run)
         // 何も起きないと壊れて見えるので、実行されなかった理由と、どうすればよいかを知らせる
-        #expect(model.practiceFeedback == .notRun(.liftedInFrame, whileCancelling: false))
-        #expect(recorder.announcements.last == ShellText.practiceNotRun(.liftedInFrame, target: page.runTarget, whileCancelling: false))
+        #expect(model.practiceFeedback == .notRun(.dismissed, whileCancelling: false))
+        #expect(recorder.announcements.last == ShellText.practiceNotRun(.dismissed, target: page.runTarget, whileCancelling: false))
+        // キーやクリックで閉じた・しばらく触れずに閉じたときは、その理由で知らせる
+        model.handleCancellation(ShellFixtures.cancellation(.interrupted, date: started.addingTimeInterval(1.6)))
+        #expect(model.practice == .run)
+        #expect(model.practiceFeedback == .notRun(.interrupted, whileCancelling: false))
+        #expect(recorder.announcements.last == ShellText.practiceNotRun(.interrupted, target: page.runTarget, whileCancelling: false))
+        model.handleCancellation(ShellFixtures.cancellation(.timeout, date: started.addingTimeInterval(1.7)))
+        #expect(model.practice == .run)
+        #expect(model.practiceFeedback == .notRun(.timeout, whileCancelling: false))
+        #expect(recorder.announcements.last == ShellText.practiceNotRun(.timeout, target: page.runTarget, whileCancelling: false))
 
-        // 目標のマス（別のページの同じ位置でもよい）
+        // 目標のボタン（別のページの同じ位置でもよい）
         model.handleExecution(ShellFixtures.record(index: page.runTarget.index, page: 1, date: started.addingTimeInterval(2)))
         #expect(model.practice == .cancel)
         #expect(model.practiceFeedback == nil)
-        #expect(recorder.announcements.last == L10n.ui("できました。アイコンで指を離すと実行します。"))
+        #expect(recorder.announcements.last == L10n.ui("できました。ボタンと同じ場所をタップすると実行します。"))
 
-        // 2つ目: マスで離して実行したら、外枠まで滑らせるよう知らせる
+        // 2つ目: ボタンをタップして実行したら、何も押さずに閉じるよう知らせる
         model.handleExecution(ShellFixtures.record(index: wrong, date: started.addingTimeInterval(3), title: "違う"))
         #expect(model.practice == .cancel)
         #expect(model.practiceFeedback == .ranInsteadOfCancelling(title: "違う"))
         #expect(recorder.announcements.last == ShellText.practiceRanInsteadOfCancelling("違う"))
-        // 止める時間が足りずに閉じたのは、やめる操作とは数えない
-        model.handleCancellation(ShellFixtures.cancellation(.liftedTooSoon, date: started.addingTimeInterval(4)))
+        // キーやクリックで閉じたのは、4本指のタップで閉じたことにしない
+        model.handleCancellation(ShellFixtures.cancellation(.interrupted, date: started.addingTimeInterval(4)))
         #expect(model.practice == .cancel)
-        #expect(model.practiceFeedback == .notRun(.liftedTooSoon, whileCancelling: true))
-        #expect(recorder.announcements.last == ShellText.practiceNotRun(.liftedTooSoon, target: page.runTarget, whileCancelling: true))
-        // 開いてすぐ（ポインタを真ん中から出さずに）離したのは、外枠まで動かしてやめたことにしない
-        model.handleCancellation(CancellationRecord(reason: .liftedInFrame, date: started.addingTimeInterval(4.5), liftedBeforeMoving: true))
+        #expect(model.practiceFeedback == .notRun(.interrupted, whileCancelling: true))
+        #expect(recorder.announcements.last == ShellText.practiceNotRun(.interrupted, target: page.runTarget, whileCancelling: true))
+        // しばらく触れずに閉じたのも、できたことにしない
+        model.handleCancellation(ShellFixtures.cancellation(.timeout, date: started.addingTimeInterval(4.5)))
         #expect(model.practice == .cancel)
-        #expect(model.practiceFeedback == .notRun(.liftedInFrame, whileCancelling: true))
-        // 外枠で離した
-        model.handleCancellation(ShellFixtures.cancellation(date: started.addingTimeInterval(5)))
+        #expect(model.practiceFeedback == .notRun(.timeout, whileCancelling: true))
+        #expect(recorder.announcements.last == ShellText.practiceNotRun(.timeout, target: page.runTarget, whileCancelling: true))
+        // 何も押さずに、4本指のタップで閉じた
+        model.handleCancellation(ShellFixtures.cancellation(.dismissed, date: started.addingTimeInterval(5)))
         #expect(model.practice == .succeeded)
         #expect(model.practiceFeedback == nil)
-        #expect(recorder.announcements.last == L10n.ui("できました。迷ったらアイコンの輪の外で離せば、何も実行しません。"))
+        #expect(recorder.announcements.last == L10n.ui("できました。迷ったら、4本指でタップするかキーを押せば、何も実行せずに閉じます。"))
 
-        // 成功の後に実行しても成功のまま
+        // 成功の後に実行しても・閉じても成功のまま
         model.handleExecution(ShellFixtures.record(index: 7, date: started.addingTimeInterval(6)))
+        model.handleCancellation(ShellFixtures.cancellation(.interrupted, date: started.addingTimeInterval(7)))
         #expect(model.practice == .succeeded)
         #expect(model.practiceFeedback == nil)
     }
 
-    @Test("練習を始める前・練習の画面の外でやめた記録は数えない。nil は無視する")
+    @Test("練習を始める前・練習の画面の外で閉じた記録は数えない。nil は無視する")
     func cancellationsOutsidePractice() throws {
         let clock = Clock()
         let (model, _) = Self.make(clock: clock)
@@ -668,7 +720,7 @@ struct ShellOnboardingTests {
         let signer = try LicenseSigner(privateKeyBase64: pair.privateKeyBase64)
         let key = try signer.sign(LicenseInfo(licenseID: "NONET-SHELL-1", licensee: "Test", email: nil, issuedAt: Date(timeIntervalSince1970: 1_800_000_000)))
         let now = ShellControllerHarness.now
-        // 30日前に試用を始めた（期限切れ）。9マスは開かない
+        // 30日前に試用を始めた（期限切れ）。ボードは開かない
         let license = LicenseManager(
             verifier: try LicenseVerifier(publicKeyBase64: pair.publicKeyBase64),
             storage: ShellFakeLicenseStorage(trialStartDate: now.addingTimeInterval(-30 * 24 * 60 * 60)),
@@ -874,41 +926,101 @@ struct ShellOnboardingTests {
 
 @Suite("練習の案内の言い方")
 struct ShellPracticeTextTests {
-    @Test("少し長く止めるマスを練習に使うときは、止め方も案内する")
-    func aHoldTargetExplainsHowToHold() {
+    @Test("もう一度タップして確かめるボタンを練習に使うときは、その押し方も案内する")
+    func aConfirmTargetExplainsTheSecondTap() {
         let plain = OnboardingPracticeTarget(index: 4, title: "Safari")
-        let hold = OnboardingPracticeTarget(index: 4, title: "送信", requiresHold: true)
-        #expect(!ShellText.practiceRunInstruction(plain).contains(ShellText.practiceRunInstruction(hold).suffix(10)))
-        #expect(ShellText.practiceRunInstruction(hold).hasPrefix(String(ShellText.practiceRunInstruction(hold).prefix(20))))
+        let hold = OnboardingPracticeTarget(index: 4, title: "Safari", requiresHold: true)
+        let position = hold.positionName
+        #expect(ShellText.practiceRunInstruction(hold)
+            == L10n.ui("トラックパッドを4本指で軽くタップすると（押し込みません）、画面の中央にボタンのボード（HUD）が開きます。ボードはトラックパッドと同じ形です。「\("Safari")」は\(position)にあるので、トラックパッドの\(position)を1本指でタップしてください。このボタンは、1回目のタップで色が変わり、もう一度タップすると実行します。"))
+        #expect(ShellText.practiceRunInstruction(hold) != ShellText.practiceRunInstruction(plain))
         #expect(ShellText.practiceRunInstruction(hold).count > ShellText.practiceRunInstruction(plain).count)
-    }
-
-    @Test("実行されなかった理由ごとに、違う手がかりを出す")
-    func eachReasonHasItsOwnHint() {
-        let target = OnboardingPracticeTarget(index: 4, title: "Safari")
-        let reasons: [SessionCancellation] = [.liftedInFrame, .liftedOnBoundary, .liftedTooSoon, .liftedOnEmptyCell, .liftedWithSeveralFingers]
-        let texts = reasons.map { ShellText.practiceNotRun($0, target: target, whileCancelling: false) }
-        #expect(Set(texts).count == reasons.count)
-        // やめる課題の途中は、外枠で離す以外は、どれも同じ案内
-        let cancelling = Set(reasons.map { ShellText.practiceNotRun($0, target: target, whileCancelling: true) })
-        #expect(cancelling.count == 1)
-        // ふつうのクリックと区別できない「長押し」とは言わない（強く押し込んで止める）
-        for text in texts + Array(cancelling) + [ShellText.practiceOpenHint] {
-            #expect(!text.contains("押す") && !text.contains("長押し"))
+        // 文をつなげて作らない（英語で文と文の間の空白が抜けないように。1つの文言の中で区切る）
+        for text in [ShellText.practiceRunInstruction(plain), ShellText.practiceRunInstruction(hold)] {
+            #expect(text.range(of: "[.!?][A-Za-z]", options: .regularExpression) == nil)
         }
     }
 
-    @Test("練習の図: 開き方の矢印は輪の上の帯にあり、上の鍵の名前に重ならない")
-    func practiceFigureArrowClearsTheTopKey() {
+    @Test("実行せずに閉じた理由ごとに、違う手がかりを出す")
+    func eachReasonHasItsOwnHint() {
+        let target = OnboardingPracticeTarget(index: 4, title: "Safari")
+        let position = target.positionName
+        // 1つ目の課題の途中: 何も押さずに閉じた・キーかクリックで閉じた・しばらく触れなかった
+        #expect(ShellText.practiceNotRun(.dismissed, target: target, whileCancelling: false)
+            == L10n.ui("ボタンを押す前に閉じました。もう一度4本指でタップして開き、トラックパッドの\(position)を1本指でタップしてください。"))
+        #expect(ShellText.practiceNotRun(.interrupted, target: target, whileCancelling: false)
+            == L10n.ui("キーかクリックでボードを閉じました。もう一度4本指でタップして開き、トラックパッドの\(position)を1本指で軽くタップしてください。"))
+        #expect(ShellText.practiceNotRun(.timeout, target: target, whileCancelling: false)
+            == L10n.ui("しばらく触れなかったので、ボードを閉じました。もう一度4本指でタップして開き、トラックパッドの\(position)を1本指でタップしてください。"))
+        let reasons: [SessionEndReason] = [.dismissed, .interrupted, .timeout]
+        let texts = reasons.map { ShellText.practiceNotRun($0, target: target, whileCancelling: false) }
+        #expect(Set(texts).count == reasons.count)
+
+        // 閉じる課題の途中: しばらく触れなかったときと、それ以外（キーやクリックで閉じた）の2通り
+        #expect(ShellText.practiceNotRun(.timeout, target: target, whileCancelling: true)
+            == L10n.ui("しばらく触れなかったので、ボードを閉じました。もう一度4本指でタップして開き、続けてもう一度4本指でタップしてください。"))
+        #expect(ShellText.practiceNotRun(.interrupted, target: target, whileCancelling: true)
+            == L10n.ui("キーやクリックでも閉じますが、ここでは4本指のタップで閉じてみてください。もう一度4本指でタップして開き、続けてもう一度4本指でタップします。"))
+        let cancelling = Set(reasons.map { ShellText.practiceNotRun($0, target: target, whileCancelling: true) })
+        #expect(cancelling.count == 2)
+
+        // 前の操作（強く押し込んで止める・長押し）の言い方は残さない
+        for text in texts + Array(cancelling) + [ShellText.practiceOpenHint] {
+            #expect(!text.contains("長押し") && !text.contains("強く押し込"))
+        }
+    }
+
+    @Test("開かないときの手がかり、ページの送り方の一言、図の読み上げ")
+    func otherPracticeTexts() {
+        #expect(ShellText.practiceOpenHint
+            == L10n.ui("うまく開かないときは、4本の指をそろえて同時に置き、すぐに離してください。押し込んだり、置いたまま動かしたりすると開きません。"))
+        // 練習では試さない、2本指の横スワイプ
+        #expect(ShellText.practicePagesTip
+            == L10n.ui("ページが2つ以上あるときは、ボードを開いたまま2本指で横にスワイプすると、次のページに変わります。"))
+        let target = OnboardingPracticeTarget(index: 8, title: "Safari")
+        #expect(ShellText.practiceFigureLabel(target)
+            == L10n.ui("ボードの図。目標は\(target.positionName)の「\("Safari")」です。"))
+        #expect(ShellText.practiceFigureCancelLabel == L10n.ui("ボードの図。4本指でタップして閉じます。"))
+    }
+
+    @Test("練習の図: どの数のページでも、ボタンの枠は図に収まり、重ならず、ボードと同じ並び（左上から右へ、上の行から）", arguments: PageLayout.allCases)
+    @MainActor
+    func practiceFigureCells(layout: PageLayout) {
         let size = OnboardingTrackpadFigure.size
-        let band = OnboardingTrackpadFigure.openArrowBand
-        let (center, outer, keyRadius) = OnboardingTrackpadFigure.ring(in: size)
-        // 輪は帯の下に収まる
-        #expect(center.y - outer >= band)
-        #expect(center.y + outer <= size.height)
-        // 上の鍵は名前を印の上に出す。名前（10pt の1行）・間 2・印 20 を鍵の位置を中心に積んだ上端が、帯より下にある
-        let top = OnboardingTrackpadFigure.position(ofCell: 1, center: center, keyRadius: keyRadius)
-        let labelHeight = NSLayoutManager().defaultLineHeight(for: .systemFont(ofSize: 10))
-        #expect(top.y - (labelHeight + 2 + 20) / 2 >= band)
+        let bounds = CGRect(origin: .zero, size: size)
+        let columns = layout.gridShape.columns
+        let frames = (0..<layout.slotCount).map { OnboardingTrackpadFigure.cellFrame($0, layout: layout, in: size) }
+        for (index, frame) in frames.enumerated() {
+            #expect(frame.width > 0 && frame.height > 0)
+            #expect(bounds.contains(frame))
+            for other in frames[(index + 1)...] {
+                #expect(!frame.intersects(other))
+            }
+            // 図の左上が原点。同じ行では右へ、次の行は下へ進む
+            if index % columns > 0 {
+                #expect(frame.minX > frames[index - 1].maxX)
+                #expect(frame.minY == frames[index - 1].minY)
+            }
+            if index >= columns {
+                #expect(frame.minY > frames[index - columns].maxY)
+                #expect(frame.minX == frames[index - columns].minX)
+            }
+        }
+        // 周りの余白は、左上と右下で同じ
+        #expect(frames.first?.origin == CGPoint(x: OnboardingTrackpadFigure.padding, y: OnboardingTrackpadFigure.padding))
+        if let last = frames.last {
+            #expect(abs(last.maxX - (size.width - OnboardingTrackpadFigure.padding)) < 0.001)
+            #expect(abs(last.maxY - (size.height - OnboardingTrackpadFigure.padding)) < 0.001)
+        }
+    }
+
+    @Test("練習の図: 数を渡さなければ 3×3。中央のボタンは図の真ん中")
+    @MainActor
+    func practiceFigureDefaultsToNine() {
+        let size = OnboardingTrackpadFigure.size
+        let center = OnboardingTrackpadFigure.cellFrame(4, in: size)
+        #expect(center == OnboardingTrackpadFigure.cellFrame(4, layout: .nine, in: size))
+        #expect(abs(center.midX - size.width / 2) < 0.001)
+        #expect(abs(center.midY - size.height / 2) < 0.001)
     }
 }

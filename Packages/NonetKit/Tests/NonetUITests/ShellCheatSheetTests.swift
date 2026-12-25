@@ -21,7 +21,7 @@ struct ShellCheatSheetTests {
 
     // MARK: - どのページとマスを出すか
 
-    @Test("前面のアプリのプロファイルの最初のページ（トリガーを押したときと同じ resolvedPages）")
+    @Test("前面のアプリのプロファイルの最初のページ（ボードを開いたときと同じ resolvedPages）")
     func frontAppProfile() throws {
         let configuration = SettingsFixtures.configuration()
         let profile = try Self.xcodeProfile(configuration)
@@ -96,7 +96,6 @@ struct ShellCheatSheetTests {
         var sheet = MenuBarCheatSheet(frontApp: Self.xcode, configuration: configuration)
         #expect(sheet.pageCount == appPages + globalPages)
         #expect(sheet.globalPagesStart == appPages)
-        #expect(sheet.belowPageStart == nil)
         #expect(!sheet.canShowPreviousPage)
         #expect(sheet.canShowNextPage)
         #expect(sheet.pageDescription == L10n.ui("\(sheet.pageCount) ページ中 \(1) ページ目"))
@@ -187,28 +186,37 @@ struct ShellCheatSheetTests {
 
     // MARK: - 寸法
 
-    @Test("寸法: 下のページの前でも、ページの点を少し離す")
-    func belowPageDots() throws {
-        // 下のページは最後に並び、その前でも点を少し離す（グローバルの最初のページの前と同じ）
+    @Test("寸法: ページの点を少し離すのは、つなげたグローバルの最初のページの前だけ（最後に置くページの前では離さない）")
+    func pageDotGroups() throws {
         var configuration = SettingsFixtures.configuration()
         let globalID = configuration.globalProfile.id
+        // 最後に置くページ（ユーティリティ）と、ふつうのページを足す。グローバルは3ページ
         configuration.addPage(PageTemplate.utilities.makePage(), profileID: globalID)
         configuration.addPage(profileID: globalID)
-        let sheet = MenuBarCheatSheet(frontApp: SettingsFixtures.notes, configuration: configuration)
-        #expect(sheet.pageCount == 3)
-        #expect(sheet.globalPagesStart == nil)
-        #expect(sheet.belowPageStart == 2)
-        // 下のページを見ているときは、見出しに下向きの矢印を添え、VoiceOver でも言う
-        var shown = sheet
-        #expect(!shown.isBelowPage)
-        shown.showPage(2)
-        #expect(shown.isBelowPage)
-        #expect(shown.accessibilityLabel.hasSuffix(L10n.ui("下のページ")))
-        let layout = MenuBarCheatSheetLayout(sheet: sheet, density: .regular)
         let metrics = MenuBarCheatSheetLayout.dotMetrics
-        let offsets = layout.dotOffsets
-        #expect(offsets[1] - offsets[0] == metrics.dotSize + metrics.dotSpacing)
-        #expect(offsets[2] - offsets[1] == metrics.dotSize + metrics.dotSpacing + metrics.pageGroupGap)
+
+        // グローバルのページだけなら、どの点も同じ間隔
+        let global = MenuBarCheatSheet(frontApp: SettingsFixtures.notes, configuration: configuration)
+        #expect(global.pageCount == 3)
+        #expect(global.globalPagesStart == nil)
+        var last = global
+        last.showPage(2)
+        #expect(last.accessibilityLabel == L10n.ui("\(last.title)、\(last.pageDescription)"))
+        let even = MenuBarCheatSheetLayout(sheet: global, density: .regular).dotOffsets
+        #expect(even[1] - even[0] == metrics.dotSize + metrics.dotSpacing)
+        #expect(even[2] - even[1] == metrics.dotSize + metrics.dotSpacing)
+
+        // アプリのページの後ろにつながるときは、グローバルの最初のページの前だけ離す
+        let app = MenuBarCheatSheet(frontApp: Self.xcode, configuration: configuration)
+        let start = try #require(app.globalPagesStart)
+        let appPages = try Self.xcodeProfile(configuration).pages.count
+        #expect(start == appPages)
+        #expect(app.pageCount == start + 3)
+        let offsets = MenuBarCheatSheetLayout(sheet: app, density: .regular).dotOffsets
+        for page in 1..<app.pageCount {
+            let gap = page == start ? metrics.dotSpacing + metrics.pageGroupGap : metrics.dotSpacing
+            #expect(offsets[page] - offsets[page - 1] == metrics.dotSize + gap)
+        }
     }
 
     @Test("寸法: マスは重ならずに収まり、見出しは ‹ › と重ならない。低い画面ではマスを低くする")
@@ -244,7 +252,7 @@ struct ShellCheatSheetTests {
         }
         // メニューが広ければマスも広がる。狭くはしない
         #expect(MenuBarCheatSheetLayout(width: 360, density: .regular).cellFrame(0).width > regular.cellFrame(0).width)
-        // HUD の輪と同じ向き: 上のマスは真ん中の上、左上のマスは左上
+        // ボードと同じ並び（左上から右へ、上の行から）: 上のマスは真ん中の上、左上のマスは左上
         #expect(regular.cellFrame(1).midX == regular.cellFrame(4).midX && regular.cellFrame(1).midY < regular.cellFrame(4).midY)
         #expect(regular.cellFrame(0).midX < regular.cellFrame(4).midX && regular.cellFrame(0).midY < regular.cellFrame(4).midY)
         #expect(MenuBarCheatSheetLayout(width: 100, density: .regular).width == MenuBarCheatSheetLayout.preferredWidth)
@@ -528,25 +536,71 @@ struct ShellCheatSheetTests {
         #expect(window.model.selectedProfile.id == xcode.id)
     }
 
-    /// ボタンの数が 9 でないページも、升目の外周に HUD の円と同じ向きで並べる。12 のページがあれば、どのページも高さは同じ
-    @Test func otherButtonCountsAreLaidOutAroundTheGrid() {
-        for pageLayout in PageLayout.allCases {
-            let layout = MenuBarCheatSheetLayout(density: .regular, pageLayout: pageLayout)
-            let cells = (0..<pageLayout.slotCount).map(layout.cellFrame)
-            for (index, cell) in cells.enumerated() {
-                #expect(cell.width > 0 && layout.gridFrame.contains(cell), "\(pageLayout) \(index)")
-                for other in cells[(index + 1)...] {
-                    #expect(!cell.intersects(other), "\(pageLayout) \(index)")
-                }
+    @Test("ボタンの数が 9 でないページも、ボードと同じ升目（左上から右へ、上の行から）に並べる", arguments: PageLayout.allCases)
+    func cellsFollowTheGridShape(pageLayout: PageLayout) {
+        let shape = pageLayout.gridShape
+        let layout = MenuBarCheatSheetLayout(density: .regular, pageLayout: pageLayout)
+        let cells = (0..<pageLayout.slotCount).map(layout.cellFrame)
+        #expect(cells.count == shape.columns * shape.rows)
+        for (index, cell) in cells.enumerated() {
+            #expect(cell.width > 0 && cell.height > 0 && layout.gridFrame.contains(cell), "\(pageLayout) \(index)")
+            for other in cells[(index + 1)...] {
+                #expect(!cell.intersects(other), "\(pageLayout) \(index)")
             }
-            #expect(layout.cellFrame(pageLayout.slotCount) == .zero)
+            // 同じ行では右へ、次の行は下へ進む（左上が原点）
+            if index % shape.columns > 0 {
+                #expect(cell.minX > cells[index - 1].maxX && cell.minY == cells[index - 1].minY, "\(pageLayout) \(index)")
+            }
+            if index >= shape.columns {
+                #expect(cell.minY > cells[index - shape.columns].maxY && cell.minX == cells[index - shape.columns].minX, "\(pageLayout) \(index)")
+            }
         }
-        // 4: 上・右・下・左
-        let four = MenuBarCheatSheetLayout(density: .regular, pageLayout: .four)
-        #expect(four.cellFrame(0).midY < four.cellFrame(1).midY && four.cellFrame(1).midX > four.cellFrame(3).midX)
-        let nine = MenuBarCheatSheetLayout(density: .regular, pageLayout: .nine, gridSide: 4)
+        // 升目いっぱいに並ぶ: 左上のマスは升目の左上、最後のマスは右下
+        #expect(cells.first?.origin == layout.gridFrame.origin)
+        if let last = cells.last {
+            #expect(abs(last.maxX - layout.gridFrame.maxX) < 0.001 && abs(last.maxY - layout.gridFrame.maxY) < 0.001)
+        }
+        // 見ているページのボタンの数の外は、空の枠
+        #expect(layout.cellFrame(pageLayout.slotCount) == .zero)
+        #expect(layout.cellFrame(-1) == .zero)
+    }
+
+    @Test("高さは升目の行の数で決まる。どのページを見ても変わらないように、全部のページの行の数の上限に合わせる")
+    func heightFollowsTheGridRows() {
+        let nine = MenuBarCheatSheetLayout(density: .regular, pageLayout: .nine)
         let twelve = MenuBarCheatSheetLayout(density: .regular, pageLayout: .twelve)
+        // 9 と 12 はどちらも3行、4・6・8 は2行
+        #expect(nine.gridRows == 3 && twelve.gridRows == 3)
         #expect(nine.height == twelve.height)
-        #expect(MenuBarCheatSheetLayout(density: .regular).height < twelve.height)
+        for pageLayout in [PageLayout.four, .six, .eight] {
+            let short = MenuBarCheatSheetLayout(density: .regular, pageLayout: pageLayout)
+            #expect(short.gridRows == 2)
+            #expect(short.gridFrame.height == short.cellHeight * 2 + MenuBarCheatSheetLayout.cellSpacing)
+            #expect(short.height < nine.height)
+            // 3行のページと並ぶときは、同じ高さにして、マスを高くして埋める
+            let stretched = MenuBarCheatSheetLayout(density: .regular, pageLayout: pageLayout, gridRows: 3)
+            #expect(stretched.height == nine.height)
+            #expect(stretched.cellFrame(0).height > short.cellFrame(0).height)
+            let lastCell = stretched.cellFrame(pageLayout.slotCount - 1)
+            #expect(abs(lastCell.maxY - stretched.gridFrame.maxY) < 0.001)
+        }
+        // 見ているページの行の数より少なくはしない
+        #expect(MenuBarCheatSheetLayout(density: .regular, pageLayout: .nine, gridRows: 2).gridRows == 3)
+        #expect(MenuBarCheatSheetLayout(density: .regular, pageLayout: .nine, gridRows: 2) == nine)
+
+        // 早見表から作るときは、全部のページの行の数の上限。2行のページだけなら低く、3行のページが混ざれば、どのページを見ても同じ高さ
+        let cell = Cell(title: "A", icon: .symbol("star"), action: .openURL(URLAction(url: "example.com")))
+        func page(_ index: Int, _ pageLayout: PageLayout) -> ResolvedPage {
+            ResolvedPage(profileID: UUID(), profileName: "P", pageIndex: index, cells: [cell], layout: pageLayout)
+        }
+        let low = MenuBarCheatSheet(pages: [page(0, .six), page(1, .eight)], globalProfileID: UUID())
+        #expect(MenuBarCheatSheetLayout(sheet: low, density: .regular).gridRows == 2)
+        var mixed = MenuBarCheatSheet(pages: [page(0, .six), page(1, .twelve)], globalProfileID: UUID())
+        let first = MenuBarCheatSheetLayout(sheet: mixed, density: .regular)
+        #expect(first.pageLayout == .six && first.gridRows == 3)
+        mixed.showNextPage()
+        let second = MenuBarCheatSheetLayout(sheet: mixed, density: .regular)
+        #expect(second.pageLayout == .twelve)
+        #expect(second.height == first.height)
     }
 }
