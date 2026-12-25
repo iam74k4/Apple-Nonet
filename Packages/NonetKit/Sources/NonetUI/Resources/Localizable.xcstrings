@@ -207,18 +207,18 @@
         }
       }
     },
-    "%@「%@」" : {
+    "%@の左から %lld 番目" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%1$@: “%2$@”"
+            "value" : "%1$@, spot %2$lld from the left"
           }
         },
         "ja" : {
           "stringUnit" : {
             "state" : "new",
-            "value" : "%1$@「%2$@」"
+            "value" : "%1$@の左から %2$lld 番目"
           }
         }
       }
@@ -499,16 +499,6 @@
         }
       }
     },
-    "%lld時の方向" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%lld o'clock"
-          }
-        }
-      }
-    },
     "%lld番目のマス（%@）" : {
       "localizations" : {
         "en" : {
@@ -525,28 +515,18 @@
         }
       }
     },
-    "%lld（円に %lld と真ん中）" : {
+    "%lld（横%lld × 縦%lld）" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%1$lld (%2$lld in a ring and one in the middle)"
+            "value" : "%1$lld (%2$lld across × %3$lld down)"
           }
         },
         "ja" : {
           "stringUnit" : {
             "state" : "new",
-            "value" : "%1$lld（円に %2$lld と真ん中）"
-          }
-        }
-      }
-    },
-    "%lld（円に並べる）" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%lld (in a ring)"
+            "value" : "%1$lld（横%2$lld × 縦%3$lld）"
           }
         }
       }
@@ -562,22 +542,42 @@
         }
       }
     },
-    "9つのボタンを開いている間、ポインタの移動とクリックを前面のアプリに渡さない" : {
+    "1回目のタップでは実行せず、ボタンの色が変わります。同じボタンをもう一度タップすると実行します。押し間違えると困るボタン（送信・ゴミ箱に入れるなど）に。" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Keep pointer movement and clicks from reaching the front app while the nine buttons are open"
+            "value" : "The first tap doesn't run the button; it changes color instead. Tap the same button again to run it. For buttons you don't want to hit by mistake, such as Send or Move to Trash."
           }
         }
       }
     },
-    "9つのボタンを開いている間だけ、キーが押されたことを知る（押されたら閉じる）" : {
+    "2本指で横にスワイプ: ページ　4本指でタップ: 閉じる" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Notice key presses only while the nine buttons are open (a key press closes them)"
+            "value" : "2-finger swipe: pages  ·  4-finger tap: close"
+          }
+        }
+      }
+    },
+    "4本指でタップ" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Four-finger tap"
+          }
+        }
+      }
+    },
+    "4本指でタップ: 閉じる" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "4-finger tap: close"
           }
         }
       }
@@ -743,16 +743,6 @@
         }
       }
     },
-    "HUD と画面の下の通知を 1.25 倍にします" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Shows the HUD and the notices at the bottom of the screen at 1.25×"
-          }
-        }
-      }
-    },
     "HUD の位置" : {
       "extractionState" : "stale",
       "localizations" : {
@@ -760,42 +750,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "HUD position"
-          }
-        }
-      }
-    },
-    "HUD の図" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "HUD diagram"
-          }
-        }
-      }
-    },
-    "HUD の図。目標は%@の「%@」です。" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "HUD diagram. The target is “%2$@” at the %1$@."
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "new",
-            "value" : "HUD の図。目標は%1$@の「%2$@」です。"
-          }
-        }
-      }
-    },
-    "HUD の図。目標はアイコンの輪の外です。" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "HUD diagram. The target is outside the ring of icons."
           }
         }
       }
@@ -1311,16 +1265,6 @@
         }
       }
     },
-    "macOS の「強めのクリック」がオフです" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Force Click is off in macOS"
-          }
-        }
-      }
-    },
     "macOS のスクリーンショットの保存先（⇧⌘5 の「オプション」で選んだ場所。既定はデスクトップ）から、最近のものを新しい順に5枚並べます。クリックすると画像をコピーし、ドラッグするとそのまま添付できます。初めて使うときに、macOS がそのフォルダを読む許可を求めます。" : {
       "extractionState" : "stale",
       "localizations" : {
@@ -1572,16 +1516,6 @@
         }
       }
     },
-    "「%@」で離しました。やめるときは、ポインタをアイコンの輪の外まで動かしてから離してください。" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "You lifted on “%@”. To cancel, move the pointer outside the ring of icons and lift there."
-          }
-        }
-      }
-    },
     "「%@」というショートカットは見つかりません" : {
       "localizations" : {
         "en" : {
@@ -1638,6 +1572,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Delete the “%@” profile?"
+          }
+        }
+      }
+    },
+    "「%@」をタップしました。閉じるときは、何も押さずに4本指でタップしてください。" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "You tapped “%@”. To close the board, tap with four fingers without tapping a button."
           }
         }
       }
@@ -1808,12 +1752,12 @@
         }
       }
     },
-    "うまく開かないときは、指を1本だけ置いて、2回目のカチッと感じるまで強く押し込み、そのまま少し止めてください。システム設定 › トラックパッド の「強めのクリックと触覚フィードバック」がオフだと開きません。" : {
+    "うまく開かないときは、4本の指をそろえて同時に置き、すぐに離してください。押し込んだり、置いたまま動かしたりすると開きません。" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "If it doesn't open, rest just one finger, press firmly until you feel a second click, and hold for a moment. It won't open while Force Click and haptic feedback is off in System Settings › Trackpad."
+            "value" : "If it doesn't open, put four fingers down together and lift them right away. It won't open if you press down or move your fingers while they are down."
           }
         }
       }
@@ -2061,16 +2005,6 @@
         }
       }
     },
-    "このマスで指を少し長く止めてから離したときだけ実行します。HUD のマスの縁が一周したら、離すと実行します。" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Runs only if you hold your finger on this button a little longer before lifting. When the outline in the HUD goes all the way around, lift to run."
-          }
-        }
-      }
-    },
     "このマスは、縁が一周するまで少し止めてから離してください。" : {
       "extractionState" : "stale",
       "localizations" : {
@@ -2223,6 +2157,26 @@
         }
       }
     },
+    "しばらく触れなかったので、ボードを閉じました。もう一度4本指でタップして開き、トラックパッドの%@を1本指でタップしてください。" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The board closed because the trackpad wasn't touched for a while. Tap with four fingers to open it again, then tap the trackpad at the %@ with one finger."
+          }
+        }
+      }
+    },
+    "しばらく触れなかったので、ボードを閉じました。もう一度4本指でタップして開き、続けてもう一度4本指でタップしてください。" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The board closed because the trackpad wasn't touched for a while. Tap with four fingers to open it again, then tap with four fingers once more."
+          }
+        }
+      }
+    },
     "しまう" : {
       "localizations" : {
         "en" : {
@@ -2284,16 +2238,6 @@
         }
       }
     },
-    "そのまま止めて待つ" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Keep your finger still"
-          }
-        }
-      }
-    },
     "たった今" : {
       "localizations" : {
         "en" : {
@@ -2304,32 +2248,22 @@
         }
       }
     },
-    "できました。アイコンで指を離すと実行します。" : {
+    "できました。ボタンと同じ場所をタップすると実行します。" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Done. Lifting on an icon runs it."
+            "value" : "Done. Tapping the same spot as a button runs it."
           }
         }
       }
     },
-    "できました。迷ったらアイコンの輪の外で離せば、何も実行しません。" : {
+    "できました。迷ったら、4本指でタップするかキーを押せば、何も実行せずに閉じます。" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Done. If you change your mind, lift outside the ring of icons and nothing runs."
-          }
-        }
-      }
-    },
-    "どのアイコンを狙ったか分からない場所で離したので、実行しませんでした。ポインタをアイコンに重ねてから離してください。" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Nothing ran, because you lifted where it wasn't clear which icon you meant. Move the pointer onto the icon before lifting."
+            "value" : "Done. If you change your mind, tap with four fingers or press a key to close the board without running anything."
           }
         }
       }
@@ -2429,22 +2363,42 @@
         }
       }
     },
-    "まだ輪の外で離していません。ポインタをアイコンの輪の外まで動かしてから離してください。" : {
+    "もう一度4本指でタップしてボードを開き、今度は何も押さずに、もう一度4本指でタップしてください。何も実行せずに閉じます。" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "You haven't lifted outside the ring yet. Move the pointer outside the ring of icons and lift there."
+            "value" : "Tap with four fingers to open the board again, and this time tap with four fingers once more without tapping a button. The board closes without running anything."
           }
         }
       }
     },
-    "もう一度強く押し込んで HUD を開き、今度はポインタをアイコンの輪の外まで動かしてから離してください。何も実行せずに閉じます。" : {
+    "もう一度タップ" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Press firmly again to open the HUD. This time move the pointer outside the ring of icons, then lift your finger. The buttons close without running anything."
+            "value" : "Tap again"
+          }
+        }
+      }
+    },
+    "もう一度タップして実行" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tap twice to run"
+          }
+        }
+      }
+    },
+    "もう一度タップすると実行" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tap again to run"
           }
         }
       }
@@ -2526,16 +2480,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Icon type"
-          }
-        }
-      }
-    },
-    "アイコンの輪の外で離すと、何も実行せずに閉じます。「%@」まで動かしてから離してください。" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Lifting outside the ring of icons closes the buttons without running anything. Move to “%@” and lift there."
           }
         }
       }
@@ -2896,12 +2840,12 @@
         }
       }
     },
-    "オフにすると、トラックパッドを強く押し込んでも、9つのアイコン（HUD）が開きません（ふつうのクリックになります）" : {
+    "オフにすると、トラックパッドを4本指でタップしても、ボタンのボード（HUD）が開きません" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "When off, pressing firmly on the trackpad doesn't open the nine icons (the HUD); it's an ordinary click"
+            "value" : "When off, tapping the trackpad with four fingers doesn't open the button board (HUD)"
           }
         }
       }
@@ -2946,6 +2890,16 @@
         }
       }
     },
+    "キーかクリックでボードを閉じました。もう一度4本指でタップして開き、トラックパッドの%@を1本指で軽くタップしてください。" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A key press or a click closed the board. Tap with four fingers to open it again, then tap the trackpad lightly at the %@ with one finger."
+          }
+        }
+      }
+    },
     "キーの表記" : {
       "localizations" : {
         "en" : {
@@ -2962,6 +2916,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Couldn't read the keys. Type them like ⌘B, ⇧⌘4 or ⌘L → ⌘C."
+          }
+        }
+      }
+    },
+    "キーやクリックでも閉じますが、ここでは4本指のタップで閉じてみてください。もう一度4本指でタップして開き、続けてもう一度4本指でタップします。" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A key press or a click closes it too, but try closing it with a four-finger tap here. Tap with four fingers to open it again, then tap with four fingers once more."
           }
         }
       }
@@ -3828,36 +3792,6 @@
         }
       }
     },
-    "トラックパッドのどこかに指を1本置いて強く押し込み（2回目のカチッまで）、そのまま少し止めると、ポインタの周りに9つのアイコン（HUD）が開きます。力を抜いて指を置いたまま滑らせ、ポインタを「%@」の上へ動かして、そこで離してください。アイコンの意味に迷ったら、向けたまま少し止めると名前が出ます。" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Rest one finger anywhere on the trackpad, press firmly until you feel a second click, and hold for a moment: nine icons (the HUD) open around the pointer. Ease off the press, keep your finger down and slide to move the pointer onto “%@”, then lift your finger there. If you're unsure what an icon does, keep pointing at it for a moment and its name appears."
-          }
-        }
-      }
-    },
-    "トラックパッドのどこかに指を1本置いて強く押し込み（2回目のカチッまで）、そのまま少し止めると、ポインタの周りに9つのアイコン（HUD）が開きます。力を抜いて指を置いたまま滑らせ、ポインタを「%@」の上へ動かして、そこで離してください。アイコンの意味に迷ったら、向けたまま少し止めると名前が出ます。このマスは、縁が一周するまで少し止めてから離してください。" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Rest one finger anywhere on the trackpad, press firmly until you feel a second click, and hold for a moment: nine icons (the HUD) open around the pointer. Ease off the press, keep your finger down and slide to move the pointer onto “%@”, then lift your finger there. If you're unsure what an icon does, keep pointing at it for a moment and its name appears. For this button, hold your finger on it until its outline goes all the way around, then lift."
-          }
-        }
-      }
-    },
-    "トラックパッドのどこかを強く押し込んで少し止めると、アプリごとに変わる9つのボタンが開きます" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Press firmly anywhere on the trackpad and hold for a moment to open nine buttons that change with each app"
-          }
-        }
-      }
-    },
     "トラックパッドのどこかを強く押し込んで少し止めると、ポインタの周りに HUD が開きます。力を抜いて指を滑らせ、アイコンで離すと実行し、輪の外で離すかキーを押すとやめます。輪のすぐ外の右か左で止めるとページが、下で止めるとグローバルのページに変わります。" : {
       "extractionState" : "stale",
       "localizations" : {
@@ -3865,36 +3799,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Press firmly anywhere on the trackpad and hold for a moment to open the HUD around the pointer. Ease off and slide: lift on an icon to run it; lift outside the ring or press any key to cancel. Hold the pointer just outside the ring to the right or left to change pages, or below it for the Global pages."
-          }
-        }
-      }
-    },
-    "トラックパッドのどこかを強く押し込んで少し止めると、ポインタの周りに HUD が開きます。力を抜いて指を滑らせ、アイコンで離すと実行し、輪の外で離すかキーを押すとやめます。輪のすぐ外の右か左で止めるとページが、下で止めるとユーティリティに、上で止めるとグローバルのページに変わります。" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Press firmly anywhere on the trackpad and hold for a moment to open the HUD around the pointer. Ease off and slide: lift on an icon to run it; lift outside the ring or press any key to cancel. Hold the pointer just outside the ring to the right or left to change pages, below it for Utilities, or above it for the Global pages."
-          }
-        }
-      }
-    },
-    "トラックパッドのどこかを強く押し込んで止めます。押し込んでいる間のクリックは Nonet が預かります" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Press firmly anywhere on the trackpad and hold. Nonet holds on to that click while you press."
-          }
-        }
-      }
-    },
-    "トラックパッドの上の縁から指を下へ滑らせます。感圧タッチでないトラックパッドや、強く押すのがつらいときに。クリックは預かりません" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Slide a finger down from the top edge of the trackpad. For trackpads without Force Touch, or if pressing firmly is uncomfortable. Clicks aren't held."
           }
         }
       }
@@ -3910,22 +3814,64 @@
         }
       }
     },
-    "トラックパッドの設定を開く" : {
+    "トラックパッドを4本指でタップしても、ボタンのボード（HUD）は開きません" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Open Trackpad Settings"
+            "value" : "Tapping the trackpad with four fingers doesn't open the button board (HUD)"
           }
         }
       }
     },
-    "トラックパッドを強く押し込んでも、9つのアイコン（HUD）は開きません" : {
+    "トラックパッドを4本指でタップすると、アプリごとに変わるボタンのボードが開きます" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Pressing firmly on the trackpad won't open the nine icons (the HUD)"
+            "value" : "Tap the trackpad with four fingers to open a board of buttons that changes with each app"
+          }
+        }
+      }
+    },
+    "トラックパッドを4本指で軽くタップすると、画面の中央にボタンのボードが開きます。ボードはトラックパッドと同じ形です。押したいボタンと同じ場所を1本指でタップすると実行します。2本指で横にスワイプするとページが変わり、もう一度4本指でタップするかキーを押すと閉じます。" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tap the trackpad lightly with four fingers to open the button board in the middle of the screen. The board has the same shape as the trackpad. Tap the same spot as the button you want with one finger to run it. Swipe sideways with two fingers to change pages, and tap with four fingers again or press a key to close."
+          }
+        }
+      }
+    },
+    "トラックパッドを4本指で軽くタップすると（押し込みません）、画面の中央にボタンのボード（HUD）が開きます。ボードはトラックパッドと同じ形です。「%@」は%@にあるので、トラックパッドの%@を1本指でタップしてください。" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tap the trackpad lightly with four fingers (don't press down) and a board of buttons (the HUD) opens in the middle of the screen. The board has the same shape as the trackpad. “%1$@” is at the %2$@, so tap the trackpad at the %3$@ with one finger."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "トラックパッドを4本指で軽くタップすると（押し込みません）、画面の中央にボタンのボード（HUD）が開きます。ボードはトラックパッドと同じ形です。「%1$@」は%2$@にあるので、トラックパッドの%3$@を1本指でタップしてください。"
+          }
+        }
+      }
+    },
+    "トラックパッドを4本指で軽くタップすると（押し込みません）、画面の中央にボタンのボード（HUD）が開きます。ボードはトラックパッドと同じ形です。「%@」は%@にあるので、トラックパッドの%@を1本指でタップしてください。このボタンは、1回目のタップで色が変わり、もう一度タップすると実行します。" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tap the trackpad lightly with four fingers (don't press down) and a board of buttons (the HUD) opens in the middle of the screen. The board has the same shape as the trackpad. “%1$@” is at the %2$@, so tap the trackpad at the %3$@ with one finger. This button changes color on the first tap and runs when you tap it again."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "トラックパッドを4本指で軽くタップすると（押し込みません）、画面の中央にボタンのボード（HUD）が開きます。ボードはトラックパッドと同じ形です。「%1$@」は%2$@にあるので、トラックパッドの%3$@を1本指でタップしてください。このボタンは、1回目のタップで色が変わり、もう一度タップすると実行します。"
           }
         }
       }
@@ -4344,6 +4290,16 @@
         }
       }
     },
+    "ページが2つ以上あるときは、ボードを開いたまま2本指で横にスワイプすると、次のページに変わります。" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "When there are two or more pages, swipe sideways with two fingers while the board is open to go to the next page."
+          }
+        }
+      }
+    },
     "ページの削除" : {
       "localizations" : {
         "en" : {
@@ -4475,12 +4431,88 @@
         }
       }
     },
+    "ボタンを押す前に閉じました。もう一度4本指でタップして開き、トラックパッドの%@を1本指でタップしてください。" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The board closed before a button was tapped. Tap with four fingers to open it again, then tap the trackpad at the %@ with one finger."
+          }
+        }
+      }
+    },
     "ボタン入り:" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "With buttons:"
+          }
+        }
+      }
+    },
+    "ボードと画面の下の通知を 1.25 倍にします" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Shows the board and the notices at the bottom of the screen at 1.25×"
+          }
+        }
+      }
+    },
+    "ボードの図" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Board diagram"
+          }
+        }
+      }
+    },
+    "ボードの図。4本指でタップして閉じます。" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Board diagram. Tap with four fingers to close."
+          }
+        }
+      }
+    },
+    "ボードの図。目標は%@の「%@」です。" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Board diagram. The target is “%2$@” at the %1$@."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "ボードの図。目標は%1$@の「%2$@」です。"
+          }
+        }
+      }
+    },
+    "ボードを開いている間、トラックパッドの操作（ポインタの移動とクリック）を前面のアプリに渡さない" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Keep trackpad input (pointer movement and clicks) from reaching the front app while the board is open"
+          }
+        }
+      }
+    },
+    "ボードを開いている間だけ、キーが押されたことを知る（押されたら閉じる）" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Notice key presses only while the board is open (a key press closes it)"
           }
         }
       }
@@ -5187,6 +5219,16 @@
         }
       }
     },
+    "上の段" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "top row"
+          }
+        }
+      }
+    },
     "上の縁から指を下へ滑らせると、ポインタの周りに HUD が開きます。アイコンで指を離すと実行し、輪の外で離すかキーを押すとやめます。輪のすぐ外の右か左で止めるとページが、上で止めると上のページ（最初はユーティリティ）に、下で止めるとグローバルのページに変わります。" : {
       "extractionState" : "stale",
       "localizations" : {
@@ -5205,26 +5247,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Slide a finger down from the top edge to open the HUD around the pointer. Lift on an icon to run it; lift outside the ring or press any key to cancel. Hold the pointer just outside the ring to the right or left to change pages, below it for Utilities, or above it for the Global pages."
-          }
-        }
-      }
-    },
-    "上の縁から滑らせる" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Slide from the top edge"
-          }
-        }
-      }
-    },
-    "上の縁から滑らせる開き方にする" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Use the Top-Edge Slide"
           }
         }
       }
@@ -5269,6 +5291,16 @@
         }
       }
     },
+    "下の段" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "bottom row"
+          }
+        }
+      }
+    },
     "両方" : {
       "localizations" : {
         "en" : {
@@ -5296,6 +5328,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Medium"
+          }
+        }
+      }
+    },
+    "中の段" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "middle row"
           }
         }
       }
@@ -5400,12 +5442,42 @@
         }
       }
     },
+    "何も押さずに、閉じる" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Close without tapping a button"
+          }
+        }
+      }
+    },
     "作業フォルダはプロジェクトのフォルダ（分からなければホーム）。裏で実行するときはログインシェル（zsh -l）で動き、PATH はターミナルと同じもの（Nonet の起動時に ~/.zshrc まで読んで調べたもの）を使います。~/.zshrc のエイリアスや関数を使えるのは、ターミナルで実行するときだけです。" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "The working directory is the project folder, or your home folder if there isn't one. Background scripts run in a login shell (zsh -l) with the same PATH as Terminal, which Nonet reads (including ~/.zshrc) when it opens. Aliases and functions from ~/.zshrc work only when the script runs in Terminal."
+          }
+        }
+      }
+    },
+    "使い方" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "How to use"
+          }
+        }
+      }
+    },
+    "使い方とボード" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Usage and board"
           }
         }
       }
@@ -5949,36 +6021,6 @@
         }
       }
     },
-    "奥の端から 13mm ほどに置いた指を、1秒のうちに 4mm ほど下へ。縁から滑らせても開かないことがあるときに" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "A finger placed within about 13 mm of the far edge, moved about 4 mm down within 1 second. For when sliding from the edge sometimes doesn't open the buttons"
-          }
-        }
-      }
-    },
-    "奥の端から 6mm ほどに置いた指を、0.4秒のうちに 7mm ほど下へ。ふだんのポインタ操作で開いてしまうときに" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "A finger placed within about 6 mm of the far edge, moved about 7 mm down within 0.4 seconds. For when ordinary pointer moves open the buttons"
-          }
-        }
-      }
-    },
-    "奥の端から 9mm ほどに置いた指を、0.6秒のうちに 5mm ほど下へ" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "A finger placed within about 9 mm of the far edge, moved about 5 mm down within 0.6 seconds"
-          }
-        }
-      }
-    },
     "完了" : {
       "localizations" : {
         "en" : {
@@ -6120,16 +6162,6 @@
         }
       }
     },
-    "少し長く止めてから実行" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Hold before running"
-          }
-        }
-      }
-    },
     "左" : {
       "localizations" : {
         "en" : {
@@ -6188,66 +6220,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Strong"
-          }
-        }
-      }
-    },
-    "強く押し込む" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Firm press"
-          }
-        }
-      }
-    },
-    "強く押し込んでから 0.1秒ほどで開きます。止めて待つのがもどかしいときに" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Opens about 0.1 seconds after you press firmly. For when holding still feels slow"
-          }
-        }
-      }
-    },
-    "強く押し込んでから 0.25秒ほど止めると開きます" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Opens after you press firmly and hold for about 0.25 seconds"
-          }
-        }
-      }
-    },
-    "強く押し込んでから 0.5秒ほど止めると開きます。強めにクリックする癖があって、思わず開いてしまうときに" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Opens after you press firmly and hold for about 0.5 seconds. For when you tend to click hard and open the buttons by accident"
-          }
-        }
-      }
-    },
-    "強く押し込んでも、上の縁から滑らせても開きます" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Either a firm press or a slide from the top edge opens the buttons."
-          }
-        }
-      }
-    },
-    "強く押し込んでも開きません。システム設定 › トラックパッド で「強めのクリックと触覚フィードバック」をオンにしてください" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Pressing firmly won't open the buttons. Turn on Force Click and haptic feedback in System Settings › Trackpad."
           }
         }
       }
@@ -6345,16 +6317,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Menu item to choose"
-          }
-        }
-      }
-    },
-    "指を1本にして、マスまで滑らせてから離してください。何も実行しませんでした。" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Use one finger, slide to a button and lift there. Nothing ran."
           }
         }
       }
@@ -6674,16 +6636,6 @@
         }
       }
     },
-    "次は、輪のすぐ外の下で少し止めてみてください。どのアプリの前でも「%@」が開きます。右か左で止めるとページが変わります。" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Next, try holding the pointer just below the ring. “%@” opens in front of any app. Hold it to the right or left to change pages."
-          }
-        }
-      }
-    },
     "次へ" : {
       "localizations" : {
         "en" : {
@@ -6720,36 +6672,6 @@
         }
       }
     },
-    "止めると「%@」へ" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Hold for “%@”"
-          }
-        }
-      }
-    },
-    "止めるとアプリのページへ" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Hold for the app's pages"
-          }
-        }
-      }
-    },
-    "止めるとグローバルのページへ" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Hold for the global pages"
-          }
-        }
-      }
-    },
     "止めると上のページへ" : {
       "extractionState" : "stale",
       "localizations" : {
@@ -6757,36 +6679,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Hold for the page above"
-          }
-        }
-      }
-    },
-    "止めると下のページへ" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Hold for the page below"
-          }
-        }
-      }
-    },
-    "止めると前のページ" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Hold for the previous page"
-          }
-        }
-      }
-    },
-    "止めると次のページ" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Hold for the next page"
           }
         }
       }
@@ -7011,16 +6903,6 @@
         }
       }
     },
-    "真ん中で離すとやめます" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Let go in the middle to cancel"
-          }
-        }
-      }
-    },
     "知らせ" : {
       "extractionState" : "stale",
       "localizations" : {
@@ -7094,16 +6976,6 @@
         }
       }
     },
-    "空きマスでは何も起きません。「%@」まで滑らせてから離してください。" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Nothing happens on an empty button. Slide to “%@” and lift there."
-          }
-        }
-      }
-    },
     "終わるまで待ちます。出力があれば結果のパネルに出し（出したくないときは > /dev/null）、失敗したらエラーの最後を表示します" : {
       "localizations" : {
         "en" : {
@@ -7124,12 +6996,12 @@
         }
       }
     },
-    "終了すると、もう一度 Nonet を開くまで、トラックパッドを強く押し込んでも HUD が開かなくなります。ウインドウを閉じるだけなら ⌘W を使ってください。" : {
+    "終了すると、もう一度 Nonet を開くまで、トラックパッドを4本指でタップしても、ボタンのボードが開かなくなります。ウインドウを閉じるだけなら ⌘W を使ってください。" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "After you quit, pressing firmly on the trackpad won't open the HUD until you open Nonet again. To close just the window, press ⌘W."
+            "value" : "After you quit, tapping the trackpad with four fingers won't open the button board until you open Nonet again. To close just the window, press ⌘W."
           }
         }
       }
@@ -7875,66 +7747,6 @@
         }
       }
     },
-    "輪のすぐ外の右か左で少し止めると、ページが変わります。" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Hold the pointer just outside the ring to the right or left to change pages."
-          }
-        }
-      }
-    },
-    "輪の上で止めると開くページ" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Page that opens when you hold above the ring"
-          }
-        }
-      }
-    },
-    "輪の下で止めると開くページ" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Pages that open when you hold below the ring"
-          }
-        }
-      }
-    },
-    "輪の右・左で止めて送るページ" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Pages you move through by holding to the right or left of the ring"
-          }
-        }
-      }
-    },
-    "輪の外で離して、やめる" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Cancel outside the ring"
-          }
-        }
-      }
-    },
-    "輪の外で離す" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Lift outside the ring"
-          }
-        }
-      }
-    },
     "追加" : {
       "localizations" : {
         "en" : {
@@ -7961,16 +7773,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Keys to send"
-          }
-        }
-      }
-    },
-    "通りかかっただけのマスは実行しません。マスで少し止めてから離してください。" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "A button you only slid across doesn't run. Stay on the button for a moment, then lift."
           }
         }
       }
@@ -8126,42 +7928,22 @@
         }
       }
     },
-    "開いたとき・隣のアイコンに移ったとき・実行したときに、トラックパッドが軽く振動します（感圧タッチのトラックパッドだけ）" : {
+    "開いたとき・ボタンに触れたとき・実行したときに、トラックパッドが軽く振動します（感圧タッチのトラックパッドだけ）" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "The trackpad gives a light tick when the buttons open, when you move to another icon and when a button runs (Force Touch trackpads only)"
+            "value" : "The trackpad gives a light tick when the board opens, when you touch a button and when a button runs (Force Touch trackpads only)"
           }
         }
       }
     },
-    "開いて、マスで離す" : {
+    "開いて、ボタンをタップする" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Open and lift on a button"
-          }
-        }
-      }
-    },
-    "開きやすい" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "High"
-          }
-        }
-      }
-    },
-    "開きやすさ" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Open sensitivity"
+            "value" : "Open and tap a button"
           }
         }
       }
@@ -8172,26 +7954,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Open with"
-          }
-        }
-      }
-    },
-    "開き方と HUD" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Opening and HUD"
-          }
-        }
-      }
-    },
-    "開き方とやめ方" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "How to open and cancel"
           }
         }
       }
@@ -8293,26 +8055,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Lift to place it here"
-          }
-        }
-      }
-    },
-    "離すとやめる" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Lift to cancel"
-          }
-        }
-      }
-    },
-    "離すと実行" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Lift to run"
           }
         }
       }

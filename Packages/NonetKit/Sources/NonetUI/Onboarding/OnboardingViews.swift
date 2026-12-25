@@ -228,9 +228,9 @@ struct OnboardingWelcomeStep: View {
                     .font(.system(size: 13))
                     .fixedSize(horizontal: false, vertical: true)
                 VStack(alignment: .leading, spacing: 6) {
-                    // 上の一行と同じ呼び方（9つのボタン）にする
-                    OnboardingBullet(Text("9つのボタンを開いている間、ポインタの移動とクリックを前面のアプリに渡さない", bundle: .module))
-                    OnboardingBullet(Text("9つのボタンを開いている間だけ、キーが押されたことを知る（押されたら閉じる）", bundle: .module))
+                    // 練習の画面と同じ呼び方（ボード）にする
+                    OnboardingBullet(Text("ボードを開いている間、トラックパッドの操作（ポインタの移動とクリック）を前面のアプリに渡さない", bundle: .module))
+                    OnboardingBullet(Text("ボードを開いている間だけ、キーが押されたことを知る（押されたら閉じる）", bundle: .module))
                     OnboardingBullet(Text("設定したキー入力を送る・メニュー項目を押す・選択中のテキストを読む", bundle: .module))
                 }
                 Text("入力した文字の内容は記録も送信もしません。設定は Mac の中だけに保存します。", bundle: .module)

@@ -50,11 +50,11 @@ public struct GridShape: Equatable, Hashable, Sendable {
     public static let nine = GridShape(columns: 3, rows: 3)
 }
 
-/// 指のいる場所。9マスのどれかか、その外側の枠（外枠。insets の部分）
+/// 指のいる場所。升目のマスのどれかか、その外側の枠（外枠。insets の部分。ボードは insets が無いので、外枠は無い）
 public enum GridZone: Equatable, Sendable {
-    /// マス（0〜8）
+    /// マス（左上から右へ、上の行から数えた番号）
     case cell(Int)
-    /// 外枠。ここで指を離すと何もせずに閉じる
+    /// 外枠。マスではないので、ここのタップは何も実行しない
     case frame
 
     public var cell: Int? {
@@ -63,25 +63,19 @@ public enum GridZone: Equatable, Sendable {
     }
 }
 
-/// 外枠のうち、指を止めると切り替える側。左は前のページ、右は次のページ（どちらも同じ層の中で、端からは反対の端へ回る）。
-/// 上下は3段（グローバルの層・真ん中の層・下のページ）を1段ずつ移る: 真ん中の層（アプリの層、無ければグローバルの層）から、
-/// 上はグローバルの層へ（アプリの層があるときだけ。SessionConfiguration.layerStart）、下は下のページへ（SessionConfiguration.belowStart）。
-/// 上下へ移った先からは、反対の向きで真ん中の層へ戻る
+/// ページを送る向き（2本指の横スワイプ）。左は前のページ、右は次のページ。全部のページが1つの輪で、端からは反対の端へ回る
 public enum PageEdge: Equatable, Sendable {
     case left
     case right
-    case up
-    case down
 
-    /// 左右に1ページ送った先。layer（ページの範囲）の中で輪になる: 最後のページの右は最初のページ、最初のページの左は最後のページ。
-    /// 上下、layer が1ページだけ、page が layer の外なら nil
-    func neighbor(of page: Int, in layer: Range<Int>) -> Int? {
-        guard layer.count > 1, layer.contains(page) else { return nil }
-        let offset = page - layer.lowerBound
+    /// 1ページ送った先。pages（ページの範囲）の中で輪になる: 最後のページの右は最初のページ、最初のページの左は最後のページ。
+    /// pages が1ページだけ、page が pages の外なら nil
+    func neighbor(of page: Int, in pages: Range<Int>) -> Int? {
+        guard pages.count > 1, pages.contains(page) else { return nil }
+        let offset = page - pages.lowerBound
         switch self {
-        case .right: return layer.lowerBound + (offset + 1) % layer.count
-        case .left: return layer.lowerBound + (offset + layer.count - 1) % layer.count
-        case .up, .down: return nil
+        case .right: return pages.lowerBound + (offset + 1) % pages.count
+        case .left: return pages.lowerBound + (offset + pages.count - 1) % pages.count
         }
     }
 }
@@ -105,8 +99,8 @@ public struct GridMapper: Equatable, Sendable {
     static let maxMarginInCells = 0.5 - 1e-9
     /// 指を離しても実行しない、内側の境界の線の片側の幅（トラックパッドの幅・奥行きを 1 とした割合）。
     /// 線の上で離した指はどちらのマスを狙ったのか分からないので、隣のマスを実行するより何もしないほうがよい。
-    /// - 外枠（GridInsets.cancelFrame）の内側のマスは幅 0.26・奥行き 0.227 ほどなので、1本の線の帯は幅 0.03、
-    ///   マスのおよそ 12〜13%。両側に線がある中央のマスでも、幅・奥行きとも 9 割ほど残る
+    /// - 3×3 のマスは幅・奥行きとも 0.33 ほどなので、1本の線の帯（両側で 0.03）はマスの 9% ほど。
+    ///   両側に線がある中央のマスでも、幅・奥行きとも 9 割ほど残る
     /// - ヒステリシス（0.03）の半分。ヒステリシスの幅は、来た向きでどちらのマスにもなる（どちらとも言える）位置で、
     ///   帯はその内側に収める（滑らせて選ぶときに隣のマスに切り替わる位置より遠くは拒まない）
     /// - 幅 15cm ほどのトラックパッドで線の両側 2mm ほど（奥行き 10cm ほどで 1.5mm）。線のほぼ真上で離した指だけを拒む。
@@ -162,21 +156,6 @@ public struct GridMapper: Equatable, Sendable {
 
     public func isInBoundaryBand(_ point: TouchPoint) -> Bool {
         isInBoundaryBand(x: point.x, y: point.y)
-    }
-
-    /// 外枠のうち、止めると切り替える側。9マスの行の横の左右の外枠はページ、列の上下の外枠は層。四隅は含めない（どの側でもない）。
-    /// 開いた直後の指は上の外枠にいるが、動かすまでは止めているとは数えない（SessionState の openAnchor）。
-    /// 外枠かどうかは zone で確かめてから呼ぶ
-    public func pagingEdge(x: Double, y: Double) -> PageEdge? {
-        if y >= insets.bottom, y <= 1 - insets.top {
-            if x < insets.left { return .left }
-            if x > 1 - insets.right { return .right }
-        }
-        if x >= insets.left, x <= 1 - insets.right {
-            if y > 1 - insets.top { return .up }
-            if y < insets.bottom { return .down }
-        }
-        return nil
     }
 
     /// 9マスの範囲（外枠の内側）に入っているか。margin だけ内側（負なら外側）に狭めた範囲で確かめる。境目ちょうどは中。NaN は外

@@ -271,12 +271,12 @@
         }
       }
     },
-    "Nonet のウインドウが前面のときは、9マスは開きません" : {
+    "Nonet のウインドウが前面のときは、ボードは開きません" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "The nine buttons don't open while a Nonet window is in front"
+            "value" : "The board doesn't open while a Nonet window is in front"
           }
         }
       }
@@ -1665,16 +1665,6 @@
         }
       }
     },
-    "ページ %lld" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Page %lld"
-          }
-        }
-      }
-    },
     "ページへ移動" : {
       "localizations" : {
         "en" : {
@@ -2534,16 +2524,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Paste Special"
-          }
-        }
-      }
-    },
-    "思わず開いてしまうときは" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Opening by accident?"
           }
         }
       }
@@ -3469,16 +3449,6 @@
                 }
               }
             }
-          }
-        }
-      }
-    },
-    "設定の「一般」›「開きやすさ」を「控えめ」にすると開きにくくなります" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Set Open sensitivity to Low in Settings › General to make it harder to open."
           }
         }
       }
