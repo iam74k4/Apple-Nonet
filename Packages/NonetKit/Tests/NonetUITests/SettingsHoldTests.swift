@@ -66,7 +66,8 @@ import Testing
         #expect(SettingsText.holdTitle == L10n.ui("もう一度タップして実行"))
         #expect(!SettingsText.holdTitle.hasSuffix("。"))
         #expect(SettingsText.holdDetail == L10n.ui("1回目のタップでは実行せず、ボタンの色が変わります。同じボタンをもう一度タップすると実行します。押し間違えると困るボタン（送信・ゴミ箱に入れるなど）に。"))
-        #expect(SettingsText.holdDetail.hasSuffix("。"))
+        // テストは英語でも走る（英語の訳は "." で終わる）
+        #expect(SettingsText.holdDetail.hasSuffix("。") || SettingsText.holdDetail.hasSuffix("."))
         #expect(!SettingsText.holdDetail.contains("長押し"))
     }
 

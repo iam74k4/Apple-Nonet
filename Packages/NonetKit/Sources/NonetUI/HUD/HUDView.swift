@@ -244,19 +244,33 @@ struct HUDView: View {
         .frame(height: metrics.headerHeight)
     }
 
+    /// ページの見出しと、操作の一言。ボードの幅に入りきらなければ、はみ出させずに、まず一言を「閉じる」だけに短くし、
+    /// 次に見出しをいまのページだけ名前にして（ほかは点）、最後は一言を出さない
     private var footer: some View {
-        let metrics = self.metrics
-        return HStack(spacing: 8 * metrics.scale) {
-            HUDPageTabs(model: model, metrics: metrics, increasedContrast: increasedContrast)
-            Spacer(minLength: 0)
-            Text(HUDAnnouncement.hint(for: model))
-                .font(.system(size: metrics.hintFontSize))
-                .foregroundStyle(Color.white.opacity(increasedContrast ? 0.8 : 0.5))
-                .lineLimit(1)
-                .fixedSize()
-                .accessibilityHidden(true)
+        ViewThatFits(in: .horizontal) {
+            footerRow(namesAllTabs: true, hint: HUDAnnouncement.hint(for: model))
+            footerRow(namesAllTabs: true, hint: HUDAnnouncement.closeHint)
+            footerRow(namesAllTabs: false, hint: HUDAnnouncement.hint(for: model))
+            footerRow(namesAllTabs: false, hint: HUDAnnouncement.closeHint)
+            footerRow(namesAllTabs: false, hint: nil)
         }
         .frame(height: metrics.footerHeight)
+    }
+
+    private func footerRow(namesAllTabs: Bool, hint: String?) -> some View {
+        let metrics = self.metrics
+        return HStack(spacing: 8 * metrics.scale) {
+            HUDPageTabs(model: model, metrics: metrics, increasedContrast: increasedContrast, namesAllTabs: namesAllTabs)
+            Spacer(minLength: 0)
+            if let hint {
+                Text(hint)
+                    .font(.system(size: metrics.hintFontSize))
+                    .foregroundStyle(Color.white.opacity(increasedContrast ? 0.8 : 0.5))
+                    .lineLimit(1)
+                    .fixedSize()
+                    .accessibilityHidden(true)
+            }
+        }
     }
 }
 
@@ -482,10 +496,12 @@ private struct HUDPageTabs: View {
     let model: HUDModel
     let metrics: HUDMetrics
     var increasedContrast = false
+    /// false なら、ページが少なくても、いまのページだけ名前にする（ボードの幅に入りきらないとき）
+    var namesAllTabs = true
 
     var body: some View {
         let tabs = model.tabs
-        let showsNames = tabs.count <= HUDLayout.maxNamedTabs
+        let showsNames = namesAllTabs && tabs.count <= HUDLayout.maxNamedTabs
         HStack(spacing: 0) {
             ForEach(Array(tabs.enumerated()), id: \.offset) { index, tab in
                 tabView(tab, isCurrent: index == model.pageIndex, showsName: showsNames)
@@ -618,7 +634,12 @@ enum HUDAnnouncement {
     static func hint(for model: HUDModel) -> String {
         model.pageCount > 1
             ? String(localized: "2本指で横にスワイプ: ページ　4本指でタップ: 閉じる", bundle: .module)
-            : String(localized: "4本指でタップ: 閉じる", bundle: .module)
+            : closeHint
+    }
+
+    /// 閉じ方だけの一言（ページが1つのときと、長い一言がボードの幅に入りきらないとき）
+    static var closeHint: String {
+        String(localized: "4本指でタップ: 閉じる", bundle: .module)
     }
 
     /// 1回押して確かめを待っているマスに出す一言
