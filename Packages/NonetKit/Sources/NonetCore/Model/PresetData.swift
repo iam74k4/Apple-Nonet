@@ -10,7 +10,7 @@
 // Claude Code は押し間違えるとターミナルのウインドウが開くので、使える Mac でも中央には置かない
 //
 // 押し間違えると困るマス（相手に見える・送ってしまう・取り消せない・時間を失う）は、もう一度タップして実行する
-// （PresetBuilder.holdBeforeRunning。Cell.requiresHold）。そのマスでふつうより長く指を止めてから離すと実行する。
+// （PresetBuilder.holdBeforeRunning。Cell.requiresHold）。1回目のタップでは実行せず、同じマスをもう一度タップすると実行する。
 // 会議のミュートは、咳や物音ですぐに切り替えたいので付けない。開くだけのもの（返信・コミットのシート・共有しない AirDrop の窓）にも付けない
 import Foundation
 

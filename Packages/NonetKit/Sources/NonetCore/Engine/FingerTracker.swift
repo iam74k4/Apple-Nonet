@@ -2,7 +2,7 @@
 import Foundation
 
 /// 触れている指を置いた順に覚える。セッションの外でも動かし続け、
-/// 9マスを開いたときに触れている指（開く動きの指）を知っておけるようにする
+/// ボードを開いたときに触れている指（開く4本指のタップの指）を知っておけるようにする
 struct FingerTracker: Sendable {
     struct Finger: Equatable, Sendable {
         var id: Int
