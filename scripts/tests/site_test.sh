@@ -486,8 +486,8 @@ test_headlines_tell_the_same_story_without_a_trademark() {
   assert_not_contains "$en" "Nothing to set up"
   assert_contains "$ja" "カードもメールアドレスも不要"
   assert_contains "$en" "No card or email needed"
-  assert_contains "$ja" "ポインタの周りに9つのアイコンが開く"
-  assert_contains "$en" "nine icons open around the pointer"
+  assert_contains "$ja" "画面の中央に9つのボタンのボードが開く"
+  assert_contains "$en" "a board of nine buttons opens in the middle of the screen"
   assert_contains "$ja" "14日間"
   assert_contains "$ja" "macOS 14"
 }
@@ -501,13 +501,13 @@ test_pages_state_the_sales_terms() {
   en_terms="$(cat "$ROOT/site/en/terms.html")"
   legal="$(cat "$ROOT/site/tokushoho.html")"
   for text in "購入から30日以内なら、理由を問わず全額返金" "1つのライセンスで、あなたが使うすべての Mac に" "バージョン 1.x のアップデートはすべて無料" \
-    "ベータ版のうちから確かめ" "購入からの日数にかかわらず返金" "家族や同僚が使うときは、1人に1つずつ必要" "輪の外で離せば、やめる" \
+    "ベータ版のうちから確かめ" "購入からの日数にかかわらず返金" "家族や同僚が使うときは、1人に1つずつ必要" "もう一度4本指で、閉じる" \
     'href="guide.html"' "Takanari Okazaki が1人で作っています" "https://opushall.dev"; do
     assert_contains "$ja" "$text" "index.html"
   done
   for text in "Full refund within 30 days, no questions asked" "One license covers every Mac you use" "All 1.x updates are free" \
     "tested from the first beta" "you get a refund no matter when you bought it" "Each person needs their own license" \
-    "Lift outside the ring to cancel" 'href="guide.html"' "an independent Mac developer" "https://opushall.dev"; do
+    "Tap with four fingers again to close" 'href="guide.html"' "an independent Mac developer" "https://opushall.dev"; do
     assert_contains "$en" "$text" "en/index.html"
   done
   assert_not_contains "$en" "any keyboard layout"
@@ -531,17 +531,19 @@ test_pages_state_the_sales_terms() {
   assert_not_contains "$legal" "TODO" "tokushoho.html"
 }
 
-# 操作はトラックパッドだけ（強く押し込んで止めて開き、アイコンで離すと実行、輪の外で離すとやめる）。
-# なくなった操作（トリガーキー・すぐにタップ・角に指を置く）を販売ページとダウンロードのページに書かない
+# 操作はトラックパッドだけ（4本指のタップで開き、ボードのボタンと同じ場所を1本指でタップすると実行、もう一度4本指でタップすると閉じる）。
+# なくなった操作（トリガーキー・角に指を置く・強く押し込んで開く・ポインタの周りのアイコンの輪・輪の外で離してやめる）を
+# 販売ページとダウンロードのページに書かない
 test_pages_describe_only_the_trackpad_controls() {
   local page text
   for page in index.html thanks.html terms.html; do
     text="$(cat "$ROOT/site/$page")"
     case "$page" in
       terms.html) ;;
-      *) assert_contains "$text" "強く押し込" "$page" ;;
+      *) assert_contains "$text" "4本指でタップ" "$page" ;;
     esac
-    for old in "トリガー" "右⌘" "右⌥" "タップ" "角に指" "長押し" "キーを押している間" "キーを押したまま" "マスを押"; do
+    for old in "トリガー" "右⌘" "右⌥" "角に指" "長押し" "キーを押している間" "キーを押したまま" \
+      "強く押し込" "カチッ" "強めのクリック" "ポインタの周り" "アイコンの輪" "輪の外" "上の縁から" "9マス"; do
       assert_not_contains "$text" "$old" "$page"
     done
   done
@@ -549,16 +551,17 @@ test_pages_describe_only_the_trackpad_controls() {
     text="$(cat "$ROOT/site/$page")"
     case "$page" in
       en/terms.html) ;;
-      *) assert_contains "$text" "Press firmly" "$page" ;;
+      *) assert_contains "$text" "with four fingers" "$page" ;;
     esac
-    for old in "trigger" "Trigger" "right ⌘" "Right ⌘" "right ⌥" "Right ⌥" "Hold the key" "hold a key" "Hold a key" "while you hold" "corner of the trackpad" " tap"; do
+    for old in "trigger" "Trigger" "right ⌘" "Right ⌘" "right ⌥" "Right ⌥" "Hold the key" "hold a key" "Hold a key" "while you hold" "corner of the trackpad" \
+      "ress firmly" "second click" "Force Click" "around the pointer" "ring of icons" "outside the ring" "from the top edge"; do
       assert_not_contains "$text" "$old" "$page"
     done
   done
-  assert_contains "$(cat "$ROOT/site/index.html")" "トラックパッドのどこかを強く押し込んで少し止めると"
-  assert_contains "$(cat "$ROOT/site/en/index.html")" "Press firmly anywhere on the trackpad"
-  assert_contains "$(cat "$ROOT/site/thanks.html")" "アイコンの輪の外まで動かして離すと、何も実行せずに閉じます"
-  assert_contains "$(cat "$ROOT/site/en/thanks.html")" "move outside the ring of icons and lift"
+  assert_contains "$(cat "$ROOT/site/index.html")" "トラックパッドを4本指でタップすると、画面の中央に9つのボタンのボードが開く"
+  assert_contains "$(cat "$ROOT/site/en/index.html")" "Tap the trackpad with four fingers, and a board of nine buttons opens"
+  assert_contains "$(cat "$ROOT/site/thanks.html")" "押したいボタンと同じ場所を1本指でタップすると実行し、もう一度4本指でタップすると、何も実行せずに閉じます"
+  assert_contains "$(cat "$ROOT/site/en/thanks.html")" "tap with four fingers again to close it without running anything"
 }
 
 # 「ダウンロード」「無料で試す」はダウンロードのページ（thanks.html）へ。そのページが /download（Worker が最新の DMG へ飛ばす）を開く。
@@ -930,10 +933,10 @@ test_guide_build_treats_hash_lines_as_text() {
   local repo="$TEST_TMP/repo"
   mkdir -p "$repo/docs" "$repo/site/en"
   cp "$ROOT/docs/user-guide.md" "$ROOT/docs/user-guide.en.md" "$ROOT/docs/privacy.md" "$repo/docs/"
-  printf '\n#1 のコツ: 上の縁から\n\n<!--\n## 書きかけの節\n-->\n' >>"$repo/docs/user-guide.md"
+  printf '\n#1 のコツ: 4本指で\n\n<!--\n## 書きかけの節\n-->\n' >>"$repo/docs/user-guide.md"
   build_guide --root "$repo"
   assert_status 0
-  assert_contains "$(cat "$repo/site/guide.html")" "<p>#1 のコツ: 上の縁から</p>"
+  assert_contains "$(cat "$repo/site/guide.html")" "<p>#1 のコツ: 4本指で</p>"
   assert_not_contains "$(cat "$repo/site/guide.html")" "書きかけの節"
 }
 
@@ -952,23 +955,23 @@ test_guide_build_finds_stale_pages_and_broken_links() {
   assert_status 0
 
   # 見出しは同じで、本文の既定値だけが変わった
-  sed -i '' 's/| Open sensitivity | Standard |/| Open sensitivity | Low |/' "$repo/docs/user-guide.en.md"
+  sed -i '' 's/| Open at login | Off |/| Open at login | Always |/' "$repo/docs/user-guide.en.md"
   build_guide --check --root "$repo"
   assert_status 1
   assert_contains "$OUT" "site/en/guide.html が Markdown と違います"
-  assert_contains "$OUT" "<td>Low</td>"
+  assert_contains "$OUT" "<td>Always</td>"
   assert_not_contains "$OUT" "--- site/guide.html"
   build_guide --root "$repo"
   assert_status 0
   build_guide --check --root "$repo"
   assert_status 0
-  assert_contains "$(cat "$repo/site/en/guide.html")" "<td>Low</td>"
+  assert_contains "$(cat "$repo/site/en/guide.html")" "<td>Always</td>"
 
   # 見出しの名前を変えると、それを指す #… のリンクが切れる
-  sed -i '' 's/^### Opening the buttons$/### Opening Nonet/' "$repo/docs/user-guide.en.md"
+  sed -i '' 's/^### Buttons you tap twice$/### Careful buttons/' "$repo/docs/user-guide.en.md"
   build_guide --check --root "$repo"
   assert_status 1
-  assert_contains "$OUT" "docs/user-guide.en.md: リンク先の見出しがありません: #opening-the-buttons"
+  assert_contains "$OUT" "docs/user-guide.en.md: リンク先の見出しがありません: #buttons-you-tap-twice"
 
   cp "$ROOT/docs/user-guide.en.md" "$repo/docs/"
   printf '\nSee [the FAQ](faq.md).\n' >>"$repo/docs/user-guide.md"

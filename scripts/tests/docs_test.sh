@@ -37,20 +37,23 @@ test_user_guide_covers_every_script_variable() {
   done
 }
 
-# やめ方（SessionCancellation・SessionEnd.interrupted）を、利用ガイドの「やめる」の節がすべて書いている。
-# 外枠の幅は GridInsets.cancelFrame と同じ数字にする
+# 閉じ方（SessionEndReason の dismissed・interrupted・timeout）を、利用ガイドの「閉じる」の節がすべて書いている。
+# 秒数は SessionConfiguration の定数と同じ数字にする
 test_user_guide_cancel_covers_every_way_to_cancel() {
-  local section frame
-  section="$(sed -n '/^### やめる/,/^##/p' "$ROOT/docs/user-guide.md")"
-  [[ -n "$section" ]] || fail "docs/user-guide.md に「やめる」の節がありません"
-  assert_contains "$section" "輪の外で離す" "やめる: アイコンの輪の外で離せば何も実行しないこと"
-  assert_contains "$section" "キーを押す" "やめる: キーで閉じられること"
-  assert_contains "$section" "空きマス" "やめる: 空きマスで離せば何も起きないこと"
-  assert_contains "$section" "境目" "やめる: マスの境目で離せば実行しないこと"
-  assert_contains "$section" "20秒" "やめる: 長すぎる操作は自動で閉じること"
-  frame="$(grep -E 'static let outerRadius' "$ROOT/Packages/NonetKit/Sources/NonetCore/Engine/RadialMapper.swift")"
-  assert_contains "$frame" "outerRadius: Double = 134" "輪の外の半径が変わったら、利用ガイドの「やめる」の数字も直す"
-  assert_contains "$section" "134pt" "やめる: 輪の外の半径"
+  local section engine idle max
+  section="$(sed -n '/^### 閉じる/,/^##/p' "$ROOT/docs/user-guide.md")"
+  [[ -n "$section" ]] || fail "docs/user-guide.md に「閉じる」の節がありません"
+  assert_contains "$section" "4本指でタップ" "閉じる: もう一度4本指でタップすれば、何も実行せずに閉じること"
+  assert_contains "$section" "キーを押す" "閉じる: キーで閉じられること"
+  assert_contains "$section" "マウス" "閉じる: マウスのクリックとホイールで閉じること"
+  assert_contains "$section" "空きマス" "閉じる: 空きマスをタップしても何も実行しないこと"
+  assert_contains "$section" "境目" "閉じる: ボタンの境目をタップしても実行しないこと"
+  engine="$ROOT/Packages/NonetKit/Sources/NonetCore/Engine/SessionEngine.swift"
+  idle="$(sed -nE 's/.*static let defaultIdleTimeout: TimeInterval = ([0-9]+)$/\1/p' "$engine")"
+  max="$(sed -nE 's/.*static let defaultMaxDuration: TimeInterval = ([0-9]+)$/\1/p' "$engine")"
+  [[ -n "$idle" && -n "$max" ]] || fail "SessionEngine.swift から、閉じるまでの秒数（defaultIdleTimeout・defaultMaxDuration）を読めません"
+  assert_contains "$section" "${idle}秒" "閉じる: 触れないまま閉じるまでの秒数（SessionConfiguration.defaultIdleTimeout が変わったら、利用ガイドも直す）"
+  assert_contains "$section" "${max}秒" "閉じる: 開いたままの上限の秒数（SessionConfiguration.defaultMaxDuration が変わったら、利用ガイドも直す）"
 }
 
 # ドキュメントに書いた release.sh のオプションが、スクリプトにあること

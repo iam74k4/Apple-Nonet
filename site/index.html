@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Nonet — トラックパッドが、アプリごとの9つのボタンに</title>
-<meta name="description" content="トラックパッドを強く押し込んで少し止めると、MacBook のトラックパッドがアプリごとに変わる 3×3 のボタンになる Mac アプリ。9マスの一覧（HUD）を見ながら指で選び、マスで離すと実行。14日間無料、買い切り、購入から30日以内なら全額返金。">
+<meta name="description" content="トラックパッドを4本指でタップすると、MacBook のトラックパッドがアプリごとに変わる 3×3 のボタンになる Mac アプリ。画面のボードを見ながら、押したいボタンと同じ場所をタップすると実行。14日間無料、買い切り、購入から30日以内なら全額返金。">
 <meta name="color-scheme" content="light dark">
 <meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)">
 <meta name="theme-color" content="#0b0b0b" media="(prefers-color-scheme: dark)">
@@ -15,7 +15,7 @@
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="Nonet">
 <meta property="og:title" content="Nonet — トラックパッドが、9つのボタンになる">
-<meta property="og:description" content="トラックパッドを強く押し込むと、アプリごとに変わる9つのボタンに。機器の買い足しも、ショートカットの暗記もいりません。">
+<meta property="og:description" content="トラックパッドを4本指でタップすると、アプリごとに変わる9つのボタンに。機器の買い足しも、ショートカットの暗記もいりません。">
 <meta property="og:url" content="https://nonet.opushall.dev/">
 <meta property="og:locale" content="ja_JP">
 <meta property="og:locale:alternate" content="en_US">
@@ -23,7 +23,7 @@
 <meta property="og:image:type" content="image/png">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
-<meta property="og:image:alt" content="見出し「トラックパッドが、9つのボタンになる。」と、Xcode で開いた Nonet の9つのアイコン（HUD）。上の「実行」に白い円">
+<meta property="og:image:alt" content="見出し「トラックパッドが、9つのボタンになる。」と、Xcode で開いた Nonet のボード（9つのボタン）">
 <meta name="twitter:card" content="summary_large_image">
 <link rel="icon" href="favicon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
@@ -38,7 +38,7 @@
   "name": "Nonet",
   "url": "https://nonet.opushall.dev/",
   "inLanguage": "ja",
-  "description": "トラックパッドを強く押し込んで少し止めると、MacBook のトラックパッドがアプリごとに変わる 3×3 のボタンになる Mac アプリ。",
+  "description": "トラックパッドを4本指でタップすると、MacBook のトラックパッドがアプリごとに変わる 3×3 のボタンになる Mac アプリ。",
   "applicationCategory": "UtilitiesApplication",
   "operatingSystem": "macOS 14 以降",
   "softwareRequirements": "マルチタッチのトラックパッド（MacBook の内蔵トラックパッドまたは Magic Trackpad）",
@@ -63,7 +63,6 @@
   <symbol id="i-layers" viewBox="0 0 24 24"><path d="M12 3.5l8.5 4.5-8.5 4.5L3.5 8z M3.5 12.5l8.5 4.5 8.5-4.5"/></symbol>
   <symbol id="i-list" viewBox="0 0 24 24"><path d="M5 6.5h14 M5 12h14 M5 17.5h9"/></symbol>
   <symbol id="i-doc" viewBox="0 0 24 24"><path d="M6.5 3.5h7.5l4 4v13h-11.5z M14 3.5v4h4"/></symbol>
-  <symbol id="i-shot" viewBox="0 0 24 24"><rect x="3" y="7" width="14" height="11" rx="2"/><path d="M7 4h12a2 2 0 0 1 2 2v9"/></symbol>
   <symbol id="i-media" viewBox="0 0 24 24"><path d="M4.5 6.5v11l7-5.5z M15 7v10 M19 7v10"/></symbol>
   <symbol id="i-paste" viewBox="0 0 24 24"><rect x="5" y="4.5" width="14" height="16" rx="2"/><path d="M9 4.5V3h6v1.5 M8.5 10h7 M8.5 14h5"/></symbol>
   <symbol id="i-tick" viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></symbol>
@@ -115,7 +114,7 @@
     <div class="wrap">
       <div class="hero-copy">
         <h1><span class="nowrap">トラックパッドが、</span><span class="nowrap">9つのボタンになる。</span></h1>
-        <p class="lead">トラックパッドのどこかを強く押し込んで少し止めると、ポインタの周りに9つのアイコンが開く。</p>
+        <p class="lead">トラックパッドを4本指でタップすると、画面の中央に9つのボタンのボードが開く。</p>
         <div class="cta">
           <a class="btn" href="thanks.html">14日間無料で試す</a>
           <a class="btn btn-secondary" href="#pricing">¥1,480・買い切り</a>
@@ -128,13 +127,15 @@
         </div>
       </div>
 
-      <!-- 実物の収録（docs/portfolio.md のデモ動画と同じもの。共通の背景の上で撮り、右下の図が指の動き） -->
+      <!-- 実物の収録（docs/portfolio.md のデモ動画と同じもの。共通の背景の上で撮り、右下の図が指の動き）。
+           いまの動画・ポスター・下の静止画（hud-*.webp）は、前の版の操作を撮ったもの。
+           下の説明は新しい台本（scripts/demo/xcode.json・zoom.json）の動きなので、動画と静止画を撮り直す -->
       <figure class="hero-media" data-video aria-describedby="demo-description" data-label-pause="動画を止める" data-label-play="動画を再生">
         <div class="screen">
           <video src="images/demo.mp4" poster="images/demo-poster.jpg" width="1440" height="900" muted loop playsinline controls preload="metadata"></video>
           <button class="video-toggle" type="button" data-video-toggle hidden aria-label="動画を止める"><svg class="icon" aria-hidden="true"><use href="#i-pause"/></svg></button>
         </div>
-        <p class="visually-hidden" id="demo-description">実際の画面の収録。右下の図が、トラックパッドの上の指。指が上の縁から滑ると、ポインタの周りに9つのアイコンが開く。Xcode では「実行」、Zoom では「ミュート」で離して実行する。輪のすぐ上で止めてグローバルのページへ移り、ウインドウを画面の左半分に置き、次のページのランチャーから「メール」を開く。輪のすぐ下で止めると、どのアプリでも同じ「ユーティリティ」が開き、「撮影してコピー」を選ぶ。最後は輪の外で離して、何も実行せずに閉じる。指の動きは台本どおりに入れたもので、2回の収録をつないである。</p>
+        <p class="visually-hidden" id="demo-description">実際の画面の収録。右下の図が、トラックパッドの上の指。4本指でタップすると、画面の中央にボタンのボードが開く。Xcode では上の段の真ん中の「実行」を、Zoom では真ん中の「ミュート」を、トラックパッドの同じ場所のタップで実行する。開いたまま2本指で横にスワイプするとページが変わり、グローバルのページでウインドウを画面の左半分に置き、次のページのランチャーからアプリを開く。逆へスワイプすると、どのアプリでも同じ最後のページ「ユーティリティ」に回り、真ん中の「撮影してコピー」を押す。最後はもう一度4本指でタップして、何も実行せずに閉じる。指の動きは台本どおりに入れたもので、2回の収録をつないである。</p>
       </figure>
 
       <ul class="promises" aria-label="3つの約束">
@@ -147,27 +148,28 @@
 
   <section class="section" id="how" aria-labelledby="how-title">
     <div class="wrap">
-      <h2 id="how-title" class="section-title">押し込んで、離すだけ</h2>
+      <h2 id="how-title" class="section-title">開いて、タップするだけ</h2>
       <ol class="cards">
         <li>
           <div class="shot">
-            <!-- トラックパッドの図（デモ動画の右下の図と同じ形: 白い指に緑の縁。押し込みを表す2重の輪） -->
-            <svg viewBox="0 0 540 540" role="img" aria-label="トラックパッドに置いた指を、強く押し込んだところ">
+            <!-- トラックパッドの図（デモ動画の右下の図と同じ形: 白い指に緑の縁。押し込みを表す2重の輪）。
+                 絵は前の版の開き方（1本の指）のまま。4本指のタップの絵に描き直す -->
+            <svg viewBox="0 0 540 540" role="img" aria-label="トラックパッドを4本指でタップするところ">
               <rect x="80" y="140" width="380" height="253" rx="24" fill="#2f2e34" stroke="#ffffff" stroke-opacity="0.1"/>
               <circle cx="270" cy="266" r="62" fill="none" stroke="#ffffff" stroke-opacity="0.18" stroke-width="4"/>
               <circle cx="270" cy="266" r="42" fill="none" stroke="#ffffff" stroke-opacity="0.4" stroke-width="4"/>
               <circle cx="270" cy="266" r="21" fill="#ffffff" stroke="#30d158" stroke-width="5"/>
             </svg>
           </div>
-          <h3><span class="step-num">1</span>強く押し込んで、止める</h3>
+          <h3><span class="step-num">1</span>4本指で、軽くタップ</h3>
         </li>
         <li>
-          <div class="shot"><img src="images/hud-xcode.webp" width="540" height="540" loading="lazy" alt="Xcode の9つのアイコンがポインタの周りに輪になって開き、上の「実行」に白い円が出ている"></div>
-          <h3><span class="step-num">2</span>向けて、離す</h3>
+          <div class="shot"><img src="images/hud-xcode.webp" width="540" height="540" loading="lazy" alt="Xcode のボード。アイコンと名前の付いた9つのボタンが、トラックパッドと同じ形に並んでいる"></div>
+          <h3><span class="step-num">2</span>同じ場所を、タップ</h3>
         </li>
         <li>
-          <div class="shot"><img src="images/hud-cancel.webp" width="540" height="540" loading="lazy" alt="ポインタが輪の外に出て、9つのアイコンが全部薄くなった HUD"></div>
-          <h3><span class="step-num">3</span>輪の外で離せば、やめる</h3>
+          <div class="shot"><img src="images/hud-cancel.webp" width="540" height="540" loading="lazy" alt="開いているボード。もう一度4本指でタップすると、何も実行せずに閉じる"></div>
+          <h3><span class="step-num">3</span>もう一度4本指で、閉じる</h3>
         </li>
       </ol>
     </div>
@@ -180,12 +182,12 @@
         <li>
           <div class="shot shot-apps">
             <ul class="app-tabs" aria-hidden="true"><li>Xcode</li><li class="on">Zoom</li><li>Safari</li><li>Finder</li></ul>
-            <img src="images/hud-zoom.webp" width="540" height="540" loading="lazy" alt="Zoom の9つのアイコン（ビデオ・画面共有・参加者など）。真ん中の「ミュート」に白い円が出ている">
+            <img src="images/hud-zoom.webp" width="540" height="540" loading="lazy" alt="Zoom のボード（ビデオ・画面共有・参加者など）。真ん中のボタンは「ミュート」">
           </div>
           <h3>アプリごとに、自動で替わる</h3>
         </li>
         <li>
-          <div class="shot shot-cover"><img src="images/hud-place.webp" width="900" height="540" loading="lazy" alt="「左半分」に白い円が出て、画面の左半分に青い枠が出ている"></div>
+          <div class="shot shot-cover"><img src="images/hud-place.webp" width="900" height="540" loading="lazy" alt="ボードの「左半分」のボタンに指を置くと、画面の左半分に青い枠が出る"></div>
           <h3>ウインドウを、画面に置く</h3>
         </li>
         <li>
@@ -199,7 +201,6 @@
               <li><span class="plate"><svg class="icon" aria-hidden="true"><use href="#i-terminal"/></svg></span>スクリプト</li>
               <li><span class="plate"><svg class="icon" aria-hidden="true"><use href="#i-sparkle"/></svg></span>AI</li>
               <li><span class="plate"><svg class="icon" aria-hidden="true"><use href="#i-doc"/></svg></span>ファイル</li>
-              <li><span class="plate"><svg class="icon" aria-hidden="true"><use href="#i-shot"/></svg></span>スクショ</li>
               <li><span class="plate"><svg class="icon" aria-hidden="true"><use href="#i-media"/></svg></span>再生・音量</li>
               <li><span class="plate"><svg class="icon" aria-hidden="true"><use href="#i-paste"/></svg></span>定型文</li>
             </ul>

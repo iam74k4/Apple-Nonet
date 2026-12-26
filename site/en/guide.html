@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>User Guide — Nonet</title>
-<meta name="description" content="How to use Nonet: opening the nine buttons with a firm press, editing profiles, action types, settings, your license and troubleshooting.">
+<meta name="description" content="How to use Nonet: opening the button board with a four-finger tap, editing profiles, action types, settings, your license and troubleshooting.">
 <meta name="color-scheme" content="light dark">
 <link rel="canonical" href="https://nonet.opushall.dev/en/guide.html">
 <link rel="alternate" hreflang="ja" href="https://nonet.opushall.dev/guide.html">
@@ -60,11 +60,11 @@
         </li>
         <li><a href="#basics">Basics</a>
           <ol>
-            <li><a href="#open">Opening the buttons</a></li>
-            <li><a href="#run">Choosing and running a button</a></li>
-            <li><a href="#cancel">Canceling</a></li>
-            <li><a href="#hold-buttons">Buttons that need a longer hold</a></li>
-            <li><a href="#while-open">The trackpad while the buttons are open</a></li>
+            <li><a href="#open">Opening the board</a></li>
+            <li><a href="#run">Tapping a button</a></li>
+            <li><a href="#cancel">Closing the board</a></li>
+            <li><a href="#hold-buttons">Buttons you tap twice</a></li>
+            <li><a href="#while-open">The trackpad while the board is open</a></li>
             <li><a href="#pages">Pages</a></li>
             <li><a href="#global-and-launcher">Global profile and launcher</a></li>
             <li><a href="#utilities">Utilities</a></li>
@@ -96,14 +96,12 @@
             <li><a href="#menu-item">Menu Item</a></li>
             <li><a href="#ai">AI</a></li>
             <li><a href="#file">File</a></li>
-            <li><a href="#recent-screenshots">Recent Screenshots</a></li>
           </ol>
         </li>
         <li><a href="#general">Settings</a>
           <ol>
-            <li><a href="#opening-and-hud">Opening and HUD</a></li>
+            <li><a href="#opening-and-hud">Usage and board</a></li>
             <li><a href="#general-scripts">Scripts</a></li>
-            <li><a href="#screenshot-shelf">Screenshots</a></li>
             <li><a href="#startup">Startup</a></li>
             <li><a href="#export-import">Export &amp; Import</a></li>
           </ol>
@@ -117,7 +115,7 @@
             <li><a href="#no-trackpad">“Can't find a multi-touch trackpad”</a></li>
             <li><a href="#nothing-happens">Nothing happens</a></li>
             <li><a href="#menu-bar-icon-missing">The menu bar icon is missing</a></li>
-            <li><a href="#opens-by-accident">The buttons open when you didn't mean to</a></li>
+            <li><a href="#opens-by-accident">The board opens when you didn't mean to</a></li>
             <li><a href="#pointer-stuck">The pointer doesn't move or clicks don't work</a></li>
             <li><a href="#wrong-button">The wrong button runs</a></li>
             <li><a href="#script-fails">A script fails</a></li>
@@ -137,13 +135,14 @@
     </nav>
 
     <h2 id="about">About Nonet</h2>
-    <p>Press firmly anywhere on the trackpad and hold for a moment, and Nonet turns your MacBook trackpad into nine buttons, a 3×3 grid that changes with each app. You use only the trackpad, no keys.</p>
+    <p>Tap the trackpad lightly with four fingers, and Nonet turns your MacBook trackpad into buttons that change with each app. You use only the trackpad, no keys.</p>
     <ul>
-      <li>Press firmly anywhere on the trackpad (until the second click) and hold for a moment to open the nine buttons. Ease off, slide to choose one, then lift your finger on it to run it</li>
-      <li>The <strong>direction of the pointer</strong> from the center picks the button: the eight directions and the center match the 3×3 grid in Settings. While the buttons are open, the HUD, an overlay that shows all nine buttons, appears on the screen</li>
-      <li>If you change your mind, move the pointer outside the ring of icons and lift your finger. Nothing runs</li>
-      <li>The nine buttons follow the front app. Each profile can have up to three pages (36 buttons). Each page can hold 4, 6, 8, 9 or 12 buttons, so you can keep just the few you use, large and easy to hit, or fit twelve (see "<a href="#button-count">Number of buttons</a>")</li>
+      <li>Tap the trackpad lightly with four fingers to open a board of buttons (the HUD) in the middle of the screen. The board has the same shape as the trackpad, and every button shows its icon and name</li>
+      <li>Tap the <strong>same spot</strong> on the trackpad with one finger to run a button. The button at the top left of the board is at the top left of the trackpad. You don't use the pointer</li>
+      <li>If you change your mind, tap with four fingers again or press a key. The board closes and nothing runs</li>
+      <li>The buttons follow the front app. Each profile can have up to three pages (36 buttons). Each page can hold 4, 6, 8, 9 or 12 buttons, so you can keep just the few you use, large and easy to hit, or fit twelve (see "<a href="#button-count">Number of buttons</a>")</li>
     </ul>
+    <p>In this guide, the "board" is the set of buttons that opens on the screen, and a "button" is one of them, both on the board and in Settings.</p>
     <h3 id="requirements">Requirements</h3>
     <ul>
       <li>macOS 14 Sonoma or later (Apple silicon or Intel)</li>
@@ -159,104 +158,100 @@
       <li>Open Nonet from the Applications folder</li>
     </ol>
     <p>If you open Nonet from the disk image or from the folder you downloaded it to, it can't install updates from there, so Nonet asks "Move Nonet to the Applications folder?". Click <strong>Move to Applications Folder</strong>, and Nonet moves there and opens again. On an account that isn't an administrator, it moves to the Applications folder in your home folder. If the Applications folder already has a copy of Nonet, Nonet asks again before replacing it and moves the old copy to the Trash. If Nonet can't move itself to either folder, it explains how to move it in the Finder.</p>
-    <p>Nonet lives in the menu bar and doesn't appear in the Dock. Its menu bar icon is a ring of eight dots with a dot in the center. In this guide, the menu that opens when you click this icon is called the Nonet menu.</p>
+    <p>Nonet lives in the menu bar and doesn't appear in the Dock. Its menu bar icon is eight dots in a circle with a dot in the center. In this guide, the menu that opens when you click this icon is called the Nonet menu.</p>
     <p>Only one copy of Nonet runs at a time. If you open Nonet again while it's running, the running copy opens its Settings window right away instead of a second copy starting. If you open it right after quitting, it waits for the old copy to finish quitting. When a copy opened from the disk image and the copy in the Applications folder meet, the one in the Applications folder runs, unless the disk image copy is a newer version. Then the disk image copy runs: if the copy in the Applications folder is running, Nonet quits it first, and then asks "Move Nonet to the Applications folder?". If the disk image copy isn't newer, it says "Nonet Is Already Running" and quits, and the running copy opens its Settings window.</p>
     <h3 id="accessibility">Accessibility permission</h3>
     <p>The first time you open Nonet, the Welcome to Nonet window (the welcome guide) opens. Click <strong>Open System Settings</strong>, and macOS asks for permission. From there, open <strong>System Settings › Privacy &amp; Security › Accessibility</strong> and turn on Nonet (macOS asks for your password or Touch ID). If macOS doesn't ask, or when you click the button again, Nonet opens that section of System Settings. Once you allow Nonet, the welcome guide comes back in front of System Settings and moves on automatically.</p>
-    <p><strong>Why Nonet needs it</strong>: macOS requires this permission for apps that work with the pointer and keyboard while you use other apps. Nonet uses it only to:</p>
+    <p><strong>Why Nonet needs it</strong>: macOS requires this permission for apps that work with the keyboard and pointer while you use other apps. Nonet uses it only to:</p>
     <ul>
-      <li>Hold on to a trackpad click until it's clear whether you pressed firmly and held (if you didn't, the click goes through right away)</li>
-      <li>Keep pointer movement and clicks from reaching the front app while the nine buttons are open</li>
-      <li>Notice a key press while the nine buttons are open, so it can close them without running anything. While they're closed, Nonet doesn't look at the keyboard at all</li>
+      <li>Keep trackpad input (pointer movement and clicks) from reaching the front app while the board is open</li>
+      <li>Notice key presses only while the board is open (a key press closes it). While the board is closed, Nonet doesn't look at the keyboard at all</li>
       <li>Send the keystrokes you set up, choose menu items and read selected text</li>
     </ul>
     <p><strong>What Nonet doesn't collect</strong>: Nonet never records or sends what you type. Your settings are stored only on your Mac (in <code>~/Library/Application Support/Nonet/</code>), and there's no account. Nonet uses the network only to check for updates and to open the purchase page. Reading finger positions on the trackpad needs no permission. For details, see the <a href="privacy.html">privacy policy</a>.</p>
-    <p>You can click <strong>Not Now</strong> to continue without it, but Nonet doesn't work until you allow it (the Accessibility step at the top of the welcome guide gets a "!"). Until you allow it, pressing firmly on the trackpad is just an ordinary click, and the nine buttons don't open. If you finish without allowing it, the next time Nonet opens it shows "One more step to start using Nonet". Choose <strong>Don't show again</strong> to stop it. To allow it later, choose <strong>Allow Accessibility Access…</strong> from the Nonet menu (it opens this same step), or click <strong>Open System Settings</strong> in the banner at the top of the Settings window. If Nonet can't find a trackpad, this step says so too, and <strong>Check Again</strong> looks for it again.</p>
+    <p>You can click <strong>Not Now</strong> to continue without it, but Nonet doesn't work until you allow it (the Accessibility step at the top of the welcome guide gets a "!"). Until you allow it, tapping the trackpad with four fingers doesn't open the board; "Accessibility permission required" appears at the bottom of the screen instead (with two light taps, and at most once every 30 seconds). If you finish without allowing it, the next time Nonet opens it shows "One more step to start using Nonet". Choose <strong>Don't show again</strong> to stop it. To allow it later, choose <strong>Allow Accessibility Access…</strong> from the Nonet menu (it opens this same step), or click <strong>Open System Settings</strong> in the banner at the top of the Settings window. If Nonet can't find a trackpad, this step says so too, and <strong>Check Again</strong> looks for it again.</p>
     <p>The first time you use a File action, or a script uses the URL of the page shown in a browser (<code>NONET_BROWSER_URL</code>), macOS asks for Automation permission (see <a href="#automation">macOS asks for Automation permission</a> under Troubleshooting).</p>
     <h3 id="welcome-guide">Welcome guide</h3>
     <p>The Welcome to Nonet window has two steps, shown at the top.</p>
     <ol>
       <li><strong>Accessibility</strong>: the permission described above</li>
-      <li><strong>Try It Out</strong>: two tasks in practice mode. The trackpad drawing shows the names of the buttons the HUD will show. The first task is <strong>Open and lift on a button</strong>: rest a finger on the trackpad, press firmly and hold for a moment, and when the HUD opens, ease off and slide to the button named in the task and lift your finger there (if you lift on another button, the task tells you where the named one is). The second is <strong>Cancel outside the ring</strong>: press firmly again to open the HUD, then move the pointer outside the ring of icons and lift your finger. When both are done, a short tip says that holding just below the ring opens Utilities in front of any app, and holding to the right or left changes pages. Nothing runs in practice mode. Practice works only while the welcome guide window is in use; if you click another app, the buttons run for real. Click <strong>Skip</strong> to move on. If you can't practice yet, the step says why and offers a fix: <strong>Enable Nonet</strong> if Nonet is disabled, <strong>Check Again</strong> if there's no trackpad, <strong>Open Settings</strong> if the page in use has no buttons, or <strong>Enter License Key…</strong> if your trial has ended (once you register a key, the notice goes away)</li>
+      <li><strong>Try It Out</strong>: two tasks in practice mode. The drawing (the board diagram) shows the names of the buttons the board will show, laid out as on the board. The first task is <strong>Open and tap a button</strong>: tap the trackpad lightly with four fingers (don't press down) to open the board, then tap the trackpad with one finger at the same spot as the button named in the task (if you tap another button, the task tells you where the named one is; a hint under the task helps if the board doesn't open). The second is <strong>Close without tapping a button</strong>: tap with four fingers to open the board again, and this time tap with four fingers once more without tapping a button (a key press or a click closes it too, but here only a four-finger tap counts). When both are done, a short tip says that when there are two or more pages, swiping sideways with two fingers while the board is open goes to the next page. Nothing runs in practice mode. Practice works only while the welcome guide window is in use; if you click another app, the buttons run for real. Click <strong>Skip</strong> to move on. If you can't practice yet, the step says why and offers a fix: <strong>Enable Nonet</strong> if Nonet is disabled, <strong>Check Again</strong> if there's no trackpad, <strong>Open Settings</strong> if the page in use has no buttons, or <strong>Enter License Key…</strong> if your trial has ended (once you register a key, the notice goes away)</li>
     </ol>
     <p>At the bottom of the practice step are the <strong>Open Nonet automatically when you log in</strong> checkbox, <strong>Back</strong>, <strong>Open Settings</strong> and, once both tasks are done, <strong>Done</strong> (otherwise <strong>Skip</strong>). The checkbox is checked the first time you open Nonet. When you see the guide again, it starts from your current setting (<strong>Open at login</strong> in Settings). Nonet applies your choice when the guide closes from the practice step (with <strong>Done</strong>, <strong>Skip</strong>, <strong>Open Settings</strong> or the window's close button). If macOS needs your approval, System Settings opens at Login Items, the practice step says "To open Nonet at login, allow it in System Settings under Login Items.", and the guide stays open (click the button again to close it). If you can't see the Nonet icon in the menu bar, the practice step says "If you can't see the icon in the menu bar, open Nonet from the Applications folder to open Settings."</p>
     <p>When you close the guide with <strong>Done</strong>, <strong>Skip</strong> or the window's close button, the Nonet icon in the menu bar flashes, and "Nonet lives here" appears under it. Click <strong>Open Settings</strong> to go straight to the Settings window.</p>
-    <p>Your settings start with a profile for every app on your Mac that has a preset, a ready-made set of nine buttons (Finder, Safari, Chrome, Arc, Mail, Outlook, Zoom, Teams, Slack, Excel, Word, PowerPoint, Keynote, Pages, Numbers, Notion, Notes, Obsidian, Figma, Photoshop, Final Cut Pro, Xcode, Visual Studio Code, Cursor and Terminal). Delete the profiles you don't want on the Profiles tab of Settings. On a Mac that can't use Apple Intelligence, the presets leave out the AI buttons, and on a Mac without the <code>claude</code> command they leave out the Claude Code button. In place of the AI button, another button takes the center and a different button fills the slot it leaves, so the page still has nine. The Claude Code button's slot is left empty (no preset puts Claude Code in the center).</p>
+    <p>Your settings start with a profile for every app on your Mac that has a preset, a ready-made set of buttons (Finder, Safari, Chrome, Arc, Mail, Outlook, Zoom, Teams, Slack, Excel, Word, PowerPoint, Keynote, Pages, Numbers, Notion, Notes, Obsidian, Figma, Photoshop, Final Cut Pro, Xcode, Visual Studio Code, Cursor and Terminal). Delete the profiles you don't want on the Profiles tab of Settings. On a Mac that can't use Apple Intelligence, the presets leave out the AI buttons, and on a Mac without the <code>claude</code> command they leave out the Claude Code button. In place of the AI button, another button takes the center and a different button fills the slot it leaves, so the page still has nine. The Claude Code button's slot is left empty (no preset puts Claude Code in the center).</p>
     <p>The Global profile also has a launcher of popular apps from your Mac (see <a href="#global-and-launcher">Global profile and launcher</a> under Basics).</p>
     <p>To see the welcome guide again, choose <strong>Show Welcome Guide</strong> from the Nonet menu.</p>
 
     <h2 id="basics">Basics</h2>
-    <h3 id="open">Opening the buttons</h3>
+    <h3 id="open">Opening the board</h3>
     <ol>
-      <li>Rest one finger anywhere on the trackpad (the HUD opens around the pointer wherever it is)</li>
-      <li>Press firmly: past the ordinary click (the first click) until you feel a second click. This is a Force Click in macOS</li>
-      <li>Hold it there for a moment (about 0.25 seconds with the standard setting). When you press firmly, a white ring around the pointer fills up, and the buttons open when it's full (let go before that and it's an ordinary click; with High sensitivity they open at once, so there's no ring)</li>
+      <li>Put four fingers down together on the trackpad (anywhere is fine)</li>
+      <li>Lift them right away. Don't press down</li>
     </ol>
-    <p>The nine buttons open as the HUD: nine icons around the pointer, eight on a ring and one in the center, with no panel, frame or text. The trackpad gives a light tick. Once they're open you can ease off the press (keep your finger on the trackpad). The pointer starts in the center and keeps moving as usual while the buttons are open. The icon you point at sits on a white disc, so keep sliding your finger to point at an icon and lift to run it. Right after they open, even with the pointer in the center, lifting cancels: the buttons close without running anything. Slide toward an icon to start choosing. To choose the center icon, move out once and come back to the center.</p>
+    <p>A board of buttons opens in the middle of the screen, and the trackpad gives a light tick. The board has the same wide shape as the trackpad: a title at the top (the profile's name, like "Xcode", or "Xcode · Debug" if the page has a name), the grid of buttons in the middle and the page titles at the bottom. Every button shows its icon and name, and a Keystrokes button also shows the keys it sends (like ⌘B) under its name. An empty button is just a faint outline. The board stays open until you close it, so you don't have to keep your fingers down. Read it, then tap the button you want.</p>
     <ul>
-      <li>While you press firmly and hold, that click doesn't reach the front app. When the buttons open, Nonet drops the click, so nothing under the pointer is clicked</li>
-      <li>If you lift without pressing firmly (an ordinary click), move while pressing (a drag), or keep a light press for 0.6 seconds (for menus that appear when you hold a button), Nonet passes the click on to the front app as it was. An ordinary click reaches the app when you lift instead of when you press, which you'll hardly notice</li>
-      <li><strong>Open sensitivity</strong> in Settings sets how long to hold (Low 0.5 seconds, Standard 0.25 seconds, High 0.1 seconds)</li>
-      <li>You need a Force Touch trackpad (the built-in trackpad of MacBooks from 2015 on, or Magic Trackpad 2 and later). If <strong>Force Click and haptic feedback</strong> is off in <strong>System Settings › Trackpad</strong>, there's no second click and the buttons don't open (the General tab of Settings shows a notice)</li>
-      <li><strong>You can also open them with a slide from the top edge</strong>: set <strong>Open with</strong> on the General tab of Settings to <strong>Slide from the top edge</strong> or <strong>Both</strong>, then place one finger on the top edge (the far edge) of the trackpad and slide it straight down. Use it with a trackpad without Force Touch, or if pressing firmly is uncomfortable. With <strong>Slide from the top edge</strong> alone, Nonet doesn't hold clicks</li>
-      <li>If <strong>Look up &amp; data detectors</strong> is set to <strong>Force Click with one finger</strong>, Nonet gets the firm press first, so Look Up doesn't appear. To keep using Look Up, set it to <strong>Tap with three fingers</strong> in <strong>System Settings › Trackpad</strong></li>
-      <li>Mouse clicks, the click from <strong>Tap to click</strong> that arrives after you lift, and secondary clicks (two-finger clicks) pass through untouched</li>
-      <li>While an app set to <strong>Turn Off in This App</strong> is in front, and while you're recording keys in Settings, Nonet doesn't hold clicks, and a firm press is an ordinary click</li>
-      <li>They don't open while a Nonet window, such as Settings or the welcome guide, is in front (except for practice in the welcome guide), because Settings uses the trackpad for things like dragging buttons. The click goes through instead. The first time after Nonet starts, a notice at the bottom of the screen says "The nine buttons don't open while a Nonet window is in front". Try it over another app</li>
-      <li>The HUD appears on the display with the pointer. When there is no room for the ring at the edge of the screen, the ring is moved to where it fits and the pointer is moved to its center instead</li>
+      <li>You don't need to press firmly. It has nothing to do with Force Click in macOS, and there are no settings for how to open the board or how easily it opens</li>
+      <li>The board doesn't open if the four fingers stay down for more than 0.45 seconds, or if they move (more than about 8 mm). So a resting hand, or a three- or four-finger swipe (Mission Control or switching desktops), doesn't open it</li>
+      <li>It still opens if your thumb touches too and makes it five fingers</li>
+      <li>It doesn't open while a mouse button or the trackpad is pressed (during a drag, for example)</li>
+      <li>While an app set to <strong>Turn Off in This App</strong> is in front, and while you're recording keys in Settings, a four-finger tap does nothing</li>
+      <li>It doesn't open while a Nonet window, such as Settings or the welcome guide, is in front (except for practice in the welcome guide). The first time after Nonet starts, a notice at the bottom of the screen says "The board doesn't open while a Nonet window is in front". Try it over another app</li>
+      <li>The board appears in the middle of the display that has the pointer (the middle of the area without the menu bar and the Dock). It doesn't follow the pointer</li>
     </ul>
-    <h3 id="run">Choosing and running a button</h3>
+    <h3 id="run">Tapping a button</h3>
     <ol>
-      <li>Keep your finger down and slide it to point the pointer at an icon. That icon sits on a white disc, and each time you move to another icon, the trackpad gives a light tick</li>
-      <li>Stop on the icon you want, then lift your finger</li>
+      <li>Look at the board and find the button you want</li>
+      <li>Tap the <strong>same spot</strong> on the trackpad with one finger (touch lightly and lift without moving)</li>
     </ol>
-    <p>The icon on the white disc runs, and the HUD closes.</p>
+    <p>The button runs, and the board closes. The trackpad ticks once.</p>
     <ul>
-      <li>A button runs only if your finger stays on it for a moment (0.1 seconds) before you lift. That's short enough to slide to a button and lift right away. Lifting while still sliding, or on a button you were only passing over, runs nothing, so a finger that was only meant to move the pointer doesn't run a button</li>
-      <li>Buttons are chosen by the <strong>direction</strong> of the pointer from the center. The eight directions (up, up-right, right, down-right, down, down-left, left, up-left) are the eight outer buttons of the 3×3 grid in Settings, and the center is the center button. Between two icons, the current one sticks a little, so a shaky finger on the border doesn't switch</li>
-      <li>The HUD normally shows no text: only the icons, without the profile name or the keys a button presses (like ⌘B). Empty buttons are small dots. Text appears only for the name of the button you rest on, the name of the page you're about to switch to, trial notices, and "Practice" under the ring in practice mode</li>
-      <li>Each icon is drawn in white on its own dark round plate, so it reads the same on light windows, dark windows and photos</li>
+      <li>The board maps to the whole trackpad. The button at the top left of the board is at the top left of the trackpad, and the one at the bottom right is at the bottom right. You don't use the pointer</li>
+      <li>When your finger touches down, the button under it lights up in white. If it's the right one, just lift</li>
+      <li>If the wrong button lights up, slide your finger without lifting. Once it has moved more than about 6 mm, the highlight follows your finger (as a white outline), but lifting no longer runs anything. Bring the highlight to the button you want and press down (click) to run it. Each time the highlight moves to another button, the trackpad gives a light tick. You can also lift and tap again</li>
+      <li>Pressing down (clicking) with your finger resting on a button runs it too</li>
+      <li>Tapping the border between two buttons (about 2 mm on each side of the line) or an empty button runs nothing. You feel two light taps, and the board stays open. While your finger is on a border, the button gets a dotted outline</li>
+      <li>A finger that was already touching when the board opened doesn't count until you lift it. Touching with three or more fingers doesn't tap a button either</li>
+      <li>The button runs in the app that was in front when you opened the board</li>
     </ul>
-    <h3 id="cancel">Canceling</h3>
-    <p>Any of these closes the buttons without running anything. You feel two light taps when you lift outside the ring or on an empty button, or lift with two fingers. Closing with a key, or when the 20 seconds run out, gives no tap:</p>
+    <h3 id="cancel">Closing the board</h3>
+    <p>Any of these closes the board without running anything. Closing gives no tap:</p>
     <ul>
-      <li><strong>Lift outside the ring</strong>: move the pointer outside the ring of icons (more than 134 pt from the center, just past the icons) and lift your finger. There is no visible line, but all the icons dim when you cross it. Any direction works</li>
-      <li><strong>Press a key</strong>: pressing any key (except media keys such as volume and brightness) while the buttons are open closes them right away. The key reaches the app as usual</li>
-      <li><strong>Lift on an empty button</strong>: nothing happens on a button with no action (a small dot)</li>
-      <li><strong>Lift right after opening</strong>: lifting before you move the pointer away from the center runs nothing (there are no border lines; between two icons, the current one stays)</li>
-      <li><strong>Check a name</strong>: if you're unsure what an icon does, keep pointing at it for a moment (about 0.6 seconds). Its name appears under the icon and goes away when you move. It doesn't appear when you lift quickly, as you will once you know the buttons</li>
+      <li><strong>Tap with four fingers again</strong>: the same tap that opens the board closes it</li>
+      <li><strong>Press a key</strong>: pressing any key (even a modifier such as ⌘ alone, but not media keys such as volume and brightness) while the board is open closes it right away. The key reaches the app as usual</li>
+      <li><strong>Click or scroll with a mouse</strong>: a mouse click or a turn of its wheel while you aren't touching the trackpad closes the board too, and reaches the app as usual</li>
+      <li><strong>Wait without touching</strong>: when the trackpad isn't touched for 12 seconds, the board closes on its own (the time doesn't count while a finger is down; in the welcome guide's practice it's 45 seconds)</li>
     </ul>
-    <p>If the buttons stay open for 20 seconds, they close on their own.</p>
-    <h3 id="hold-buttons">Buttons that need a longer hold</h3>
-    <p>For buttons that do something you can't undo, such as sending or recording, turn on <strong>Hold before running</strong> in the inspector.</p>
+    <p>The board also closes on its own 60 seconds after it opened. Tapping an empty button or a border, or lifting a finger you slid, runs nothing, but the board stays open.</p>
+    <h3 id="hold-buttons">Buttons you tap twice</h3>
+    <p>For buttons that do something you can't undo, such as sending or recording, turn on <strong>Tap twice to run</strong> in the inspector.</p>
     <ul>
-      <li>These buttons have a small mark at the top right of their icon in the HUD</li>
-      <li>Keep your finger on the icon for a moment (0.45 seconds), and a line goes all the way around it. When the line is complete, the icon sits on a white disc and the trackpad ticks once (VoiceOver says "Lift to run"). Lift after that to run it. Lifting before the outline is complete runs nothing</li>
+      <li>These buttons have a small mark (a 2 in a circle) at their top right on the board</li>
+      <li>The first tap doesn't run the button. It changes color (an amber outline), "Tap again" appears under its name and the trackpad ticks once (VoiceOver says "Tap again to run")</li>
+      <li>Tap the same button again to run it</li>
+      <li>Tapping another button, changing pages, or tapping an empty button or a border puts the color back (if you tapped an ordinary button, that button runs)</li>
     </ul>
-    <h3 id="while-open">The trackpad while the buttons are open</h3>
-    <p>While the nine buttons are open, the pointer moves as usual (the front app sees it move), but clicks and scrolling don't reach the front app. If you keep a finger on the trackpad and use an external mouse, its clicks and movement are dropped too (the buttons close when you lift, and everything is back to normal). A mouse click, move or scroll that arrives while you aren't touching the trackpad closes the buttons without running anything, and the mouse action reaches the app as usual (this is a safety net for when Nonet misses a finger lifting). Lifting while two fingers are down runs nothing either. If the trackpad stops reporting your finger while the buttons are open (for example, a Magic Trackpad disconnects or its battery runs out, your Mac goes to sleep, or Nonet switches to another trackpad), the buttons close without running the highlighted one.</p>
+    <h3 id="while-open">The trackpad while the board is open</h3>
+    <p>While the board is open, the pointer stays where it is. Trackpad clicks and scrolling don't reach the front app either (everything is back to normal when the board closes). Moving an external mouse doesn't move the pointer. Clicking the mouse or turning its wheel closes the board without running anything, and that click or scroll reaches the app as usual. If the trackpad stops reporting your fingers while the board is open (for example, a Magic Trackpad disconnects or its battery runs out, your Mac goes to sleep, or Nonet switches to another trackpad), the board closes without running anything.</p>
     <h3 id="pages">Pages</h3>
-    <p>While the nine buttons are open, <strong>hold the pointer just outside the ring</strong> to switch pages. Where you hold it decides where you go.</p>
+    <p>While the board is open, <strong>swipe sideways with two fingers</strong> on the trackpad to change pages.</p>
     <ul>
-      <li><strong>Right or left</strong> (within 45° of horizontal; a diagonal is fine): the next or previous page of that profile</li>
-      <li><strong>Down</strong>: <a href="#utilities">Utilities</a>. The same page opens in front of any app, with or without a profile</li>
-      <li><strong>Up</strong>: the Global pages (Place on Screen and the launcher). Only when the front app has a profile</li>
+      <li>Swipe left for the next page and right for the previous one. Move the two fingers together about 1.5 cm sideways. A diagonal swipe (sideways movement less than 1.5 times the vertical movement) doesn't change the page</li>
+      <li>One swipe moves one page. To go on, lift your fingers and swipe again</li>
+      <li>The pages run in this order: the front app's pages, then the Global pages (Place on Screen, the launcher and Utilities in a fresh setup). Together they form one loop: going on from the last page takes you to the first, and going back from the first takes you to the last. In an app without a profile, only the Global pages are there</li>
+      <li>The bottom row of the board shows the page titles (the page's name, or the profile's name if it has none, with a number like "Xcode 2" when a profile has several pages). The current page is on a white pill. There's a little extra space between the app's pages and the Global pages. With six or more pages, only the current page shows its name and the others are dots</li>
+      <li>At the right of the bottom row is a short reminder, such as "2-finger swipe: pages  ·  4-finger tap: close" (with a single page, "4-finger tap: close")</li>
+      <li>When the page titles and the reminder don't fit in the board's width, the reminder first shortens to "4-finger tap: close". If the row still doesn't fit, only the current page shows its name (the others are dots), and finally the reminder is left out</li>
+      <li>When the page changes, the trackpad gives two taps and the next page slides in from the side you swiped toward (with Reduce Motion on in System Settings, the pages swap without moving)</li>
+      <li>If you swipe when there's only one page, you get two light taps</li>
     </ul>
-    <p>Up and down work as if the pages were stacked with the app's pages in the middle: the Global pages on top, then the app's pages, then Utilities. Holding the other way from Utilities or from the Global pages takes you back to the page you were on. In an app without a profile, the Global pages are in the middle.</p>
-    <ol>
-      <li>Move the pointer just outside the ring of icons (about 134 to 210 pt from the center, a little beyond the icons) and hold it there. While you hold it, a white arrow appears at that edge with a line growing around it, and the name of the page you'll go to appears under the center icon (to the right or left, dots for the pages appear too)</li>
-      <li>After about 0.5 seconds, it switches. The trackpad gives two taps for a new page, and one stronger tap when you move up or down. Each hold moves only one step. To go on, move the pointer back toward the icons and hold it out again</li>
-      <li>Point back at an icon to choose it, then lift to run it</li>
-    </ol>
-    <p>When it switches, the ring of icons is pushed in the direction you went and the next ring slides in (with Reduce Motion on in System Settings, they swap without moving). On the Global pages and Utilities, the circles under the icons turn slightly navy, and right after moving up or down, the profile name appears briefly under the center icon.</p>
-    <p>Holding toward a side with nothing to move to (left or right with only one page, up in an app without a profile and so on) shows no text; you get two light taps. Holding the pointer farther out (more than about 210 pt from the center) switches nothing. If you're unsure, move farther out. Lifting anywhere outside the ring still closes the buttons without running anything, even after a switch. Holding on the right at the last page goes to the first page, and holding on the left at the first page goes to the last page. It wraps around only within the app's pages or within the Global pages.</p>
-    <p>Each profile can have up to three pages. While two fingers are touching, no button is chosen (lifting with two fingers runs nothing).</p>
+    <p>Each profile can have up to three pages. After changing pages, tap that page's buttons the same way.</p>
     <h3 id="global-and-launcher">Global profile and launcher</h3>
-    <p>If the front app has a profile, Nonet uses that app's buttons. In apps without a profile, Nonet uses the Global profile, which works in every app.</p>
-    <p>The Global profile's first page starts as the nine Place on Screen buttons (Top Left, Top Half, Top Right, Left Half, Maximize, Right Half, Bottom Left, Bottom Half and Bottom Right; see <a href="#place-window">Place on Screen</a>). After it comes a launcher with up to 9 apps on one page, named <strong>Launcher</strong>. Apps in your Dock come first, in Dock order, and popular apps on your Mac fill the rest. It's a handy stand-in for Launchpad, which macOS 26 no longer has. The last page, the nine Utilities buttons (capture and recording, emoji and symbols, Recent Screenshots, mute, display sleep and screen lock; see <a href="#utilities">Utilities</a>), isn't one of the pages to the left or right: you open it by holding below the ring. You can change them like any other profile.</p>
-    <p>If you delete the Place on Screen or Utilities page, you can add it again with <strong>+</strong> (Add page) in Settings. The same goes if you've used Nonet since an earlier version and your Global profile doesn't have these pages. If the Global profile has no Utilities page, the one you add becomes the page that opens below the ring (see <a href="#pages-and-buttons">Pages and buttons</a>).</p>
+    <p>If the front app has a profile, the first page of the board is that app's buttons. In apps without a profile, the pages of the Global profile, which works in every app, come first. The Global pages also follow the app's pages, so you can reach them with a two-finger swipe in front of any app (see <a href="#pages">Pages</a>).</p>
+    <p>The Global profile's first page starts as the nine Place on Screen buttons (Top Left, Top Half, Top Right, Left Half, Maximize, Right Half, Bottom Left, Bottom Half and Bottom Right; see <a href="#place-window">Place on Screen</a>). After it comes a launcher with up to 9 apps on one page, named <strong>Launcher</strong>. Apps in your Dock come first, in Dock order, and popular apps on your Mac fill the rest. It's a handy stand-in for Launchpad, which macOS 26 no longer has. The last page is <strong>Utilities</strong> (capture and recording, emoji and symbols, mute, display sleep and screen lock; see <a href="#utilities">Utilities</a>). You can change them like any other profile.</p>
+    <p>If you delete the Place on Screen or Utilities page, you can add it again with <strong>+</strong> (Add page) in Settings. The same goes if you've used Nonet since an earlier version and your Global profile doesn't have these pages. In the Global profile, Utilities is always the last page, and other pages you add go before it (see <a href="#pages-and-buttons">Pages and buttons</a>).</p>
     <h3 id="utilities">Utilities</h3>
-    <p><strong>Utilities</strong> holds nine things you do the same way in every app. Open the nine buttons, then hold the pointer just outside the ring below it to open this page (see <a href="#pages">Pages</a>). It opens the same way whether or not the front app has a profile. Apart from Recent Screenshots, each is a Keystrokes button that sends a macOS shortcut or a short Script button, so they need no new permission (Recent Screenshots asks to read the screenshot folder the first time you use it).</p>
+    <p><strong>Utilities</strong> holds eight things you do the same way in every app. It's the last Global page, so open the board and swipe right with two fingers to reach it (going back from the first page takes you to the last; see <a href="#pages">Pages</a>). It opens the same way whether or not the front app has a profile. Each one is a Keystrokes button that sends a macOS shortcut or a short Script button, so they need no new permission.</p>
     <div class="table-wrap">
       <table>
         <thead>
@@ -268,7 +263,7 @@
         </thead>
         <tbody>
           <tr><td>Capture Area (⇧⌘4)</td><td>Capture &amp; Record (⇧⌘5)</td><td>Stop Recording (⌃⌘Esc)</td></tr>
-          <tr><td>Emoji &amp; Symbols (⌃⌘Space)</td><td>Capture &amp; Copy (⌃⇧⌘4)</td><td>Recent Screenshots</td></tr>
+          <tr><td>Emoji &amp; Symbols (⌃⌘Space)</td><td>Capture &amp; Copy (⌃⇧⌘4)</td><td>(empty)</td></tr>
           <tr><td>Mute / Unmute</td><td>Sleep Display</td><td>Lock Screen (⌃⌘Q)</td></tr>
         </tbody>
       </table>
@@ -279,18 +274,17 @@
       <li><strong>Capture &amp; Record</strong>: shows the macOS screenshot toolbar. Start window or full-screen captures and screen recordings from there</li>
       <li><strong>Stop Recording</strong>: stops a screen recording (the same as the stop button in the menu bar)</li>
       <li><strong>Emoji &amp; Symbols</strong>: opens the emoji and symbols viewer where you're typing</li>
-      <li><strong>Recent Screenshots</strong>: shows a tray of the screenshots you took recently. Click one to copy it, or drag it to attach it (see <a href="#recent-screenshots">Recent Screenshots</a> under Action types)</li>
       <li><strong>Mute / Unmute</strong>: turns the sound off or back on (the script uses <code>set volume</code>). If the output device can't be muted, Nonet shows a failure</li>
       <li><strong>Sleep Display</strong>: puts the display to sleep (the script uses <code>pmset displaysleepnow</code>). The Mac itself doesn't sleep</li>
-      <li><strong>Lock Screen</strong>: locks the screen right away. Pressing it by mistake means typing your password again, so it runs only after a longer hold (see <a href="#hold-buttons">Buttons that need a longer hold</a>)</li>
+      <li><strong>Lock Screen</strong>: locks the screen right away. Tapping it by mistake means typing your password again, so it runs only when you tap it twice (see <a href="#hold-buttons">Buttons you tap twice</a>)</li>
     </ul>
     <p>The capture, recording, emoji and lock keys are macOS-wide shortcuts. If you've changed or turned them off in <strong>System Settings › Keyboard › Keyboard Shortcuts</strong>, these buttons do nothing. Change the button's <strong>Keys to send</strong> to match.</p>
-    <p>Mission Control, App Exposé and switching desktops aren't on this page because three- and four-finger trackpad gestures already open them.</p>
+    <p>Mission Control, App Exposé and switching desktops aren't on this page because three- and four-finger trackpad swipes already open them.</p>
     <h3 id="haptics">Haptic feedback</h3>
-    <p>When the nine buttons open, and each time your finger crosses into another button, the trackpad gives a light tick. It ticks once when a button runs or a button that needs a longer hold is ready, twice when the page changes, and once more strongly when you move up or down (to or back from Utilities or the Global pages). When the buttons close without running anything (a lift outside the ring or on an empty button, a lift with two fingers), when you hold toward a side with nothing to move to, and when they don't open because the trial has ended, Accessibility permission is missing or you're entering a password, it gives two light taps. You can turn it off with the <strong>Haptic feedback</strong> setting (you can feel it only on a Force Touch trackpad).</p>
+    <p>When the board opens, the trackpad gives one light tick. It also ticks each time the highlight moves to another button as you slide a finger. It ticks once when a button runs and on the first tap of a button you tap twice, and twice when the page changes. When you tap an empty button or a border, when you swipe with only one page, and when the board doesn't open because the trial has ended, Accessibility permission is missing or you're entering a password, it gives two light taps. Closing gives no tap. You can turn it off with the <strong>Haptic feedback</strong> setting (you can feel it only on a Force Touch trackpad).</p>
 
     <h2 id="menu-bar">Menu bar</h2>
-    <p>Click the Nonet icon (the ring of dots) in the menu bar to open the Nonet menu.</p>
+    <p>Click the Nonet icon (the circle of dots) in the menu bar to open the Nonet menu.</p>
     <div class="table-wrap">
       <table>
         <thead>
@@ -304,11 +298,11 @@
           <tr><td>Allow Accessibility Access…</td><td>Appears only when Nonet doesn't have permission. Opens the permission step of the welcome guide</td></tr>
           <tr><td>Dismiss Notice</td><td>Appears with a notice, for example when Nonet couldn't read its settings file</td></tr>
           <tr><td>Stop “Build”</td><td>Appears just below the status line only while a background script, shortcut or AI button is running. Choose it to stop the button the same way the timeout does; "Stopped “Build”" appears at the bottom of the screen (it isn't counted as a failure, and Recent Runs marks it "■")</td></tr>
-          <tr><td>Cheat sheet</td><td>Shows the buttons the front app would open with, on the same plates as the HUD, arranged for the page's number of buttons (a 3×3 grid for nine; names below the plates, or beside them on a short screen), starting from the first page. Use ‹ › to see the other pages. Utilities (the page you open by holding below the ring) comes last and has a down arrow in its title. Click a button to open it on the Profiles tab of Settings (it doesn't run; when the pointer is over a button, it gets an outline and a pencil). Option-click a button to run it in the front app, the same way as <strong>Test This Button</strong> in Settings (with VoiceOver, use the action <strong>Run in Front App</strong>). If Nonet is turned off for the front app, a short line such as "Nonet is off in Xcode" appears instead</td></tr>
-          <tr><td>Enable Nonet</td><td>Uncheck it, and pressing firmly on the trackpad no longer opens the buttons (it's an ordinary click)</td></tr>
+          <tr><td>Cheat sheet</td><td>Shows the buttons the board would open with in front of the front app, laid out as on the board and starting from the first page (each icon on a dark round plate with its name below, or beside it on a short screen). Use ‹ › to see the other pages (the Global pages follow the app's pages). Click a button to open it on the Profiles tab of Settings (it doesn't run; when the pointer is over a button, it gets an outline and a pencil). Option-click a button to run it in the front app, the same way as <strong>Test This Button</strong> in Settings (with VoiceOver, use the action <strong>Run in Front App</strong>). If Nonet is turned off for the front app, a short line such as "Nonet is off in Xcode" appears instead</td></tr>
+          <tr><td>Enable Nonet</td><td>Uncheck it, and tapping the trackpad with four fingers no longer opens the board</td></tr>
           <tr><td>Settings…</td><td>Opens the Settings window on the General tab</td></tr>
           <tr><td>Edit Buttons for Xcode… / Create Buttons for Pages… / Edit Global Buttons…</td><td>Opens the front app's buttons on the Profiles tab of Settings. If the app has no profile, Nonet creates one (from its preset, if there is one). For an app without a preset the new profile is empty, and until you add a button to it, the Global pages open in that app too. If you ran one of that profile's buttons in the last minute, that button is selected. When Nonet can't tell the front app, it opens the Global buttons</td></tr>
-          <tr><td>Turn Off in This App</td><td>Turns Nonet off in the front app (the item gets a checkmark). In that app, pressing firmly doesn't open the nine buttons, and the trackpad works as usual (Nonet doesn't hold clicks). Choose it again to turn Nonet back on (see <a href="#profile-list">Profile list</a> under Editing profiles)</td></tr>
+          <tr><td>Turn Off in This App</td><td>Turns Nonet off in the front app (the item gets a checkmark). In that app, a four-finger tap doesn't open the board, and the trackpad works as usual. Choose it again to turn Nonet back on (see <a href="#profile-list">Profile list</a> under Editing profiles)</td></tr>
           <tr><td>Recent Runs</td><td>Lists up to 10 buttons you ran recently, newest first, like "✓ Xcode › Build". Ones that failed show "✗" and the first line of the reason, and ones you stopped show "■" (long lines are cut short). Choose one to open that button on the Profiles tab of Settings. For a failed one, the whole reason also appears in the result panel, where you can select and copy it</td></tr>
           <tr><td>Show Welcome Guide</td><td>Opens the Welcome to Nonet window</td></tr>
           <tr><td>User Guide</td><td>Opens this guide</td></tr>
@@ -320,43 +314,44 @@
       </table>
     </div>
     <p>The icon also shows the status. It's dimmed while Nonet is disabled. When something needs your attention (no permission, no trackpad found, a password being entered, the trial has ended or has 3 days or fewer left, or a notice), the top-right dot turns into a "!", and the top line of the menu says why. When a new version is available, the top-right dot grows larger.</p>
-    <p>While the Settings window or the welcome guide is in front, you can also press ⌘? (<strong>Nonet Help</strong>) to open this guide. ⌘, brings the Settings window to the front (on the tab you were using if it's open, or on the General tab). ⌘Q asks "Quit Nonet?" first: after you quit, the HUD doesn't open until you open Nonet again (to close just the window, press ⌘W). Check <strong>Don't ask again</strong> to quit right away next time.</p>
+    <p>While the Settings window or the welcome guide is in front, you can also press ⌘? (<strong>Nonet Help</strong>) to open this guide. ⌘, brings the Settings window to the front (on the tab you were using if it's open, or on the General tab). ⌘Q asks "Quit Nonet?" first: after you quit, tapping the trackpad with four fingers won't open the board until you open Nonet again (to close just the window, press ⌘W). Check <strong>Don't ask again</strong> to quit right away next time.</p>
 
     <h2 id="profiles">Editing profiles</h2>
-    <p>Choose <strong>Edit Buttons for Xcode…</strong> (with your front app's name instead of Xcode) from the Nonet menu to open the Profiles tab of the Settings window. It has three columns: the profile list, the buttons and the inspector.</p>
+    <p>Choose <strong>Edit Buttons for Xcode…</strong> (with your front app's name instead of Xcode) from the Nonet menu to open the Profiles tab of the Settings window. It has three columns: the profile list, the grid of buttons and the inspector.</p>
     <h3 id="profile-list">Profile list</h3>
     <ul>
-      <li><strong>Global</strong> at the top (marked Default) holds the nine buttons used in apps without a profile. You can't delete it</li>
+      <li><strong>Global</strong> at the top (marked Default) holds the buttons used in apps without a profile. On the board, its pages also follow every app's pages. You can't delete it</li>
       <li>App profiles are listed below it, under <strong>Apps</strong>. Drag to reorder them. The profile the front app is using now is marked In Use</li>
       <li>Click <strong>Add Profile…</strong> and choose an installed app to create its profile. Apps with a preset start with their buttons filled in. For an app that isn't listed, click <strong>Choose Another App…</strong></li>
       <li>Control-click (or right-click) a profile to see the three <strong>When in Front</strong> choices and <strong>Duplicate for Another App…</strong>, <strong>Reset to Preset…</strong> (only for apps with a preset), <strong>Export This Profile…</strong> and <strong>Delete…</strong>. You can also press Delete. Nonet asks before deleting (you can undo it with ⌘Z)</li>
       <li><strong>Clean Up Profiles…</strong>: appears under the list (and when you Control-click a profile) once you have two or more app profiles. Select the profiles of apps you don't use and delete them all at once (with <strong>Select All</strong>, <strong>Deselect All</strong>, and <strong>Select Missing Apps</strong> when some apps aren't on this Mac). Nonet asks once and keeps one earlier version, and ⌘Z or <strong>Undo</strong> under the grid brings them all back to where they were</li>
-      <li><strong>When in Front</strong>: at the top right of the grid (or by Control-clicking the profile), choose what happens while the app is in front: <strong>This Profile</strong>, <strong>Use Global</strong> or <strong>Turn Off Nonet in This App</strong>. A profile set to <strong>Use Global</strong> is marked Global, and Nonet uses the Global buttons in that app (the profile's buttons are kept). An app set to <strong>Turn Off Nonet in This App</strong> is marked Off (the same mark appears next to the description above the grid; you can still edit its buttons). In that app, pressing firmly doesn't open the nine buttons, and the trackpad and the keys work as usual. <strong>Turn Off in This App</strong> in the Nonet menu switches it too</li>
+      <li><strong>When in Front</strong>: at the top right of the grid (or by Control-clicking the profile), choose what happens while the app is in front: <strong>This Profile</strong>, <strong>Use Global</strong> or <strong>Turn Off Nonet in This App</strong>. A profile set to <strong>Use Global</strong> is marked Global, and Nonet uses the Global buttons in that app (the profile's buttons are kept). An app set to <strong>Turn Off Nonet in This App</strong> is marked Off (the same mark appears next to the description above the grid; you can still edit its buttons). In that app, a four-finger tap doesn't open the board, and the trackpad and the keys work as usual. <strong>Turn Off in This App</strong> in the Nonet menu switches it too</li>
       <li>With 8 or more app profiles, a <strong>Filter by name, button or keys</strong> field appears above the list (press ⌘F to show it at any time; press Esc or click × (Clear Filter) to close it). It finds profile names, and the names, contents and keys of buttons in every profile (type keys with their modifiers, like <code>⌘B</code>). Results look like "Xcode › Build"</li>
       <li><strong>Enable Nonet</strong> under the list is the same switch as in the General settings</li>
     </ul>
     <h3 id="sites">Buttons for each site</h3>
-    <p>In a browser (Safari, Chrome, Arc, Edge, Brave or Dia) you can use different nine buttons for each site you visit, such as playback controls on YouTube or shortcuts to the pages you use on GitHub.</p>
+    <p>In a browser (Safari, Chrome, Arc, Edge, Brave or Dia) you can use different buttons for each site you visit, such as playback controls on YouTube or shortcuts to the pages you use on GitHub.</p>
     <ol>
       <li>On the Profiles tab of Settings, click <strong>Add Site…</strong> below the list</li>
       <li>Enter the site's URL or host name (such as <code>youtube.com</code>) and click <strong>Add</strong>. If you were just on a site in your browser, <strong>Add the site you were viewing</strong> adds it in one click. Choose a suggestion under <strong>With buttons:</strong> (YouTube) to start with that site's keys already in place</li>
       <li>Add buttons as you would to any other profile</li>
     </ol>
     <ul>
-      <li>When you open the buttons on that site, the site's pages come before the browser's (the Global pages follow). A site also matches its subdomains (<code>youtube.com</code> matches <code>m.youtube.com</code>), and a more specific site (<code>mail.google.com</code>) wins</li>
-      <li>Sites have a globe in the list. Set <strong>When in Front</strong> to <strong>Use Global</strong> to use the browser's buttons on that site too, or turn Nonet off there so the buttons don't open (clicks go through as usual)</li>
-      <li>Nonet reads the page's address once, when you open the buttons, through Accessibility (no Automation permission needed; it's never stored or sent). If it can't read it, you get the browser's buttons</li>
+      <li>When you open the board on that site, the site's pages take the place of the browser's (the Global pages follow). A site also matches its subdomains (<code>youtube.com</code> matches <code>m.youtube.com</code>), and a more specific site (<code>mail.google.com</code>) wins</li>
+      <li>Sites have a globe in the list. Set <strong>When in Front</strong> to <strong>Use Global</strong> to use the browser's buttons on that site too, or turn Nonet off there so the board doesn't open</li>
+      <li>Nonet reads the page's address once, when you open the board, through Accessibility (no Automation permission needed; it's never stored or sent). If it can't read it, you get the browser's buttons</li>
       <li>The YouTube preset: Play/Pause (K) in the center, back and forward 10 seconds (J and L) on the left and right, Full Screen (F) above, Captions (C) below, Slower and Faster at the top corners, Mute (M) at the bottom left and Theater (T) at the bottom right</li>
     </ul>
     <h3 id="pages-and-buttons">Pages and buttons</h3>
-    <p>The middle column shows the nine buttons of the selected profile. They are laid out in a ring, like the HUD (the center and eight around it; the top-left button is at the top left), each icon on the same dark round plate as in the HUD with its name below (Global plates are slightly navy, as in the HUD). Empty buttons are thin rings. When the page holds a number of buttons other than nine, the ring has that many (see <a href="#button-count">Number of buttons</a>). In a narrow window the names take one line, and in a narrower one only the icons show (hold the pointer over a button to see its name).</p>
+    <p>The middle column shows the buttons of the selected profile. They are laid out in the same grid as the board, in a frame with the same wide shape as the trackpad. Where a button is here is where you tap on the trackpad (the top-left button is at the top left of the trackpad). Each button shows its icon with its name and what it does (the keys it sends, for example) below. An empty button is a dashed outline with a "+". When the page holds a number of buttons other than nine, the grid has that many (see <a href="#button-count">Number of buttons</a>). In a small window the line that says what a button does is left out and long names are cut short (hold the pointer over a button to read all of it).</p>
     <ul>
-      <li>Below the ring are dots for the pages (‹ ● ○ ›); the selected page's dot is filled. Click a dot or ‹ › (or press ⌘1–⌘3) to switch pages. Like left and right in the HUD, ‹ › wraps around from one end to the other. Hold the pointer over a dot to see the page's name</li>
+      <li>Below the grid are dots for the pages (‹ ● ○ ›); the selected page's dot is filled. Click a dot or ‹ › (or press ⌘1–⌘3) to switch pages. Like a swipe on the board, ‹ › wraps around from one end to the other. Hold the pointer over a dot to see the page's name</li>
       <li>Click <strong>+</strong> (Add page) next to the dots to add an empty page, or a page filled with the Place on Screen, Utilities or Media buttons (up to three pages). The <strong>…</strong> menu (Page Actions) has <strong>Add Page</strong>, <strong>Rename…</strong> and <strong>Delete This Page…</strong>. The menu after it, <strong>9 Buttons</strong>, sets how many buttons the page holds (see <a href="#button-count">Number of buttons</a>). You can also Control-click a dot to rename or delete it. Nonet asks first if the page has buttons</li>
-      <li>Above and below the ring are the names of the pages that open when you hold the pointer there in the HUD, like “↑ Global” and “↓ Utilities”. Click one to go to that page. In an app profile, up is the Global pages and down is Utilities; clicking one opens that page in the Global profile. In the Global profile, Utilities appears below, and while you edit Utilities, the page you go back to appears above. Nothing appears on a side with nowhere to go. For an app set to <strong>Use Global</strong> or <strong>Turn Off Nonet in This App</strong> while in front, and for an app with no buttons yet, the HUD doesn't use the app's pages, so nothing appears above or below (with no buttons yet, it says “Add a button and this page opens in front of …”)</li>
-      <li>Utilities (the Global page you open by holding below the ring) is a single page and always below. You can change its buttons freely. It isn't one of the dots; open it with “↓ Utilities” below the ring. If you delete all the other Global pages, Utilities is used as an ordinary page</li>
-      <li>Double-click a dot, or Control-click it and choose <strong>Rename…</strong>, to give the page a name such as "Debug" or "Git". The name appears in the title of the cheat sheet at the top of the Nonet menu, like "Buttons for Xcode · Debug", and in the HUD under the center icon as the place you'll go while you hold the pointer outside the ring. Leave it empty to go back to "Page 1" and so on</li>
-      <li>Click a button to select it, and drag to swap buttons. Drag a button onto a page's dot to move it to an empty button on that page. The selected button is circled and lightly filled: in your accent color when keys (Delete, the arrow keys and so on) go to the nine buttons, and gray when they go somewhere else, such as the profile list or a text field</li>
+      <li>The dots are in the order a two-finger swipe goes through the pages on the board. On the board, the Global pages follow the app's pages. To edit the Global pages, select <strong>Global</strong> in the profile list</li>
+      <li>For an app set to <strong>Use Global</strong> or <strong>Turn Off Nonet in This App</strong> while in front, and for an app with no buttons yet, the board doesn't use the app's pages (with no buttons yet, the Global pages come first until you add one)</li>
+      <li>In the Global profile, Utilities is always the last page. Other pages you add to Global go before it. You can change its buttons freely</li>
+      <li>Double-click a dot, or Control-click it and choose <strong>Rename…</strong>, to give the page a name such as "Debug" or "Git". The name appears in the board's title ("Xcode · Debug") and among the page titles in its bottom row, and in the title of the cheat sheet at the top of the Nonet menu, like "Buttons for Xcode · Debug". Leave it empty to go back to "Page 1" and so on</li>
+      <li>Click a button to select it, and drag to swap buttons. Drag a button onto a page's dot to move it to an empty button on that page. The selected button is lightly filled and outlined: in your accent color when keys (Delete, the arrow keys and so on) go to the grid, and gray when they go somewhere else, such as the profile list or a text field</li>
       <li>Hold the pointer over a button to see its full name (even if it's cut off) and what it does (the keys it sends, the app it opens and so on)</li>
       <li>Use the arrow keys to move the selection, and press Delete to clear a button. For more keys, see "Power editing" below</li>
       <li>Control-click a button to choose <strong>Duplicate</strong>, <strong>Delete</strong> or <strong>Test This Button</strong>. The item acts on the button you Control-clicked and selects it first (after clearing, the notice names the button, as in “Cleared “Build”.”). On an empty button, choose an action type from <strong>Add Action</strong>. Copying, pasting and swapping with the next button are done with keys (see "Power editing" below)</li>
@@ -364,10 +359,10 @@
     <h3 id="button-count">Number of buttons</h3>
     <p>Click <strong>9 Buttons</strong> to the right of the page dots to choose how many buttons the page holds: 4, 6, 8, 9 or 12. Each page can have its own number.</p>
     <ul>
-      <li><strong>9</strong> (the default): eight on a ring and one in the center. Settings shows them as a 3×3 grid</li>
-      <li><strong>4, 6, 8 and 12</strong>: the buttons sit on a ring and the center is empty. Come back to the center and lift to cancel without running anything. Fewer buttons give each direction more room, so they're easier to hit. Settings arranges them on a ring too, clockwise from the top, just like the HUD. The HUD, the cheat sheet in the menu bar and VoiceOver name the buttons by direction (top, top-right and so on) or, between those, by clock position ("2 o'clock")</li>
-      <li>Changing the number never removes a button. Nonet keeps them in clockwise order, and when there are fewer places it closes up the empty ones first. If they still don't fit, the menu says <strong>the rest on a new page</strong>, and the buttons that don't fit move to a new page right after this one (if the profile already has three pages, the number can't be chosen: clear some buttons or remove a page first). Press ⌘Z to undo</li>
-      <li>The HUD shows bigger icons when there are fewer buttons, and slightly smaller ones with twelve so they don't crowd each other</li>
+      <li>Each number has its own grid: <strong>4</strong> is 2 across × 2 down, <strong>6</strong> is 3 across × 2 down, <strong>8</strong> is 4 across × 2 down, <strong>9</strong> (the default) is 3 across × 3 down and <strong>12</strong> is 4 across × 3 down. The menu shows it too, as in "9 (3 across × 3 down)". The grid in Settings and the board use the same layout</li>
+      <li>The board stays the same size, so with fewer buttons each one is bigger, and so is the spot you tap on the trackpad. Icons and names are bigger with fewer buttons too</li>
+      <li>Spots are named "top left", "top", "center" and so on for nine buttons, by the four corners for four, and like "top row, spot 2 from the left" for the others (in the welcome guide and with VoiceOver)</li>
+      <li>Changing the number never removes a button. A button whose row and column also exist in the new grid stays where it is, and the others move to the empty places in order. If they still don't fit, the menu says <strong>the rest on a new page</strong>, and the buttons that don't fit move to a new page right after this one (if the profile already has three pages, the number can't be chosen: clear some buttons or remove a page first). Press ⌘Z to undo</li>
     </ul>
     <h3 id="undo-and-restore">Undo and earlier versions</h3>
     <ul>
@@ -380,17 +375,17 @@
     <ul>
       <li><strong>Profiles</strong>: <strong>Duplicate for Another App…</strong> (Control-click the profile) creates a profile for another app with all the pages and buttons. Menu Item buttons that chose the original app's menus choose the new app's menus, which helps when you copy VS Code buttons to Cursor, for example. <strong>Reset to Preset…</strong> asks first, then replaces the buttons with the preset</li>
       <li><strong>Buttons</strong>: ⌘C and ⌘V copy and paste a button. You can paste into another profile too, which is how you copy buttons between profiles</li>
-      <li><strong>Keys on the grid</strong>: ⌘D duplicates, ⌘⌫ clears, ⌥⌘ and an arrow key swap with the next button, and Return moves to the <strong>Name</strong> field. On a page arranged as a ring, the arrow keys move to the nearest button in that direction</li>
+      <li><strong>Keys on the grid</strong>: ⌘D duplicates, ⌘⌫ clears, ⌥⌘ and an arrow key swap with the next button, and Return moves to the <strong>Name</strong> field</li>
       <li><strong>Keys on the Profiles tab</strong>: ⌘1–⌘3 switch pages, and ⌘F filters profiles</li>
     </ul>
     <h3 id="inspector">Inspector</h3>
     <p>The right column is where you set up the selected button. Changes are saved right away.</p>
     <ul>
       <li><strong>Empty button</strong>: click an action type to create one</li>
-      <li><strong>Name</strong>: the name shown under the icon. If you leave it empty, Nonet names the button from its action</li>
+      <li><strong>Name</strong>: the name shown on the button, in Settings and on the board. If you leave it empty, Nonet names the button from its action</li>
       <li><strong>Icon</strong>: click the icon to the left of the name (Change icon). Choose <strong>Symbol</strong> (SF Symbols, searched by their English names) or <strong>App</strong> (<strong>Use This App's Icon</strong>, available for buttons that open an app, Menu Item buttons and in app profiles). <strong>Restore Default Icon</strong> goes back to the default</li>
-      <li><strong>Action type</strong>: Keystrokes, Open, Place on Screen, Script, Shortcut, Menu Item, AI or File (see Action types)</li>
-      <li><strong>Hold before running</strong>: when on, the button runs only if you hold your finger on it in the HUD a little longer before lifting (see <a href="#hold-buttons">Buttons that need a longer hold</a> under Basics)</li>
+      <li><strong>Action type</strong>: Keystrokes, Paste Text, Open, Place on Screen, Playback &amp; Volume, Script, Shortcut, Menu Item, AI or File (see Action types)</li>
+      <li><strong>Tap twice to run</strong>: when on, one tap on this button on the board doesn't run it; the button changes color instead. Tap the same button again to run it (see <a href="#hold-buttons">Buttons you tap twice</a> under Basics)</li>
       <li><strong>Test This Button</strong>: runs the button now and shows "Ran successfully." or the error. Output from a script or a shortcut appears below it, where you can select and copy it. In an app profile, Nonet brings the app to the front, then runs the button. A Global button runs in the app you were using before you opened Settings. A button that sends input to the front app, such as Keystrokes, waits until that app is in front and the Settings window no longer has the keyboard. If the app doesn't come to the front in time, Nonet shows a message such as "Couldn't bring Xcode to the front." instead of sending the keys to the Settings window</li>
       <li><strong>Clear This Button</strong>: removes the action and leaves an empty button</li>
     </ul>
@@ -419,7 +414,7 @@
     </ul>
     <p>Some keys never reach the field because macOS uses them first, such as ⌘Tab, ⌘Space and the ⇧⌘4 screenshot shortcut. For those, type the keys in the field below the recorder (<strong>Type keys as text</strong>) and click <strong>Apply</strong>. Nonet reads symbols like <code>⇧⌘4</code> as well as words like <code>cmd+shift+4</code>. Separate the keystrokes of a sequence with <code>→</code> or <code>,</code>.</p>
     <p>Shortcuts like <code>⌘[</code> work correctly on JIS keyboards too. If the current keyboard layout can't type a shortcut (such as <code>⌘[</code> on a German layout), Nonet clicks the front app's menu item with the same shortcut, if there is one.</p>
-    <p>Right before sending, Nonet checks that the front app is still the one that was in front when you opened the buttons. If it changed (for example, an app opened by the previous button came to the front), Nonet doesn't send the keys, so they can't reach the wrong app, and shows "The front app changed, so the keys weren't sent."</p>
+    <p>Right before sending, Nonet checks that the front app is still the one that was in front when you opened the board. If it changed (for example, an app opened by the previous button came to the front), Nonet doesn't send the keys, so they can't reach the wrong app, and shows "The front app changed, so the keys weren't sent."</p>
     <p>Screenshots are Keystrokes buttons too: the presets' <strong>Capture Area</strong> button simply sends ⇧⌘4. The Global profile's <strong>Utilities</strong> page gathers the capture and recording buttons (see <a href="#utilities">Utilities</a>).</p>
     <h3 id="paste-text">Paste Text</h3>
     <p>Pastes text you've set up (email phrases, a signature, your address, replies you use often) at the cursor in the front app.</p>
@@ -437,16 +432,16 @@
     <h3 id="place-window">Place on Screen</h3>
     <p>Puts the front app's window in a fixed part of the screen. Under <strong>Where to place</strong>, choose one of nine: Top Left, Top Half, Top Right, Left Half, Maximize, Right Half, Bottom Left, Bottom Half or Bottom Right. They divide the usable area of the screen (not counting the menu bar and the Dock) in a 3×3 grid: Top Half and Left Half are half of the usable area, and Maximize fills it.</p>
     <ul>
-      <li>While this button is highlighted in the HUD, the target area is outlined in light blue on the screen with the note "Lift to place it here". Lift on the button, and the window moves there. Move outside the ring and the outline disappears</li>
-      <li>It moves the frontmost window of the app that was in front when you opened the buttons (VoiceOver adds what will move, such as "Safari window", to the HUD's name)</li>
+      <li>While your finger rests on this button on the board, the target area is outlined in light blue on the screen with the note "Lift to place it here". Lift without moving, and the window moves there</li>
+      <li>It moves the frontmost window of the app that was in front when you opened the board (while this page is open, the board shows what will move, such as "Safari window", next to its title)</li>
       <li>The window stays on its own display. Full-screen windows and windows with a fixed size (such as System Settings) can't be moved, and Nonet shows "This window couldn't be moved". An app with no window (for example, Finder with all its windows closed) shows "No window is in front"</li>
-      <li>In a fresh setup, these nine buttons are the first page of the Global profile (see <a href="#global-and-launcher">Global profile and launcher</a>). In an app with its own profile, hold the pointer just above the ring to reach these buttons; in an app without one, they are the first page. If you delete them, add them again with <strong>+</strong> (Add page) › <strong>Place on Screen</strong> in Settings</li>
+      <li>In a fresh setup, these nine buttons are the first page of the Global profile (see <a href="#global-and-launcher">Global profile and launcher</a>). In an app with its own profile, they come right after the app's pages, so swipe left with two fingers to reach them; in an app without one, they are the first page. If you delete them, add them again with <strong>+</strong> (Add page) › <strong>Place on Screen</strong> in Settings</li>
     </ul>
     <h3 id="media">Playback &amp; Volume</h3>
     <p>Works like the playback, volume and brightness keys on your keyboard. It works whichever app is in front, and macOS shows its volume or brightness indicator.</p>
     <ul>
       <li><strong>Key to press</strong>: Play/Pause, Next Track, Previous Track, Volume Up, Volume Down, Mute, Brightness Up or Brightness Down</li>
-      <li>Volume and brightness change two steps at a time (so it's worth opening the buttons for)</li>
+      <li>Volume and brightness change two steps at a time (so it's worth opening the board for)</li>
       <li><strong>Media</strong> under <strong>+</strong> (Add page) in Settings adds a page with Play/Pause in the center, Previous and Next Track on the left and right, volume above and below, Mute at the bottom left and brightness on the right</li>
       <li>Brightness works on the Mac's built-in display and on Apple displays whose brightness can be adjusted</li>
     </ul>
@@ -540,11 +535,11 @@ printf '%s' "${NONET_BROWSER_URL:?No browser is in front}" | pbcopy
       <li>When Nonet restores the clipboard, a copied image comes back in one image format, and files copied in the Finder come back as files without their icons</li>
     </ul>
     <h3 id="file">File</h3>
-    <p>Trashes, renames or duplicates the files selected in Finder. Click a file in Finder to select it, open the nine buttons, and choose this button to use it on that file right away.</p>
+    <p>Trashes, renames or duplicates the files selected in Finder. Click a file in Finder to select it, open the board and tap this button to use it on that file right away.</p>
     <ul>
       <li><strong>Operation</strong>:
         <ul>
-          <li>Move to Trash: works like Finder's Move to Trash. It never deletes files for good, so you can put them back from the Trash. Files that are already in the Trash, and files on places without a Trash (such as network volumes), are left alone. When you choose it for a button, <strong>Hold before running</strong> turns on automatically (you can turn it off)</li>
+          <li>Move to Trash: works like Finder's Move to Trash. It never deletes files for good, so you can put them back from the Trash. Files that are already in the Trash, and files on places without a Trash (such as network volumes), are left alone. When you choose it for a button, <strong>Tap twice to run</strong> turns on automatically (you can turn it off)</li>
           <li>Rename: starts Finder's rename, as if you pressed Return. Type the new name and press Return. Works when exactly one file is selected</li>
           <li>Duplicate: makes a copy in the same place. Large files take a while (Nonet waits up to 10 minutes for Finder). If it hasn't finished after 0.5 seconds, a "Running “…”…" notice stays at the bottom of the screen until it does</li>
         </ul>
@@ -552,31 +547,12 @@ printf '%s' "${NONET_BROWSER_URL:?No browser is in front}" | pbcopy
       <li><strong>Target</strong>: the files selected in Finder, while Finder is in front (desktop icons count too). Nonet checks which app is in front right before it runs, so if another app is in front it shows an error and does nothing, and never touches files that stay selected in a Finder window in the background. It does the same when nothing is selected. It doesn't touch symbolic links, because that would change what they point to. It does nothing if more than 500 files are selected or the selection includes your home folder, one of its standard folders (Desktop, Documents and so on), the top of a disk, a system folder or another user's home folder</li>
       <li><strong>Permission</strong>: the first time you use it, macOS asks whether Nonet may control Finder (see <a href="#automation">macOS asks for Automation permission</a>). Nonet reads only the locations of the files selected in Finder, never what is inside them</li>
       <li><strong>Test This Button</strong> in Settings asks first, because the Settings window can't show what is selected in Finder</li>
-      <li>The second page of the Finder preset (“Selected Files”) has Duplicate, Rename and Move to Trash (Hold before running)</li>
-    </ul>
-    <h3 id="recent-screenshots">Recent Screenshots</h3>
-    <p>Shows your most recent screenshots and screen recordings (videos), newest first, in a small panel (the tray) near where the HUD was. They come from where macOS saves screenshots (the location chosen under Options in ⇧⌘5; the Desktop by default). Attach or paste a screenshot you just took without hunting for it on the Desktop.</p>
-    <ul>
-      <li><strong>Number to show</strong>: 3, 5, 8 or 12 (5 by default; 8 and 12 are shown in two rows)</li>
-      <li><strong>Include screen recordings (videos)</strong>: turn it off to show screenshots only (on by default). Recordings get a play mark and "Recording ·" in their label</li>
-    </ul>
-    <ul>
-      <li><strong>Click</strong>: puts that screenshot on the clipboard and closes the tray ("Screenshot copied" appears at the bottom of the screen). Press ⌘V in a chat or email to paste it as a picture; in Finder it pastes as a file. Recordings are copied as files, so they attach in a chat or email</li>
-      <li><strong>Drag</strong>: picks it up as a file. Drop it on the attachment area of a chat, email or web page, or in a Finder folder</li>
-      <li><strong>Control-click</strong>: Copy, Show in Finder or Move to Trash. The tray stays open after you move one to the Trash, so you can keep tidying up (handy when screenshots pile up on the Desktop)</li>
-      <li><strong>Keyboard</strong>: choose with the arrow keys, press Return to copy, ⌘⌫ to move to the Trash, and Esc to close</li>
-      <li>The tray says "Looking…" at first, and fills in once it has found your screenshots</li>
-      <li>Clicking outside the tray closes it too. The front app stays in front, so you can keep typing right away</li>
-      <li><strong>Open Folder</strong> shows the save location in Finder</li>
-      <li>The tray shows screenshots macOS took (images it marks as screenshots) and images whose names start with "Screenshot" or "スクリーンショット" (or the name you set in ⇧⌘5). Screen recordings are videos macOS marks as recordings, or whose names start with "Screen Recording" or "画面収録"</li>
-      <li><strong>Permission</strong>: the first time, macOS asks whether Nonet may access files in your Desktop folder (or your Documents or Downloads folder, if screenshots are saved there). Nonet reads only the list of files and the screenshots it shows. If you don't allow it, the tray says "Nonet isn't allowed to read the screenshot folder" with <strong>Open System Settings</strong> (turn Nonet on in <strong>System Settings › Privacy &amp; Security › Files and Folders</strong>)</li>
-      <li>It's on the Global profile's <strong>Utilities</strong> page</li>
-      <li>To keep every shot at the bottom right of the screen as you take it, turn on <strong>Keep screenshots at the bottom right</strong> in Settings (see <a href="#screenshot-shelf">Screenshots</a>)</li>
+      <li>The second page of the Finder preset (“Selected Files”) has Duplicate, Rename and Move to Trash (Tap twice to run)</li>
     </ul>
 
     <h2 id="general">Settings</h2>
     <p>Choose <strong>Settings…</strong> from the Nonet menu to open the General tab of the Settings window. Use the tabs at the top of the window to switch between Profiles, General and Nonet. The Profiles tab is described under <a href="#profiles">Editing profiles</a>, and the license and About parts of the Nonet tab under <a href="#license">Trial and license</a> and <a href="#updates">Updates and About</a>. The General tab is grouped into these sections.</p>
-    <h3 id="opening-and-hud">Opening and HUD</h3>
+    <h3 id="opening-and-hud">Usage and board</h3>
     <div class="table-wrap">
       <table>
         <thead>
@@ -587,13 +563,10 @@ printf '%s' "${NONET_BROWSER_URL:?No browser is in front}" | pbcopy
           </tr>
         </thead>
         <tbody>
-          <tr><td>Enable Nonet</td><td>On</td><td>When off, pressing firmly on the trackpad doesn't open the nine icons (the HUD); it's an ordinary click. You can also switch it in the Nonet menu and under the profile list</td></tr>
-          <tr><td>How to open and cancel</td><td></td><td>Briefly shows how to open, run, cancel and change pages, with a drawing of the trackpad. <strong>Learn more in the User Guide</strong> opens this guide (see <a href="#basics">Basics</a>)</td></tr>
-          <tr><td>Force Click is off in macOS</td><td></td><td>Shown only while <strong>Force Click and haptic feedback</strong> is off in macOS. <strong>Open Trackpad Settings</strong> opens the Trackpad section of System Settings</td></tr>
-          <tr><td>Open with</td><td>Firm press</td><td>Firm press, Slide from the top edge or Both (see <a href="#open">Opening the buttons</a>)</td></tr>
-          <tr><td>Open sensitivity</td><td>Standard</td><td>Low, Standard or High. Sets how long you hold a firm press before the buttons open (for the top-edge slide: the height of the edge band and how far and how soon you slide) (0.5, 0.25 or 0.1 seconds; see <a href="#open">Opening the buttons</a>). Choose Low if you tend to click hard and open the buttons by accident, and High if holding still feels slow</td></tr>
-          <tr><td>Show larger</td><td>Off</td><td>Shows the HUD and the notices at the bottom of the screen at 1.25×. If it doesn't fit on the screen, Nonet makes it as large as fits</td></tr>
-          <tr><td>Haptic feedback</td><td>On</td><td>The trackpad gives a light tick when the buttons open, when you move to another icon and when a button runs (Force Touch trackpads only). Two taps when the page changes, one stronger tap when you move up or down, and two light taps mean they closed without running anything or there's nothing to move to</td></tr>
+          <tr><td>Enable Nonet</td><td>On</td><td>When off, tapping the trackpad with four fingers doesn't open the button board (HUD). You can also switch it in the Nonet menu and under the profile list</td></tr>
+          <tr><td>How to use</td><td></td><td>Briefly shows how to open the board, tap a button, change pages and close it, with a drawing of the trackpad. <strong>Learn more in the User Guide</strong> opens this guide (see <a href="#basics">Basics</a>). There are no settings for how to open the board or how easily it opens</td></tr>
+          <tr><td>Show larger</td><td>Off</td><td>Shows the board and the notices at the bottom of the screen at 1.25×. If it doesn't fit on the screen, Nonet makes it as large as fits</td></tr>
+          <tr><td>Haptic feedback</td><td>On</td><td>The trackpad gives a light tick when the board opens, when the highlight moves to another button as you slide a finger and when a button runs (Force Touch trackpads only). Two taps when the page changes, and two light taps when you tap an empty button or a border or swipe with only one page</td></tr>
         </tbody>
       </table>
     </div>
@@ -613,34 +586,6 @@ printf '%s' "${NONET_BROWSER_URL:?No browser is in front}" | pbcopy
         </tbody>
       </table>
     </div>
-    <h3 id="screenshot-shelf">Screenshots</h3>
-    <div class="table-wrap">
-      <table>
-        <thead>
-          <tr>
-            <th scope="col">Setting</th>
-            <th scope="col">Default</th>
-            <th scope="col">What it does</th>
-          </tr>
-        </thead>
-        <tbody>
-          <tr><td>Keep screenshots at the bottom right</td><td>Off</td><td>Each screenshot and screen recording you take is stacked, newest first, in a small panel (the tray) at the bottom right of the screen. Unlike the macOS thumbnail, it stays until you remove it with ✕ or <strong>Clear All</strong> (see below)</td></tr>
-        </tbody>
-      </table>
-    </div>
-    <ul>
-      <li><strong>Click</strong>: puts that screenshot on the clipboard ("Screenshot copied" appears at the bottom of the screen). It stays in the tray. It pastes the same way as in <a href="#recent-screenshots">Recent Screenshots</a></li>
-      <li><strong>Drag</strong>: picks it up as a file. Drop it on the attachment area of a chat, email or web page, or in a Finder folder</li>
-      <li><strong>✕</strong>: appears at the top left of the screenshot under the pointer when the tray is spread out. It removes that one from the tray. <strong>Clear All</strong> empties the tray and hides it. Neither deletes the file</li>
-      <li><strong>Control-click</strong>: Copy, Show in Finder, Remove from Tray or Move to Trash</li>
-      <li><strong>Pile and spread</strong>: most of the time the tray is a pile the size of one screenshot: the newest on top, with older ones peeking out behind it. With two or more, the count appears at the top right. Move the pointer over it to spread them out upward, each floating on its own, newest at the bottom, with when it was taken below each one and <strong>Clear All</strong> at the top. The one under the pointer grows a little and gets a colored edge. Move the pointer away and they pile up again. They stay spread out while you drag. While VoiceOver is on, the tray stays spread out</li>
-      <li>The tray holds up to 5. Older ones leave the tray (the files stay). On a small screen it shows as many as fit</li>
-      <li>Screenshots that were already in the save location before you turned it on aren't added. Files you delete or move out of the save location leave the tray too</li>
-      <li>The tray doesn't change the front app, and it stays above every Space and full-screen app. It empties when you quit Nonet or turn the setting off</li>
-      <li>While the tray is on, Nonet turns off <strong>Show Floating Thumbnail</strong> (under Options in ⇧⌘5). While that thumbnail is showing, macOS doesn't save the file, so the tray would get it a few seconds late, and the same shot would show twice. Turning the tray off or quitting Nonet puts the setting back as it was (if you turned it back on yourself in ⇧⌘5 in the meantime, it's left on)</li>
-      <li>Screenshots taken to the clipboard (such as ⌃⇧⌘4) aren't added, because they make no file</li>
-      <li><strong>Permission</strong>: the first time you turn it on, macOS asks for permission to read the screenshot save location (usually the Desktop). Nonet reads only the list of files and the screenshots it shows. If you don't allow it, the tray says "Nonet isn't allowed to read the screenshot folder" with <strong>Open System Settings</strong> and <strong>Turn Off</strong> (once you turn Nonet on in <strong>System Settings › Privacy &amp; Security › Files and Folders</strong>, the notice goes away shortly)</li>
-    </ul>
     <h3 id="startup">Startup</h3>
     <div class="table-wrap">
       <table>
@@ -682,8 +627,8 @@ printf '%s' "${NONET_BROWSER_URL:?No browser is in front}" | pbcopy
     <h2 id="license">Trial and license</h2>
     <ul>
       <li>You can use every feature free for <strong>14 days</strong> from the day you first open Nonet. The days left appear in the Nonet menu and on the Nonet tab of Settings</li>
-      <li>With 3 days or fewer left, the icon gets a "!", and the top line of the Nonet menu shows the days left. The HUD also shows a line like "3 days left in your trial", once a day. You can buy or register at any time with <strong>Buy Nonet…</strong> and <strong>Enter License Key…</strong> in the Nonet menu</li>
-      <li>When the trial ends, pressing firmly no longer opens the nine buttons. Instead, "Your trial has ended" and "Buy Nonet or register a license key from its menu bar icon." appear at the bottom of the screen (you feel two light taps; when the menu bar icon is hidden, the second line reads "Open Nonet from the Applications folder, then buy Nonet or register a license key in Settings."). Your settings are kept. You can also buy or register from a small "Your Nonet trial has ended" window (at most once a day, with <strong>Buy Nonet</strong>, <strong>Enter License Key…</strong> and <strong>Not Now</strong>), and from the banner at the top of the Settings window (<strong>Buy Nonet</strong> and <strong>Enter License Key…</strong>)</li>
+      <li>With 3 days or fewer left, the icon gets a "!", and the top line of the Nonet menu shows the days left. The board also shows a line like "3 days left in your trial" under its title, once a day. You can buy or register at any time with <strong>Buy Nonet…</strong> and <strong>Enter License Key…</strong> in the Nonet menu</li>
+      <li>When the trial ends, a four-finger tap no longer opens the board. Instead, "Your trial has ended" and "Buy Nonet or register a license key from its menu bar icon." appear at the bottom of the screen (you feel two light taps; when the menu bar icon is hidden, the second line reads "Open Nonet from the Applications folder, then buy Nonet or register a license key in Settings."). Your settings are kept. You can also buy or register from a small "Your Nonet trial has ended" window (at most once a day, with <strong>Buy Nonet</strong>, <strong>Enter License Key…</strong> and <strong>Not Now</strong>), and from the banner at the top of the Settings window (<strong>Buy Nonet</strong> and <strong>Enter License Key…</strong>)</li>
       <li>After you buy Nonet, your license key arrives by email (within 24 hours at the latest). One license covers every Mac you use. You can get a full refund within 30 days of purchase</li>
       <li>Keys for refunded licenses and keys that were made public stop working in later versions of Nonet. If your registered key stops working, the Nonet tab says why, and Nonet goes back to the trial if any trial time is left</li>
     </ul>
@@ -704,14 +649,14 @@ printf '%s' "${NONET_BROWSER_URL:?No browser is in front}" | pbcopy
     <h2 id="troubleshooting">Troubleshooting</h2>
     <p>When Nonet can't work, the top line of the Nonet menu and the banner at the top of the Settings window tell you why.</p>
     <h3 id="no-accessibility">“Accessibility permission required”</h3>
-    <p>Without the permission, pressing firmly on the trackpad is an ordinary click, and the nine buttons don't open.</p>
+    <p>Without the permission, tapping the trackpad with four fingers doesn't open the board ("Accessibility permission required" appears at the bottom of the screen, with two light taps).</p>
     <ul>
       <li>Click <strong>Open System Settings</strong> in the banner at the top of the Settings window (the first click shows the macOS prompt; click again to open System Settings), or choose <strong>Allow Accessibility Access…</strong> from the Nonet menu</li>
       <li>Turn on Nonet in <strong>System Settings › Privacy &amp; Security › Accessibility</strong>. Nonet starts working once you allow it</li>
       <li>If Nonet is on but still doesn't work (after an update, for example), select Nonet in the list, click − to remove it, then click + to add it again and turn it on (the banner in the Settings window and the permission step of the welcome guide say this too)</li>
     </ul>
     <h3 id="secure-input">“Nonet doesn't work while you enter a password”</h3>
-    <p>While the cursor is in a password field, or while Secure Keyboard Entry is on in Terminal, macOS keeps keystrokes from other apps, so Nonet doesn't open the nine buttons (pressing firmly shows "Doesn't open while you're entering a password" at the bottom of the screen, at most once every 30 seconds, and the click goes through). Leave the password field, or turn off <strong>Terminal › Secure Keyboard Entry</strong>. Nonet starts working again on its own. To check right away, click <strong>Check Again</strong> in the banner.</p>
+    <p>While the cursor is in a password field, or while Secure Keyboard Entry is on in Terminal, macOS keeps keystrokes from other apps, so Nonet doesn't open the board (a four-finger tap shows "Doesn't open while you're entering a password" at the bottom of the screen, at most once every 30 seconds, with two light taps). Leave the password field, or turn off <strong>Terminal › Secure Keyboard Entry</strong>. Nonet starts working again on its own. To check right away, click <strong>Check Again</strong> in the banner.</p>
     <h3 id="no-trackpad">“Can't find a multi-touch trackpad”</h3>
     <p>Nonet needs a MacBook's built-in trackpad or a Magic Trackpad. It doesn't work with only a mouse. When you connect or reconnect a Magic Trackpad, Nonet finds it again on its own, which can take about 10 seconds. To check right away, click <strong>Check Again</strong> in the banner. If it still doesn't respond, choose <strong>Quit Nonet</strong> from the Nonet menu and open Nonet again.</p>
     <h3 id="nothing-happens">Nothing happens</h3>
@@ -720,26 +665,26 @@ printf '%s' "${NONET_BROWSER_URL:?No browser is in front}" | pbcopy
       <li>Make sure <strong>Turn Off in This App</strong> isn't checked for the front app (such apps are marked Off in the profile list)</li>
       <li>Make sure your trial hasn't ended (the Nonet menu shows "Your trial has ended")</li>
       <li>Check whether one of the three problems above (Accessibility, password entry or trackpad) is shown</li>
-      <li>Make sure you press firmly until you feel a second click, then hold for a moment. If you stop at the first click (an ordinary click), Nonet passes it on as an ordinary click after 0.6 seconds (see <a href="#open">Opening the buttons</a> under Basics)</li>
-      <li>Make sure <strong>Force Click and haptic feedback</strong> is on in <strong>System Settings › Trackpad</strong> (when it's off, the General tab of Settings shows a notice). Trackpads without Force Touch can't open the buttons</li>
-      <li>While a Nonet window such as Settings is in front, pressing firmly doesn't open the nine buttons, because Settings uses the trackpad for things like dragging buttons. Switch to the app you want to use first, or, to try a button in Settings, use <strong>Test This Button</strong> in the inspector. When you close the Settings window, the app you were using before comes back to the front</li>
+      <li>Make sure you put four fingers down together and lift them right away. The board doesn't open if you press down, move your fingers while they're down, or keep them down for more than 0.45 seconds (see <a href="#open">Opening the board</a> under Basics)</li>
+      <li>The board doesn't open while a mouse button or the trackpad is pressed (during a drag, for example)</li>
+      <li>While a Nonet window such as Settings is in front, a four-finger tap doesn't open the board. Switch to the app you want to use first, or, to try a button in Settings, use <strong>Test This Button</strong> in the inspector. When you close the Settings window, the app you were using before comes back to the front</li>
     </ul>
     <h3 id="menu-bar-icon-missing">The menu bar icon is missing</h3>
     <p>When the menu bar is crowded, the Nonet icon can be hidden. Open Nonet again from the Applications folder, and the Settings window opens right away. While the icon is hidden, notices that would point to the menu bar (such as the end of the trial) tell you to open Nonet from the Applications folder instead, and when an update is found, Nonet shows it right away instead of marking the icon.</p>
-    <h3 id="opens-by-accident">The buttons open when you didn't mean to</h3>
-    <p>If you tend to click hard, an ordinary click can reach the second click and open the nine buttons when you hold it. If that happens, just lift your finger: nothing runs, because right after they open, lifting always cancels until you move the pointer away from the center. The click doesn't reach the app, so click again. If it happens often, set <strong>Open sensitivity</strong> on the General tab of Settings to Low (the buttons open only after a 0.5-second hold), or set <strong>Click</strong> to Firm in <strong>System Settings › Trackpad</strong> (if you lift right after the buttons open three times within 10 minutes, a notice at the bottom of the screen suggests this once). For apps where you don't use Nonet, choose <strong>Turn Off in This App</strong> from the Nonet menu, and the buttons won't open there.</p>
+    <h3 id="opens-by-accident">The board opens when you didn't mean to</h3>
+    <p>The board opens when four fingers (or five, with your thumb) touch the trackpad together and lift within 0.45 seconds without moving. So it also opens if four fingers happen to brush the trackpad and lift right away. If that happens, tap with four fingers again or press any key, and the board closes without running anything. If you leave it, it closes on its own once the trackpad hasn't been touched for 12 seconds. A resting hand, or a three- or four-finger swipe (Mission Control or switching desktops), doesn't open it. For apps where you don't use Nonet, choose <strong>Turn Off in This App</strong> from the Nonet menu, and the board won't open there.</p>
     <h3 id="pointer-stuck">The pointer doesn't move or clicks don't work</h3>
-    <p>While the nine buttons are open, Nonet keeps clicks and scrolling from reaching the front app. If Nonet thinks they're still open, any of these gets things back to normal:</p>
+    <p>While the board is open, Nonet keeps the pointer where it is and keeps clicks and scrolling from reaching the front app. If the board is still open, any of these closes it and gets things back to normal:</p>
     <ul>
-      <li>Take all your fingers off the trackpad</li>
-      <li>Press any key (this closes them right away)</li>
-      <li>Move or click the mouse (the mouse action reaches the app as usual)</li>
-      <li>Wait 20 seconds (long sessions end on their own)</li>
+      <li>Tap the trackpad with four fingers</li>
+      <li>Press any key (this closes it right away)</li>
+      <li>Click the mouse (the click reaches the app as usual)</li>
+      <li>Wait 12 seconds without touching the trackpad (the board also closes on its own 60 seconds after it opened)</li>
       <li>If none of these work, choose <strong>Quit Nonet</strong> from the Nonet menu</li>
     </ul>
     <h3 id="wrong-button">The wrong button runs</h3>
-    <p>Buttons are chosen by the <strong>direction</strong> of the pointer from the center. Check which icon sits on the white disc in the HUD before you lift. If the wrong one does, slide to the right one, or move outside the ring of icons and lift so nothing runs. For buttons that do something you can't undo, turn on <strong>Hold before running</strong> (see <a href="#hold-buttons">Buttons that need a longer hold</a> under Basics). <strong>Recent Runs</strong> in the Nonet menu shows what ran.</p>
-    <p>If a Keystrokes button says "The front app changed, so the keys weren't sent.", another app came to the front between opening the buttons and sending the keys (for example, an app opened by the previous button). Nonet sent nothing, so the keys didn't reach the wrong app. Bring the app you want to the front and run the button again. A Menu Item button chooses the item from the menus in this case instead of sending the keys.</p>
+    <p>A button is chosen by <strong>where you tap</strong> on the trackpad. The board maps to the whole trackpad, so the button at the top right of the board is at the top right of the trackpad. When your finger touches down, the button under it lights up in white, so check it before you lift. If the wrong one lights up, slide your finger without lifting. Lifting a finger you slid runs nothing, so lift and tap again, or bring the highlight to the button you want and press down. With fewer buttons on a page, each one is bigger and easier to hit (see <a href="#button-count">Number of buttons</a>). For buttons that do something you can't undo, turn on <strong>Tap twice to run</strong> (see <a href="#hold-buttons">Buttons you tap twice</a> under Basics). <strong>Recent Runs</strong> in the Nonet menu shows what ran.</p>
+    <p>If a Keystrokes button says "The front app changed, so the keys weren't sent.", another app came to the front between opening the board and sending the keys (for example, an app opened by the previous button). Nonet sent nothing, so the keys didn't reach the wrong app. Bring the app you want to the front and run the button again. A Menu Item button chooses the item from the menus in this case instead of sending the keys.</p>
     <h3 id="script-fails">A script fails</h3>
     <ul>
       <li>Read the error on screen (if the script wrote nothing to standard error, it shows the end of standard output). If the notice is already gone, choose the failed run ("✗") in <strong>Recent Runs</strong> in the Nonet menu to see the whole reason in the result panel. If the exit code is 127 (<code>command not found</code>), run <code>command -v &lt;name&gt;</code> in Terminal to check that the command is installed. Background scripts use the same <code>PATH</code> as Terminal. Nonet reads it when it opens, so if you change <code>~/.zshrc</code>, open Nonet again</li>
@@ -752,7 +697,7 @@ printf '%s' "${NONET_BROWSER_URL:?No browser is in front}" | pbcopy
     <p>The first time you use a File action, macOS asks whether Nonet may control Finder. Nonet uses it to read the files selected in Finder and to trash, rename or duplicate them. If you don't allow it, File buttons show “Automation (Finder) permission required.” and do nothing.</p>
     <p>If you denied it and want it later, turn on the browser or Finder under Nonet in <strong>System Settings › Privacy &amp; Security › Automation</strong>.</p>
     <h3 id="screen-recording">Nonet is listed under Screen Recording</h3>
-    <p>An earlier version had a setting that changed icon colors to match the brightness of the screen under the HUD, and it asked for the macOS Screen Recording permission for that. Nonet now draws each icon in white on a dark plate and no longer uses this permission. You can turn Nonet off, or remove it from the list, in <strong>System Settings › Privacy &amp; Security › Screen &amp; System Audio Recording</strong> (Screen Recording on macOS 14).</p>
+    <p>An earlier version had a setting that changed icon colors to match the brightness of the screen under the HUD, and it asked for the macOS Screen Recording permission for that. Nonet now draws the board with white text and icons on a dark surface and no longer uses this permission. You can turn Nonet off, or remove it from the list, in <strong>System Settings › Privacy &amp; Security › Screen &amp; System Audio Recording</strong> (Screen Recording on macOS 14).</p>
     <h3 id="menu-item-fails">A Menu Item action fails</h3>
     <ul>
       <li>Make sure the app is running</li>
