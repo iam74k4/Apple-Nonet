@@ -34,6 +34,8 @@ test_entry_scripts_are_executable_and_strict() {
   for file in "$ROOT"/scripts/*.sh "$ROOT"/scripts/tests/run.sh "$ROOT"/scripts/tests/fakes/* "$ROOT"/scripts/tests/fakes/sparkle/*; do
     [[ -f "$file" ]] || continue
     [[ -x "$file" ]] || fail "実行権限がありません: ${file#"$ROOT/"}"
+    # version.sh は全リポジトリで同じ中身の写しで、Windows や CI でも動くよう POSIX sh で書いてある
+    [[ "$file" != "$ROOT/scripts/version.sh" ]] || continue
     assert_eq "#!/bin/bash" "$(head -n 1 "$file")" "${file#"$ROOT/"} の 1 行目（macOS 標準の bash 3.2 で動かす）"
     grep -q '^set -euo pipefail$' "$file" || fail "set -euo pipefail がありません: ${file#"$ROOT/"}"
   done

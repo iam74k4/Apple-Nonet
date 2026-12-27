@@ -23,7 +23,7 @@ test_site_workflow_pins_every_action_to_a_commit() {
 test_site_workflow_checks_when_the_site_or_worker_changes() {
   local path
   for path in '"site/**"' '"cloudflare/**"' '"scripts/check-site.sh"' '"scripts/publish.sh"'; do
-    assert_eq 2 "$(grep -cF -- "- $path" "$ROOT/$SITE_WORKFLOW")" "push と pull_request の両方の paths に $path"
+    assert_eq 1 "$(grep -cF -- "- $path" "$ROOT/$SITE_WORKFLOW")" "pull_request の paths に $path"
   done
   grep -qx '  workflow_dispatch:' "$ROOT/$SITE_WORKFLOW" || fail "手で実行できません（workflow_dispatch）"
   assert_contains "$(cat "$ROOT/$SITE_WORKFLOW")" "run: scripts/check-site.sh"

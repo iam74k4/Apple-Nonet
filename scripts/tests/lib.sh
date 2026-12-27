@@ -96,6 +96,7 @@ use_fakes() {
   # AI のアクションに要る FoundationModels の入った偽の macOS SDK
   export FAKE_SDK_PATH="$TEST_TMP/sdk/MacOSX.sdk"
   mkdir -p "$FAKE_SDK_PATH/System/Library/Frameworks/FoundationModels.framework"
+  unset FAKE_VERSION FAKE_BUILD FAKE_NOT_AT_TAG
   unset NONET_NOTARY_PROFILE NONET_RELEASES_DIR NONET_DOWNLOAD_URL_PREFIX NONET_SPARKLE_KEY_ACCOUNT NONET_NOTARY_TIMEOUT
 }
 
@@ -119,6 +120,18 @@ make_fake_repo() {
   mkdir -p "$REPO/scripts/lib" "$REPO/scripts/tests" "$REPO/Config" "$REPO/Packages/NonetKit" "$REPO/cloudflare/test"
   cp "$ROOT"/scripts/*.sh "$REPO/scripts/"
   cp "$ROOT"/scripts/lib/*.sh "$REPO/scripts/lib/"
+  # 版とタグの確認の代わり（本物の version.sh は全リポジトリで同じ中身で、Tool-AgentConfig でテストしている）。
+  # 版は FAKE_VERSION（既定 1.2.0）、ビルド番号は FAKE_BUILD（既定 42）、FAKE_NOT_AT_TAG=1 ならタグのコミットではない
+  cat >"$REPO/scripts/version.sh" <<'EOF'
+#!/bin/bash
+case "$1" in
+  show) printf '%s\n' "${FAKE_VERSION:-1.2.0}" ;;
+  build-number) printf '%s\n' "${FAKE_BUILD:-42}" ;;
+  at-tag) [[ -z "${FAKE_NOT_AT_TAG:-}" ]] ;;
+  *) exit 2 ;;
+esac
+EOF
+  chmod +x "$REPO/scripts/version.sh"
   # test.sh から呼ばれる自己テストの代わり（本物を呼ぶと入れ子になる）
   cat >"$REPO/scripts/tests/run.sh" <<'EOF'
 #!/bin/bash

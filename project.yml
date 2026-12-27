@@ -11,7 +11,9 @@ configFiles:
   Release: Config/Nonet.xcconfig
 settings:
   base:
-    MARKETING_VERSION: "1.0.0"
+    # 利用者に見せる版。出すときだけ上げ、同じ番号のタグ（vX.Y.Z）を main に 1 回だけ打つ（docs/release.md 2.1）
+    MARKETING_VERSION: "1.0.2"
+    # 手で上げない。release.sh が、いまの時刻（1970 年からの分）を渡す
     CURRENT_PROJECT_VERSION: "1"
     DEVELOPMENT_TEAM: NL9ZXK2SGR
     SWIFT_VERSION: "5.0"
