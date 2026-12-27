@@ -186,13 +186,17 @@ struct ActionContextGatheringTests {
             calls.append(call)
         }
 
-        /// prefix で始まる呼び出しを待つ（最大 10 秒）。並べて動いていなければ来ないので、時間切れを記録して先へ進む。
-        /// 回数ではなく時刻で区切る（遅い Mac（CI）では 10 ミリ秒の眠りが延び、相手が始まる前に回数を使いきることがある）
+        /// prefix で始まる呼び出しを待つ。並べて動いていなければ来ないので、あきらめて記録し、先へ進む。
+        /// 時間だけでは区切らない。混んだ CI では、ほかのテストがメインアクターを何秒も使い、相手の番が来るのが遅れる。
+        /// 相手と同じ順番待ち（メインアクターとこの actor）に 200 回並び、2 秒たっても来なければ、並べて動いていない
         func waitFor(_ prefix: String) async {
-            let deadline = ContinuousClock.now + .seconds(10)
-            while ContinuousClock.now < deadline {
+            let start = ContinuousClock.now
+            var turns = 0
+            while turns < 200 || ContinuousClock.now - start < .seconds(2) {
                 if calls.contains(where: { $0.hasPrefix(prefix) }) { return }
-                try? await Task.sleep(for: .milliseconds(10))
+                await MainActor.run {}
+                try? await Task.sleep(for: .milliseconds(1))
+                turns += 1
             }
             calls.append("timeout:\(prefix)")
         }
