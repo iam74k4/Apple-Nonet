@@ -180,7 +180,7 @@ python3 -I scripts/make-site-images.py   # site/images/og-ja.png・og-en.png（1
 決まり（全リポジトリで同じ。`scripts/version.sh` が守り、このリポジトリの設定は `scripts/version.conf`）:
 
 - 版は `X.Y.Z`。`v1.2.3` の次は `v1.2.4`・`v1.3.0`・`v2.0.0` のどれか。番号は飛ばさない
-- 出すときに、版と同じ番号のタグ `vX.Y.Z` を main の先頭に 1 回だけ打つ。打ち直さない、動かさない
+- 版と同じ番号のタグ `vX.Y.Z` を main の先頭に 1 回だけ打つ（`develop` を `main` へマージすると `auto-release.yml` が打つ）。打ち直さない、動かさない
 - 出したら、次に出すものを待たずに `project.yml` の版を次へ上げておく
 
 ### 2.2 リリースノートを書く
