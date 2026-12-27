@@ -1,6 +1,6 @@
 # ドキュメント（README・docs/）と CI の設定が、実物とずれていないかのテスト
 
-OWNED_DOCS="README.md docs/release.md docs/user-guide.md docs/user-guide.en.md docs/privacy.md docs/hosting.md"
+OWNED_DOCS="README.md docs/development.md docs/release.md docs/user-guide.md docs/user-guide.en.md docs/privacy.md docs/hosting.md"
 
 test_markdown_links_resolve() {
   local doc link path anchor target heading_pattern
@@ -57,7 +57,7 @@ test_user_guide_cancel_covers_every_way_to_cancel() {
 test_documented_release_options_exist() {
   local doc option options
   options="$(sed -n '/^usage()/,/^}/p' "$ROOT/scripts/release.sh" | grep -oE -- '--[a-z-]+' | sort -u)"
-  for doc in README.md docs/release.md; do
+  for doc in README.md docs/development.md docs/release.md; do
     for option in $(grep -E 'scripts/release\.sh' "$ROOT/$doc" | grep -oE -- '(^|[[:space:]`])--[a-z][a-z-]*' | grep -oE -- '--[a-z-]+' | sort -u); do
       grep -qx -- "$option" <<<"$options" || fail "$doc: release.sh に無いオプションです: $option"
     done
