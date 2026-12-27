@@ -193,21 +193,25 @@ import Testing
     }
 
     /// ドラッグしている間（ボタンを押している間）は、ポインタが出ても束に戻さない
-    @Test func staysExpandedWhileDragging() async {
+    @Test func staysExpandedWhileDragging() async throws {
         let (shelf, _) = shelf()
         shelf.setEnabled(true)
         await shelf.waitUntilStarted()
         shelf.receive(found([shot("Screenshot 1.png", at: 1)]))
         shelf.pointerInside(true)
         var pressed = true
-        shelf.isMouseDown = { pressed }
+        var checks = 0
+        shelf.isMouseDown = {
+            checks += 1
+            return pressed
+        }
         shelf.collapseDelay = 0.05
         shelf.pointerInside(false)
-        try? await Task.sleep(for: .milliseconds(200))
+        // 押したまま、束に戻してよいかを 2 回確かめ終えるまで待つ
+        try await waitUntil { checks >= 2 || !shelf.isExpanded }
         #expect(shelf.isExpanded)
         pressed = false
-        try? await Task.sleep(for: .milliseconds(500))
-        #expect(!shelf.isExpanded)
+        try await waitUntil { !shelf.isExpanded }
         shelf.setEnabled(false)
     }
 
