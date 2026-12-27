@@ -343,9 +343,14 @@ final class HUDScreenshotShelfController {
         }
     }
 
-    /// 見張り始めの一覧を読み終えるまで待つ（テスト用）
+    /// 見張り始めの一覧を読み終えるまで待つ（テスト用）。
+    /// 待っている間に見張り直したら（15 秒ごとの確認が重なったときなど）、新しいほうも待つ
     func waitUntilStarted() async {
-        await startTask?.value
+        var waited: Int
+        repeat {
+            waited = generation
+            await startTask?.value
+        } while waited != generation
     }
 
     /// 探し終えるまで待つ（テスト用）
