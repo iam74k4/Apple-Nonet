@@ -208,12 +208,10 @@ scripts/release.sh --dry-run
 
 ### 2.5 本番
 
-main の先頭に版のタグを打ち、そのコミットから作る。
+`develop` を `main` へマージすると（Create a merge commit）、`auto-release.yml` が版のタグ `v1.2.0` を打つ。そのコミットから作る。出る版は、プルリクエストの `version` のチェックに表示される。`develop` を通さずに `main` へ入れた直しは、`scripts/version.sh check` で確かめ、`scripts/version.sh tag` で打つ。
 
 ```bash
-scripts/version.sh check   # 打てるか確かめるだけ（連番・版・main の先頭）
-scripts/version.sh tag     # v1.2.0 を打って push する
-git switch main && git pull
+git switch main && git pull --tags
 NONET_NOTARY_PROFILE=nonet-notary scripts/release.sh --notes notes/1.2.0.md
 ```
 
