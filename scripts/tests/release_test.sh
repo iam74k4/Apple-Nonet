@@ -57,16 +57,46 @@ test_help_prints_usage_and_needs_nothing() {
   assert_contains "$OUT" "NONET_NOTARY_PROFILE"
 }
 
-test_arguments_are_required() {
+test_version_and_build_number_come_as_a_pair() {
   use_fakes
   make_fake_repo
-  run "$REPO/scripts/release.sh"
-  assert_status 2
-  assert_contains "$OUT" "バージョンとビルド番号を指定してください"
   run "$REPO/scripts/release.sh" 1.2.0
   assert_status 2
+  assert_contains "$OUT" "両方とも省くか、両方とも指定してください"
   run "$REPO/scripts/release.sh" 1.2.0 42 43
   assert_status 2
+}
+
+# ふだんは引数を書かない。版は project.yml、ビルド番号はいまの時刻から決まる
+test_version_and_build_number_come_from_version_sh() {
+  prepare_release
+  export FAKE_VERSION=1.2.0 FAKE_BUILD=29972755
+  run "$REPO/scripts/release.sh"
+  assert_status 0
+  assert_contains "$OUT" "Nonet 1.2.0、ビルド 29972755"
+  assert_called "MARKETING_VERSION=1.2.0 CURRENT_PROJECT_VERSION=29972755"
+}
+
+test_release_needs_the_version_tag() {
+  prepare_release
+  export FAKE_NOT_AT_TAG=1
+  run "$REPO/scripts/release.sh"
+  assert_status 1
+  assert_contains "$OUT" "いまのコミットは、版のタグ v1.2.0 ではありません"
+  assert_not_called "xcodebuild"
+
+  run "$REPO/scripts/release.sh" --dry-run
+  assert_status 0
+  assert_contains "$OUT" "本番ではここで止まります"
+}
+
+test_release_version_must_match_the_project() {
+  prepare_release
+  export FAKE_VERSION=1.2.1
+  run "$REPO/scripts/release.sh" 1.2.0 42
+  assert_status 1
+  assert_contains "$OUT" "project.yml の版（1.2.1）と違います"
+  assert_not_called "xcodebuild"
 }
 
 test_invalid_arguments_are_usage_errors() {
@@ -519,7 +549,7 @@ test_untracked_files_under_dot_claude_are_not_dirty() {
   assert_not_contains "$OUT" "コミットしていない変更があります"
 
   export FAKE_GIT_STATUS="?? .claude/\n M project.yml\n M .claude/settings.json"
-  run "$REPO/scripts/release.sh" 1.2.1 43
+  run env FAKE_VERSION=1.2.1 "$REPO/scripts/release.sh" 1.2.1 43
   assert_status 1
   assert_contains "$OUT" "コミットしていない変更があります（2 件）"
   assert_contains "$OUT" "コミットしてから出すか、--allow-dirty を付けてください"
@@ -650,7 +680,7 @@ test_release_runs_the_whole_pipeline_in_order() {
   assert_contains "$OUT" "できました: Nonet 1.2.0（ビルド 42）"
   assert_contains "$OUT" "https://nonet.test/updates/Nonet-1.2.0.dmg"
   assert_contains "$OUT" "scripts/publish.sh 1.2.0"
-  assert_contains "$OUT" "git tag -a v1.2.0"
+  assert_contains "$OUT" "タグ v1.2.0 に GitHub Release"
 }
 
 test_dry_run_skips_notarization_and_leaves_releases_alone() {
@@ -696,7 +726,7 @@ test_local_appcast_must_have_every_published_build() {
   export FAKE_CURL_BODY="$TEST_TMP/published.xml"
   local before
   before="$(cat "$RELEASES/appcast.xml")"
-  run "$REPO/scripts/release.sh" 1.3.0 42
+  run env FAKE_VERSION=1.3.0 "$REPO/scripts/release.sh" 1.3.0 42
   assert_status 1
   assert_contains "$OUT" "手元の appcast に、公開中のビルド 42 がありません: $RELEASES/appcast.xml"
   assert_contains "$OUT" "取ってきた公開中の appcast: $REPO/build/release/1.3.0/published-appcast.xml"
@@ -708,7 +738,7 @@ test_local_appcast_must_have_every_published_build() {
 
   # 手元のものを消せば、公開中のものを取ってくる
   rm "$RELEASES/appcast.xml"
-  run "$REPO/scripts/release.sh" 1.3.0 43
+  run env FAKE_VERSION=1.3.0 "$REPO/scripts/release.sh" 1.3.0 43
   assert_status 0
   assert_eq "3" "$(grep -c '<item>' "$RELEASES/appcast.xml")" "41・42・43"
 }
@@ -719,7 +749,7 @@ test_local_appcast_ahead_of_the_published_one_continues() {
   write_appcast "$RELEASES/appcast.xml" 41 42
   write_appcast "$TEST_TMP/published.xml" 41
   export FAKE_CURL_BODY="$TEST_TMP/published.xml"
-  run "$REPO/scripts/release.sh" 1.2.1 43
+  run env FAKE_VERSION=1.2.1 "$REPO/scripts/release.sh" 1.2.1 43
   assert_status 0
   assert_contains "$OUT" "手元の appcast には、公開中のものに無いビルド 42 があります。手元のものを使います"
   assert_contains "$OUT" "CDN などが前の appcast をまだ返している"
@@ -736,7 +766,7 @@ test_local_appcast_ahead_but_changed_in_a_shared_build_stops() {
     printf '</channel>\n</rss>\n'
   } >"$TEST_TMP/published.xml"
   export FAKE_CURL_BODY="$TEST_TMP/published.xml"
-  run "$REPO/scripts/release.sh" 1.2.1 43
+  run env FAKE_VERSION=1.2.1 "$REPO/scripts/release.sh" 1.2.1 43
   assert_failed
   assert_contains "$OUT" "どちらにもあるビルドの項目の中身が違います"
   assert_not_called "xcodebuild archive"
@@ -760,7 +790,7 @@ test_local_appcast_ahead_of_a_signed_published_one_continues() {
     printf '</channel>\n</rss>\n<!-- sparkle-signatures:\nedSignature: cHVibGlzaGVk\nlength: 500\n-->\n'
   } >"$TEST_TMP/published.xml"
   export FAKE_CURL_BODY="$TEST_TMP/published.xml"
-  run "$REPO/scripts/release.sh" 1.2.1 43
+  run env FAKE_VERSION=1.2.1 "$REPO/scripts/release.sh" 1.2.1 43
   assert_status 0
   assert_contains "$OUT" "手元の appcast には、公開中のものに無いビルド 42 があります。手元のものを使います"
 }
@@ -785,7 +815,7 @@ test_signature_text_in_release_notes_does_not_hide_a_changed_item() {
     printf '</channel>\n</rss>\n<!-- sparkle-signatures:\nedSignature: cHVibGlzaGVk\nlength: 500\n-->\n'
   } >"$TEST_TMP/published.xml"
   export FAKE_CURL_BODY="$TEST_TMP/published.xml"
-  run "$REPO/scripts/release.sh" 1.2.1 43
+  run env FAKE_VERSION=1.2.1 "$REPO/scripts/release.sh" 1.2.1 43
   assert_failed
   assert_contains "$OUT" "どちらにもあるビルドの項目の中身が違います"
 }
@@ -843,7 +873,7 @@ test_force_local_appcast_skips_the_comparison() {
 
   # 手元に無ければ、付けていても公開中のものを取ってくる
   rm "$RELEASES/appcast.xml"
-  run "$REPO/scripts/release.sh" --force-local-appcast 1.2.1 43
+  run env FAKE_VERSION=1.2.1 "$REPO/scripts/release.sh" --force-local-appcast 1.2.1 43
   assert_status 0
   assert_called "curl -sSL"
   assert_contains "$(cat "$RELEASES/appcast.xml")" "<sparkle:version>40</sparkle:version>"
@@ -853,12 +883,12 @@ test_local_appcast_without_a_published_one_needs_a_flag() {
   prepare_release
   no_published_appcast
   write_appcast "$RELEASES/appcast.xml" 1
-  run "$REPO/scripts/release.sh" 1.0.1 2
+  run env FAKE_VERSION=1.0.1 "$REPO/scripts/release.sh" 1.0.1 2
   assert_status 1
   assert_contains "$OUT" "公開中の appcast が見つかりません（HTTP 404）"
   assert_not_called "xcodebuild archive"
   # 初めてのリリースの appcast をまだアップロードしていない
-  run "$REPO/scripts/release.sh" --first-release 1.0.1 2
+  run env FAKE_VERSION=1.0.1 "$REPO/scripts/release.sh" --first-release 1.0.1 2
   assert_status 0
   assert_contains "$OUT" "手元の appcast を引き継ぎます"
   assert_eq "2" "$(grep -c '<item>' "$RELEASES/appcast.xml")" "1・2"
@@ -946,7 +976,7 @@ test_missing_appcast_needs_first_release() {
 test_first_release_creates_a_new_appcast() {
   prepare_release
   no_published_appcast
-  run "$REPO/scripts/release.sh" --first-release 1.0.0 1
+  run env FAKE_VERSION=1.0.0 "$REPO/scripts/release.sh" --first-release 1.0.0 1
   assert_status 0
   assert_contains "$OUT" "公開中の appcast はまだありません（HTTP 404）。初めてのリリースとして新しく作ります"
   assert_eq "1" "$(grep -c '<item>' "$RELEASES/appcast.xml")" "新しい項目だけ"
@@ -993,7 +1023,7 @@ EOF
 
   # 次のリリースも、手元の appcast.xml を引き継ぐ（前の appcast はアップロード済み）
   export FAKE_CURL_BODY="$RELEASES/appcast.xml"
-  run "$REPO/scripts/release.sh" 1.2.1 43
+  run env FAKE_VERSION=1.2.1 "$REPO/scripts/release.sh" 1.2.1 43
   assert_status 0
   assert_eq "3" "$(grep -c '<item>' "$RELEASES/appcast.xml")" "41・42・43"
   assert_no_file "$RELEASES/nonet.xml"
@@ -1104,7 +1134,7 @@ test_nested_code_must_be_signed_for_notarization() {
   export FAKE_CODESIGN_NESTED_DETAILS="Authority=(unavailable)
 Signature=adhoc"
   export FAKE_CURL_BODY="$RELEASES/appcast.xml"
-  run "$REPO/scripts/release.sh" 1.2.1 43
+  run env FAKE_VERSION=1.2.1 "$REPO/scripts/release.sh" 1.2.1 43
   assert_status 1
   assert_contains "$OUT" "Sparkle.framework/Versions/B/Autoupdate が Developer ID Application で署名されていません"
 }
@@ -1331,7 +1361,7 @@ test_published_version_cannot_be_released_again() {
   assert_not_called "xcodebuild archive"
   assert_no_file "$RELEASES/Nonet-1.2.0.dmg"
   # 新しい版なら通る
-  run "$REPO/scripts/release.sh" 1.2.1 42
+  run env FAKE_VERSION=1.2.1 "$REPO/scripts/release.sh" 1.2.1 42
   assert_status 0
 }
 

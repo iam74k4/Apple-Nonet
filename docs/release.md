@@ -174,16 +174,20 @@ python3 -I scripts/make-site-images.py   # site/images/og-ja.png・og-en.png（1
 
 | 値 | 例 | 決め方 |
 |---|---|---|
-| バージョン（`MARKETING_VERSION`） | `1.2.0` | 利用者に見せる版。`1.2` か `1.2.3` |
-| ビルド番号（`CURRENT_PROJECT_VERSION`） | `42` | Sparkle は**ビルド番号**で新旧を比べる。毎回、公開済みのものより大きい整数にする |
+| バージョン（`MARKETING_VERSION`） | `1.2.0` | 利用者に見せる版。`project.yml` に書く。出すときだけ上げる |
+| ビルド番号（`CURRENT_PROJECT_VERSION`） | `29972755` | Sparkle は**ビルド番号**で新旧を比べる。いまの時刻（1970 年からの分）から自動で付くので、手で決めない |
 
-`project.yml` は書き換えない（スクリプトが xcodebuild の設定として渡す）。
+決まり（全リポジトリで同じ。`scripts/version.sh` が守り、このリポジトリの設定は `scripts/version.conf`）:
+
+- 版は `X.Y.Z`。`v1.2.3` の次は `v1.2.4`・`v1.3.0`・`v2.0.0` のどれか。番号は飛ばさない
+- 出すときに、版と同じ番号のタグ `vX.Y.Z` を main の先頭に 1 回だけ打つ。打ち直さない、動かさない
+- 出したら、次に出すものを待たずに `project.yml` の版を次へ上げておく
 
 ### 2.2 リリースノートを書く
 
 `.html`・`.md`・`.txt` のどれかで短く書く（例: `notes/1.2.0.md`）。Sparkle のアップデートの画面に出る。HTML なら `<body>` などを付けない断片にする。
 
-`--notes` に渡したファイルは、リポジトリの中にあってもコミットしていなくてよい（本番の「コミットしていない変更」の確認から、このファイルだけは外す。アプリには入らないため）。残しておくなら、本番の後、タグを付ける前にコミットする。ほかのファイルに変更があれば、これまでどおり本番は止まる。
+`--notes` に渡したファイルは、リポジトリの中にあってもコミットしていなくてよい（本番の「コミットしていない変更」の確認から、このファイルだけは外す。アプリには入らないため）。残しておくなら、タグを打つ前（2.5）に main に入れる。ほかのファイルに変更があれば、これまでどおり本番は止まる。
 
 ### 2.3 文言の英語
 
@@ -197,28 +201,33 @@ scripts/sync-strings.sh --check  # カタログを書き換えずに、足りな
 ### 2.4 試しに通す（dry run）
 
 ```bash
-scripts/release.sh --dry-run 1.2.0 42
+scripts/release.sh --dry-run
 ```
 
 公証とステープルを飛ばし、署名した DMG と appcast の試し版を `build/release/1.2.0/` に作る。公開用のフォルダには触れない。**この DMG は公証していないので配らない**。
 
 ### 2.5 本番
 
+main の先頭に版のタグを打ち、そのコミットから作る。
+
 ```bash
-NONET_NOTARY_PROFILE=nonet-notary scripts/release.sh --notes notes/1.2.0.md 1.2.0 42
+scripts/version.sh check   # 打てるか確かめるだけ（連番・版・main の先頭）
+scripts/version.sh tag     # v1.2.0 を打って push する
+git switch main && git pull
+NONET_NOTARY_PROFILE=nonet-notary scripts/release.sh --notes notes/1.2.0.md
 ```
 
 **初めてのリリースだけ** `--first-release` を付ける（dry run でも同じ）。公開中の appcast が無い（`NONET_APPCAST_URL` が 404 か 410 を返す）とき、このオプションが無ければスクリプトは止まる。URL の書き間違いや、`NONET_RELEASES_DIR` の appcast.xml が無い状態で、過去の版の項目が消えた appcast を作って公開中のものを上書きしないためである。
 
 ```bash
-NONET_NOTARY_PROFILE=nonet-notary scripts/release.sh --first-release --notes notes/1.0.0.md 1.0.0 1
+NONET_NOTARY_PROFILE=nonet-notary scripts/release.sh --first-release --notes notes/1.0.0.md
 ```
 
-始めに、ビルドするコミット（ハッシュ）・ブランチ・コミットしていない変更の有無を表示する（公開する DMG の元になるもの）。本番は**きれいな `main` のコミット**からだけ出せる。`main` 以外のブランチ（detached HEAD を含む）なら `--allow-branch` が、コミットしていない変更があれば `--allow-dirty` が要る。dry run はどちらも警告するだけで止まらない。`.claude/` の中の未追跡のファイルは、コミットしていない変更に数えない（追跡しているファイルの変更は数える）。このコミットを含むリモートのブランチが手元に無ければ、push していない警告を出す（手元の `origin/*` の情報だけを見て、ネットワークは使わない。止めはしない）。タグは公開のあとに付ける（2.8）。
+始めに、ビルドするコミット（ハッシュ）・ブランチ・コミットしていない変更の有無を表示する（公開する DMG の元になるもの）。本番は**版のタグを打った、きれいな `main` のコミット**からだけ出せる（タグの確認を外すオプションは無い）。`main` 以外のブランチ（detached HEAD を含む）なら `--allow-branch` が、コミットしていない変更があれば `--allow-dirty` が要る。dry run はどちらも警告するだけで止まらない。`.claude/` の中の未追跡のファイルは、コミットしていない変更に数えない（追跡しているファイルの変更は数える）。このコミットを含むリモートのブランチが手元に無ければ、push していない警告を出す（手元の `origin/*` の情報だけを見て、ネットワークは使わない。止めはしない）。タグを打った後に作れなかったときは、同じコミットで作り直す。コードを直すなら、版を1つ上げて新しいタグで出す。
 
 スクリプトがすること:
 
-1. 準備の確認（コマンド・Developer ID 証明書・macOS SDK に FoundationModels があるか・`Config/Nonet.xcconfig` の値・notarytool のプロファイル・ブランチが `main` か・コミットしていない変更。`--notes` のファイルは除く。公開用のフォルダにすでに `Nonet-<バージョン>.dmg` があるか・手元の appcast.xml にすでに同じ版の項目があるか）。足りないものをまとめて表示して止まる（dry run でも、ブランチと変更と notarytool のプロファイル以外は同じ。dry run が通っても、公証の設定ができているとは限らない）
+1. 準備の確認（コマンド・Developer ID 証明書・macOS SDK に FoundationModels があるか・`Config/Nonet.xcconfig` の値・notarytool のプロファイル・版が `project.yml` と同じか・いまのコミットがその版のタグか・ブランチが `main` か・コミットしていない変更。`--notes` のファイルは除く。公開用のフォルダにすでに `Nonet-<バージョン>.dmg` があるか・手元の appcast.xml にすでに同じ版の項目があるか）。足りないものをまとめて表示して止まる（dry run でも、版のタグとブランチと変更と notarytool のプロファイル以外は同じ。dry run が通っても、公証の設定ができているとは限らない）
 2. XcodeGen でプロジェクトを作り、パッケージを解決する（Sparkle は `project.yml` で固定した版。1.9）
 3. キーチェーンの Sparkle の鍵が `NONET_SPARKLE_PUBLIC_KEY` と一致するか、ビルド番号が appcast の最大より大きいかを確かめる。appcast は毎回、公開中のもの（`NONET_APPCAST_URL`）を作業用フォルダ（`build/release/<バージョン>/published-appcast.xml`）に取ってきて、手元の appcast.xml とビルド番号（`sparkle:version`）で比べる
    - 手元に無ければ、公開中のものを使う
@@ -276,12 +285,15 @@ scripts/publish.sh 1.2.0
 - `curl -I <appcast の URL>` が 200 を返すこと
 - **確認済みの macOS**: 試した macOS の版（例: `macOS 14.7・15.6・26.1`）を、販売ページのよくある質問「macOS のアップデートで使えなくなることはありますか？」（`site/index.html`・`site/en/index.html` の `data-placeholder="tested-macos"`）に書き、`data-placeholder` と `class="todo"` と、その段落の `hidden` を外す（埋めるまでは `hidden` で買う人には見せない）。実際に試した版だけを書く。新しい macOS のベータが出たら、ベータのうちに試して直す（ページでそう約束している）。直せないまま使えない状態が続くなら、購入からの日数にかかわらず返金する（利用規約の 6）。書き換えたら main に入れ、GitHub の Actions › site › Run workflow でサイトに出す（publish.sh はページを上げない。[hosting.md](hosting.md) の「3. リリースごとの手順」の「ページだけを変えたとき」）
 
-### 2.8 タグを付ける
+### 2.8 GitHub Release を作る
+
+タグは 2.5 で打ってある。公開したものを確かめたら（2.7）、そのタグに GitHub Release を作る（タグ = 出すと決めた版、Release = 世に出た版）。
 
 ```bash
-git tag -a v1.2.0 -m "Nonet 1.2.0"
-git push origin v1.2.0
+gh release create v1.2.0 --verify-tag --title "Nonet 1.2.0" --notes-file notes/1.2.0.md
 ```
+
+そのあと、`project.yml` の `MARKETING_VERSION` を次の版に上げて main に入れておく。
 
 ### 2.9 困ったとき
 
@@ -306,7 +318,7 @@ git push origin v1.2.0
 | 「… が「//」の所で切れています」 | 公開鍵の `//` を `/$()/` と書く（1.4・1.6） |
 | 「中身が appcast（RSS）ではありません」 | 無いファイルにも 200 でページを返す設定になっていないか（1.7） |
 | 「コミットしていない変更があります」 | `git status` で確かめる。`--notes` のファイルと、`.claude/` の中の未追跡のファイルは数えない。コミットしてから出す。変更ごと出すと決めているときだけ `--allow-dirty` |
-| 「ブランチが main ではありません」 | `main` に切り替えて（またはマージして）出す。別のブランチから出すと決めているときだけ `--allow-branch`。タグ（2.8）は出したコミットに付けるので、そのコミットが `main` にあるようにする。dry run は警告するだけ |
+| 「ブランチが main ではありません」 | `main` に切り替えて（またはマージして）出す。別のブランチから出すと決めているときだけ `--allow-branch`。タグ（2.5）は出すコミットに打つので、そのコミットが `main` にあるようにする。dry run は警告するだけ |
 | 「…に DEBUG ビルドだけのコード（…）が入っています」 | Release でないビルドを書き出していないか、`#if DEBUG` の外にデモやプレビューのコードが出ていないか。印は release.sh の `DEBUG_ONLY_MARKERS`。Swift の型の名前を変えたら、印も直す（`scripts/tests/release_test.sh` が、印が `#if DEBUG` の中にだけあることを確かめる） |
 | 「…が com.apple.security.get-task-allow の付いた署名です」 | Debug の署名（Apple Development）のまま書き出していないか。`App/Nonet.entitlements` に `get-task-allow` を書かない |
 | 「…--self-check が ok になりませんでした」 | 表示された `failures` を見る（`version`・`presets`・`launcherCandidates`・`configurationRoundTrip`・`multitouch`）。作業用フォルダ（`build/release/<バージョン>/`）の `self-check.json` と `self-check.err` に出力が残る。同じ確認は `scripts/test.sh` の最後（Debug のビルド）でも動く |

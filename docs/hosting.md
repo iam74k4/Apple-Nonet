@@ -47,7 +47,7 @@
 | `site/_headers` | ページに付けるヘッダ（CSP など） |
 | `site/.assetsignore` | アップロードしないファイル（Finder の `.DS_Store`） |
 | `scripts/publish.sh` | リリースを1つ R2 に上げる |
-| `.github/workflows/site.yml` | 確認（push・プルリクエスト）と、手で実行する本番のデプロイ |
+| `.github/workflows/site.yml` | 確認（プルリクエスト）と、手で実行する本番のデプロイ |
 
 ### 1.1 応答の決まり
 
@@ -229,7 +229,7 @@ site.yml の中でも、トークンは wrangler を呼ぶ step の env にだ�
 1. [release.md](release.md) の「2. リリースごとの手順」で、DMG と appcast を作る（`scripts/release.sh`）
 2. 試す: `scripts/publish.sh --dry-run 1.2.0`（確かめて、上げるものとコマンドを表示するだけ）
 3. 公開する: `scripts/publish.sh 1.2.0`
-4. release.md の「確かめる」（別の Mac で DMG を開く・一つ前の版から Sparkle で更新する）と「タグを付ける」
+4. release.md の「確かめる」（別の Mac で DMG を開く・一つ前の版から Sparkle で更新する）と「GitHub Release を作る」
 
 `scripts/publish.sh <バージョン>` がすること:
 
