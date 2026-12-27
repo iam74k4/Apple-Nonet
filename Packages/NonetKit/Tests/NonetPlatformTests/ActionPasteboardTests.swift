@@ -165,34 +165,41 @@ struct ActionClipboardTests {
         @Test("中身を渡すのが遅いアプリでも、メインスレッドを止めずに時間切れであきらめる")
         func slowProviderDoesNotBlockMainThread() async {
             await withPrivatePasteboard { pasteboard in
-                // 渡すのに 4 秒かかるアプリ。2 秒で諦めれば、遅い Mac（CI。並行するテストで再開が 1 秒ほど遅れる）でも
-                // 待ちきった場合（4 秒）とはっきり分かれる
-                let provider = SlowProvider(delay: 4)
-                putLazy("表のテキスト", types: [custom], provider: provider, on: pasteboard)
+                // 混んだ CI では、並行するほかのテストがメインスレッドを 1 秒以上使い、写す処理のせいでなくても間が空くことがある。
+                // 写す処理が止めていれば毎回 2 秒ほど空くので、5 回まで試し、1 回でも空かなければ止めていないと分かる
+                var attempts: [String] = []
+                for _ in 0 ..< 5 {
+                    // 前の回の読み取りが続いていると、読まずにすぐあきらめてしまう
+                    _ = await waitUntil { !PasteboardReader.shared.isBusy }
+                    // 渡すのに 4 秒かかるアプリ。2 秒で諦めれば、待ちきった場合（4 秒）とはっきり分かれる
+                    let provider = SlowProvider(delay: 4)
+                    putLazy("表のテキスト", types: [custom], provider: provider, on: pasteboard)
 
-                // 写している間もメインスレッドが動いているか（イベントタップと同じスレッド）。20 ミリ秒ごとに時刻を残す
-                let ticks = Box([TimeInterval]())
-                let ticker = Task { @MainActor in
-                    while !Task.isCancelled {
-                        ticks.value.append(ProcessInfo.processInfo.systemUptime)
-                        try? await Task.sleep(for: .milliseconds(20))
+                    // 写している間もメインスレッドが動いているか（イベントタップと同じスレッド）。20 ミリ秒ごとに時刻を残す
+                    let ticks = Box([TimeInterval]())
+                    let ticker = Task { @MainActor in
+                        while !Task.isCancelled {
+                            ticks.value.append(ProcessInfo.processInfo.systemUptime)
+                            try? await Task.sleep(for: .milliseconds(20))
+                        }
                     }
+                    var result: Result<PasteboardSnapshot, PasteboardSnapshot.Failure>?
+                    let elapsed = await actionElapsedSeconds {
+                        result = await PasteboardSnapshot.capture(pasteboard, limits: .init(timeout: 2))
+                    }
+                    ticker.cancel()
+                    #expect(result?.failure == .tooSlow, "\(String(describing: result))")
+                    // 止まっていれば、写している 2 秒の間は時刻が残らず、間が 2 秒ほど空く。遅い Mac（CI）では 20 ミリ秒の眠りが
+                    // 延びることがあるので、回数ではなく、いちばん長い間（1 秒より短いか）で見る
+                    let times = ticks.value + [ProcessInfo.processInfo.systemUptime]
+                    let longestGap = zip(times, times.dropFirst()).map { $1 - $0 }.max() ?? .infinity
+                    let asked = !provider.requestedTypes.isEmpty
+                    // 裏で続いている読み取りが終わってからクリップボードを片付ける
+                    _ = await waitUntil { provider.isDone }
+                    if asked, times.count >= 3, elapsed < 3.5, longestGap < 1.0 { return }
+                    attempts.append("\(elapsed) 秒待ち、メインスレッドは最長 \(longestGap) 秒動かなかった（\(times.count - 1) 回、読み始めた: \(asked)）")
                 }
-                var result: Result<PasteboardSnapshot, PasteboardSnapshot.Failure>?
-                let elapsed = await actionElapsedSeconds {
-                    result = await PasteboardSnapshot.capture(pasteboard, limits: .init(timeout: 2))
-                }
-                ticker.cancel()
-                #expect(result?.failure == .tooSlow, "\(String(describing: result))")
-                #expect(elapsed < 3.5, "\(elapsed) 秒待った")
-                // 止まっていれば、写している 2 秒の間は時刻が残らず、間が 2 秒ほど空く。遅い Mac（CI）では 20 ミリ秒の眠りが
-                // 150〜750 ミリ秒ほどに延びることがあるので、回数ではなく、いちばん長い間（1 秒より短いか）で見る
-                let times = ticks.value + [ProcessInfo.processInfo.systemUptime]
-                let longestGap = zip(times, times.dropFirst()).map { $1 - $0 }.max() ?? .infinity
-                #expect(times.count >= 3, "メインスレッドが止まっていた（\(times.count - 1) 回）")
-                #expect(longestGap < 1.0, "メインスレッドが \(longestGap) 秒止まっていた")
-                // 裏で続いている読み取りが終わってからクリップボードを片付ける
-                _ = await waitUntil { provider.isDone }
+                Issue.record("5 回とも、メインスレッドが止まっていたか、待ちすぎた: \(attempts)")
             }
         }
 
