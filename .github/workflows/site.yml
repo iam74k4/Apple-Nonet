@@ -2,7 +2,7 @@
 # 書き方は opushall.dev（iam74k4/OpusHall の check.yml・deploy.yml）にそろえてある。全体は docs/hosting.md。
 #
 #   check   site/・cloudflare/・利用ガイド（docs/user-guide*.md・scripts/build-guide.py）・scripts/check-site.sh・scripts/publish.sh を
-#           変えた push とプルリクエストで動く。サイトの確認・利用ガイドが作り直してあるか・Worker のテスト・束ねられるか（wrangler deploy --dry-run）
+#           変えたプルリクエストで動く（main への push では動かさない。マージの前に一度通っているため）。サイトの確認・利用ガイドが作り直してあるか・Worker のテスト・束ねられるか（wrangler deploy --dry-run）
 #   deploy  Actions の画面から手で実行したときだけ（workflow_dispatch）。main から、check が通ってから、
 #           environment production の中で wrangler deploy（Required reviewers は今のプランでは使えないので、Run workflow を押すことが承認になる。docs/hosting.md 2.6）
 #
@@ -10,15 +10,6 @@
 name: site
 
 on:
-  push:
-    paths:
-      - "site/**"
-      - "cloudflare/**"
-      - "docs/user-guide*.md"
-      - "scripts/build-guide.py"
-      - "scripts/check-site.sh"
-      - "scripts/publish.sh"
-      - ".github/workflows/site.yml"
   pull_request:
     paths:
       - "site/**"
@@ -42,8 +33,8 @@ jobs:
   check:
     runs-on: ubuntu-latest
     timeout-minutes: 15
-    # 同じブランチに続けて push したら、前の確認は捨てる。名前に event_name を入れるのは、
-    # 手で実行した deploy の門（workflow_dispatch）を、同じ main への push の実行で取り消させないため
+    # 同じプルリクエストに続けて push したら、前の確認は捨てる。名前に event_name を入れるのは、
+    # 手で実行した deploy の門（workflow_dispatch）を、ほかの実行で取り消させないため
     concurrency:
       group: site-check-${{ github.event_name }}-${{ github.ref }}
       cancel-in-progress: true

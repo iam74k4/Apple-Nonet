@@ -18,11 +18,14 @@ DEBUG_ONLY_MARKERS=(DemoSession DebugPreview DemoTrackpadView DemoFrontmostApp "
 
 usage() {
   cat <<'EOF'
-使い方: scripts/release.sh [オプション] <バージョン> <ビルド番号>
+使い方: scripts/release.sh [オプション] [<バージョン> <ビルド番号>]
 
-  <バージョン>    利用者に見せる版（MARKETING_VERSION）。例: 1.2.0
+ふだんは、どちらも書かない。本番は、版のタグ（scripts/version.sh tag）を打ったコミットからだけ出せる
+
+  <バージョン>    利用者に見せる版（MARKETING_VERSION）。省くと project.yml の版。
+                  本番では、project.yml と違う版は出せない
   <ビルド番号>    Sparkle が新旧を比べる番号（CURRENT_PROJECT_VERSION）。
-                  リリースのたびに、公開済みのものより大きい整数にする
+                  省くと、いまの時刻（1970 年からの分）。後から作ったほうが必ず大きい
 
 オプション:
   --dry-run          公証とステープルをせずに、署名した DMG と appcast の試し版まで作る。
@@ -419,11 +422,28 @@ parse_args() {
     shift
   done
 
-  [[ ${#positional[@]} -eq 2 ]] || usage_error "バージョンとビルド番号を指定してください（例: scripts/release.sh 1.2.0 42）"
-  VERSION="${positional[0]}"
-  BUILD="${positional[1]}"
+  if [[ ${#positional[@]} -eq 0 ]]; then
+    VERSION="$("$SCRIPT_DIR/version.sh" show)" || exit 1
+    BUILD="$("$SCRIPT_DIR/version.sh" build-number)" || exit 1
+  elif [[ ${#positional[@]} -eq 2 ]]; then
+    VERSION="${positional[0]}"
+    BUILD="${positional[1]}"
+  else
+    usage_error "バージョンとビルド番号は、両方とも省くか、両方とも指定してください（例: scripts/release.sh 1.2.0 42）"
+  fi
   is_valid_version "$VERSION" || usage_error "バージョンは 1.2 か 1.2.3 の形にしてください: $VERSION"
   is_valid_build "$BUILD" || usage_error "ビルド番号は 1 以上の整数にしてください: $BUILD"
+}
+
+# 出そうとしている版（VERSION）が project.yml と違うか、いまのコミットがその版のタグでなければ、問題を1行出す
+release_tag_problem() {
+  local current
+  current="$("$SCRIPT_DIR/version.sh" show 2>/dev/null || true)"
+  if [[ "$VERSION" != "$current" ]]; then
+    printf '出そうとしている版 %s が、project.yml の版（%s）と違います。project.yml を直して main に入れてください\n' "$VERSION" "${current:-読めません}"
+  elif ! "$SCRIPT_DIR/version.sh" at-tag >/dev/null 2>&1; then
+    printf 'いまのコミットは、版のタグ v%s ではありません。scripts/version.sh check で確かめ、scripts/version.sh tag で打ってから出してください（docs/release.md 2.5）\n' "$VERSION"
+  fi
 }
 
 # 時間のかかる作業の前に、足りないものをまとめて知らせる
@@ -482,6 +502,18 @@ preflight() {
       problems+="NONET_NOTARY_PROFILE が設定されていません（notarytool のキーチェーンのプロファイル名。docs/release.md「公証の準備」）"$'\n'
     elif [[ -z "$missing" ]] && ! xcrun notarytool history --keychain-profile "$NONET_NOTARY_PROFILE" >/dev/null 2>&1; then
       problems+="notarytool のプロファイル「${NONET_NOTARY_PROFILE}」で認証できません（ネットワークを確かめるか、xcrun notarytool store-credentials で保存し直してください）"$'\n'
+    fi
+  fi
+
+  # 本番は、版のタグを打ったコミットだけを出す（公開した DMG の元のコミットを、後からたどれるように）
+  if [[ "$GIT_IN_REPO" == 1 ]]; then
+    line="$(release_tag_problem)"
+    if [[ -z "$line" ]]; then
+      :
+    elif [[ "$DRY_RUN" == 1 ]]; then
+      warn "${line}（dry run なので続けますが、本番ではここで止まります）"
+    else
+      problems+="$line"$'\n'
     fi
   fi
 
@@ -996,7 +1028,7 @@ main() {
   info "次にやること（docs/release.md「リリースごとの手順」）:"
   info "  1. scripts/publish.sh ${VERSION}（DMG・新しい *.delta・最後に appcast.xml の順に上げて、公開中のものを確かめる。docs/hosting.md）"
   info "     ほかの場所に置くなら: Nonet-$VERSION.dmg と新しい *.delta を $prefix に、そのあと appcast.xml を $APPCAST_URL に$rename"
-  info "  2. git tag -a v$VERSION -m \"Nonet $VERSION\" && git push origin v$VERSION"
+  info "  2. 公開を確かめたら、タグ v$VERSION に GitHub Release を作り、project.yml の版を次に上げておく（docs/release.md 2.8）"
 }
 
 if [[ "${BASH_SOURCE[0]}" == "$0" ]]; then

@@ -592,7 +592,7 @@ main() {
   info "appcast:   $APPCAST_URL"
   info "DMG:       $DMG_URL"
   info "/download: $DMG_URL へ"
-  info "次にやること: docs/release.md「確かめる」（別の Mac で DMG を開く・一つ前の版から Sparkle で更新する）と、タグ（git tag -a v${VERSION}）"
+  info "次にやること: docs/release.md「確かめる」（別の Mac で DMG を開く・一つ前の版から Sparkle で更新する）と、GitHub Release（タグ v${VERSION}）"
 }
 
 if [[ "${BASH_SOURCE[0]}" == "$0" ]]; then
