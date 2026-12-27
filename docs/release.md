@@ -180,7 +180,7 @@ python3 -I scripts/make-site-images.py   # site/images/og-ja.png・og-en.png（1
 決まり（全リポジトリで同じ。`scripts/version.sh` が守り、このリポジトリの設定は `scripts/version.conf`）:
 
 - 版は `X.Y.Z`。`v1.2.3` の次は `v1.2.4`・`v1.3.0`・`v2.0.0` のどれか。番号は飛ばさない
-- 出すときに、版と同じ番号のタグ `vX.Y.Z` を main の先頭に 1 回だけ打つ。打ち直さない、動かさない
+- 版と同じ番号のタグ `vX.Y.Z` を main の先頭に 1 回だけ打つ（`develop` を `main` へマージすると `auto-release.yml` が打つ）。打ち直さない、動かさない
 - 出したら、次に出すものを待たずに `project.yml` の版を次へ上げておく
 
 ### 2.2 リリースノートを書く
@@ -208,12 +208,10 @@ scripts/release.sh --dry-run
 
 ### 2.5 本番
 
-main の先頭に版のタグを打ち、そのコミットから作る。
+`develop` を `main` へマージすると（Create a merge commit）、`auto-release.yml` が版のタグ `v1.2.0` を打つ。そのコミットから作る。出る版は、プルリクエストの `version` のチェックに表示される。`develop` を通さずに `main` へ入れた直しは、`scripts/version.sh check` で確かめ、`scripts/version.sh tag` で打つ。
 
 ```bash
-scripts/version.sh check   # 打てるか確かめるだけ（連番・版・main の先頭）
-scripts/version.sh tag     # v1.2.0 を打って push する
-git switch main && git pull
+git switch main && git pull --tags
 NONET_NOTARY_PROFILE=nonet-notary scripts/release.sh --notes notes/1.2.0.md
 ```
 

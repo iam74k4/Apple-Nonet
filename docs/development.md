@@ -29,7 +29,8 @@ scripts/test.sh                   # テスト一式（CI と同じ）。失敗�
 | `site/` | 販売ページ（静的な HTML。日本語と `en/`）。利用規約・特定商取引法に基づく表記・プライバシーポリシー・ダウンロードのページ（`thanks.html`）・購入のページ（`buy.html`。Paddle の購入画面を開く）・`robots.txt`・`sitemap.xml` も |
 | `docs/` | 設計・リリースの手順・利用ガイド・プライバシーポリシー |
 | `Spikes/NonetSpike/` | フェーズ0の技術検証アプリ（使い捨て） |
-| `.github/workflows/ci.yml` | main へのプルリクエストと手動の実行（workflow_dispatch）で `scripts/test.sh` を動かす（マージの後の push では動かさない） |
+| `.github/workflows/auto-release.yml` | `develop` から `main` へのマージで、版のタグを打つ（全リポジトリで同じ中身） |
+| `.github/workflows/ci.yml` | main・develop へのプルリクエストと手動の実行（workflow_dispatch）で `scripts/test.sh` を動かす（マージの後の push では動かさない） |
 | `.github/workflows/site.yml` | 販売ページの確認（`site/` などを変えたとき）と、手動の実行での本番へのデプロイ（[docs/hosting.md](hosting.md)） |
 
 ## リリース
@@ -38,12 +39,13 @@ scripts/test.sh                   # テスト一式（CI と同じ）。失敗�
 
 ```bash
 scripts/release.sh --dry-run                                                  # 公証せずに通しで試す
-scripts/version.sh tag                                                        # main の先頭に、project.yml の版のタグを打つ
+# develop を main へマージすると、main の先頭に、project.yml の版のタグが打たれる
+git switch main && git pull --tags
 NONET_NOTARY_PROFILE=nonet-notary scripts/release.sh --notes notes/1.2.0.md
 ```
 
 アーカイブ → 書き出し → 署名の確認 → 公証とステープル → DMG（署名・公証・ステープル）→ appcast の更新までを行う。足りないものがあれば、ビルドの前にまとめて知らせて止まる。公開前には `scripts/check-site.sh --strict` で販売ページの仮の値が残っていないかを確かめる。
 
 - 初めてのリリース（まだ appcast を公開していない）ときだけ `--first-release` を付ける。それ以外で公開中の appcast を取れなければ、過去の項目を消さないよう止まる
-- `--notes` のファイルはコミットしていなくてよい（コミットしていない変更の確認から外す）。残すなら、タグを打つ前に main に入れる
+- `--notes` のファイルはコミットしていなくてよい（コミットしていない変更の確認から外す）。残すなら、main へのマージに含める
 - 版は出すときだけ上げる（`project.yml`）。タグは連番で 1 回だけ打ち、本番はそのコミットからだけ作れる。ビルド番号はいまの時刻から自動で付く（[docs/release.md](release.md) の 2.1）
