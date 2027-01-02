@@ -5,16 +5,15 @@
 // HUD と同じ形にする: HUD はポインタの周りに9つのアイコンが輪になって出るので、黒い板に8つの白い点を輪に置き、
 // 真ん中（ポインタのいるところ。指を離して実行するマス）だけを差し色で塗る。差し色は青から紫へのグラデーション
 // （同じ作者の AppMixer は青、SaifuLog はオレンジなので、それらとかぶらない色）。
-// 板の作り（824 の角丸・100 の余白・影・上から下へ暗くなるグラデーション）は AppMixer・SaifuLog と同じ
+// 板の大きさ（824 の角丸・100 の余白）と地の色は、同じ作者の Mac のアプリ（AppMixer・SnipShot・MenuBarTuck）とそろえる
 import CoreGraphics
 import Foundation
 import ImageIO
 import UniformTypeIdentifiers
 
-/// 色。板は #1C1C1E から #000000 へ暗くなる黒い板、影は下へ 18・ぼかし 44・不透明度 0.38
+/// 色。板は墨の単色、影は下へ 18・ぼかし 44・不透明度 0.38
 enum IconPalette {
-    static let plateTop = (r: 0x1C, g: 0x1C, b: 0x1E)
-    static let plateBottom = (r: 0x00, g: 0x00, b: 0x00)
+    static let plate = (r: 0x17, g: 0x17, b: 0x1A)
     /// 輪の8つの点（白。わずかに透かして板になじませる）
     static let ringDotAlpha: CGFloat = 0.92
     /// 真ん中の点の差し色。左上から右下へ、システムの青（#0A84FF）からシステムの紫（#BF5AF2）へ
@@ -134,26 +133,8 @@ func render(pixels: Int, accent: Accent, shadow: Bool = true) -> CGImage? {
         context.setShadow(offset: CGSize(width: 0, height: -18), blur: 44, color: CGColor(gray: 0, alpha: 0.38))
     }
     context.addPath(plate)
-    context.setFillColor(color(IconPalette.plateBottom))
+    context.setFillColor(color(IconPalette.plate))
     context.fillPath()
-    context.restoreGState()
-
-    // 上から下へ暗くする
-    context.saveGState()
-    context.addPath(plate)
-    context.clip()
-    if let gradient = CGGradient(
-        colorsSpace: space,
-        colors: [color(IconPalette.plateTop), color(IconPalette.plateBottom)] as CFArray,
-        locations: [0, 1]
-    ) {
-        context.drawLinearGradient(
-            gradient,
-            start: CGPoint(x: 0, y: IconGeometry.plate.maxY),
-            end: CGPoint(x: 0, y: IconGeometry.plate.minY),
-            options: []
-        )
-    }
     context.restoreGState()
 
     // 輪の8つの点は白、真ん中（ポインタのいるところ）だけ差し色
